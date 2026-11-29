@@ -2,11 +2,12 @@
   渲染 Kubernetes LabelSelector 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - matchExpressions (array, 可选): 接受字符串简写或原生 LabelSelectorRequirement map，归一化后委托 definitions.labelSelectorRequirement；非法字符串、空集合或占位返回非法中断。
+    - matchExpressions (array, 可选): 接受字符串简写或原生 LabelSelectorRequirement map，归一化后委托 definitions.labelSelectorRequirement；字符串简写的 =、==、!= 两侧空白可省略；非法字符串、空集合或占位返回非法中断。
     - matchLabels (object, 必填): 直接渲染 string 键值；缺失或非 map 中断。
 
   边界:
     - 使用 base.get 读取外层字段，自动识别 matchExpressionsAlias、matchLabelsAlias；不识别 mExprs、mLabels。
+    - matchExpressions 不是 array 时由 fromYamlArray 错误保护中断；原生对象项的 values 不是 array 时同样先于 In/NotIn 与 Exists/DoesNotExist 分支中断。
     - matchExpressions 原生对象项使用 base.get 取 key、operator、values，由其内置别名识别完成非空别名优先、空别名回退规范键。
     - 原生对象项只校验 key、operator 非空与 operator 枚举；key 的标签键语法由 definitions.labelSelectorRequirement 校验，失败消息使用其前缀。
     - 原生对象项的 values 仅在 In、NotIn 时允许并必须非空；Exists、DoesNotExist 按 K8s 定义不接受 values，非空时中断。
@@ -28,10 +29,13 @@
 {{- define "definitions.labelSelector" -}}
   {{- $const := include "base.env" "" | fromYaml }}
 
-  {{- /* matchExpressions（LabelSelectorRequirement array, 可选）: 字符串简写或原生 map 归一化后委托 definitions.labelSelectorRequirement。 */ -}}
-  {{- $matchExpressionsVal := include "base.get" (list . "matchExpressions") | fromYamlArray }}
+  {{- /* matchExpressions（LabelSelectorRequirement array, 可选）: 先排除 fromYamlArray 解析错误，再把字符串简写或原生 map 归一化后委托 definitions.labelSelectorRequirement。 */ -}}
+  {{- $_matchExpressionsParsed := include "base.get" (list . "matchExpressions") | fromYamlArray }}
+  {{- if eq (include "base.isFromYamlArrayError" $_matchExpressionsParsed) "true" }}
+    {{- fail "[definitions.labelSelector] matchExpressions: must be array type" }}
+  {{- end }}
   {{- $matchExpressions := list }}
-  {{- range $index, $_expression := $matchExpressionsVal }}
+  {{- range $index, $_expression := $_matchExpressionsParsed }}
     {{- $key := "" }}
     {{- $operator := "" }}
     {{- $hasValues := false }}
@@ -94,14 +98,15 @@
         {{- fail (printf "[definitions.labelSelector] matchExpressions[%d].operator: must be one of In, NotIn, Exists, DoesNotExist" $index) }}
       {{- end }}
 
-      {{- $valuesRaw = mustWithout (include "base.get" (list $_expression "values") | fromYamlArray) nil }}
+      {{- $_valuesParsed := include "base.get" (list $_expression "values") | fromYamlArray }}
+      {{- if eq (include "base.isFromYamlArrayError" $_valuesParsed) "true" }}
+        {{- fail (printf "[definitions.labelSelector] matchExpressions[%d].values: must be array type" $index) }}
+      {{- end }}
+      {{- $valuesRaw = mustWithout $_valuesParsed nil }}
 
       {{- if or (eq $operator "In") (eq $operator "NotIn") }}
         {{- if not $valuesRaw }}
           {{- fail (printf "[definitions.labelSelector] matchExpressions[%d].values: required for %s" $index $operator) }}
-        {{- end }}
-        {{- if eq (include "base.isFromYamlArrayError" $valuesRaw) "true" }}
-          {{- fail (printf "[definitions.labelSelector] matchExpressions[%d].values: must be array type" $index) }}
         {{- end }}
         {{- $hasValues = true }}
       {{- else if $valuesRaw }}

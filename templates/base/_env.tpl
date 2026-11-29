@@ -124,7 +124,7 @@ K8S:
     # persistentVolumeClaim 简写，依次捕获 claimName 与可选 readOnly
     PERSISTENT_VOLUME_CLAIM: "^\\s*(\\S+)(?:\\s+((?i:true|false)))?\\s*$"
   SELECTOR:
-    EQUALITY_FOR_APPS: "^([A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)?)(?:\\s+([=]{1,2}|!=))(?:\\s+([A-Za-z0-9._-]+))$"
+    EQUALITY_FOR_APPS: "^([A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)?)(?:\\s*([=]{1,2}|!=)\\s*)([A-Za-z0-9._-]+)$"
     # 集合选择器 (In/NotIn, 操作符大小写不敏感, 捕获 key/op/values)
     SET_FOR_APPS: "^([A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)?)(?:\\s+((?i)in|(?i)notin))(?:\\s+\\((.*?)\\))$"
     # 存在性选择器 (key / !key, 捕获 not 前缀和 key)
