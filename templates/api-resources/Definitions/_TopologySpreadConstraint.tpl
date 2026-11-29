@@ -8,7 +8,7 @@
     - minDomains         (integer, 可选): 提供时校验为正整数后按整数输出。
     - nodeAffinityPolicy (string, 可选): 非空时按 Honor、Ignore 枚举校验后以带引号标量输出。
     - nodeTaintsPolicy   (string, 可选): 同 nodeAffinityPolicy。
-    - topologyKey        (string, 必填): 按标签键语法校验后原样输出。
+    - topologyKey        (string, 必填): 按标签键语法校验后以带引号标量输出。
     - whenUnsatisfiable  (string, 必填): 按 DoNotSchedule、ScheduleAnyway 枚举校验后以带引号标量输出。
 
   边界:
@@ -106,12 +106,12 @@
     {{- include "base.field" (list "nodeTaintsPolicy" $nodeTaintsPolicy "quote" (list "Honor" "Ignore")) }}
   {{- end }}
 
-  {{- /* topologyKey（string, 必填）: 必填取值并解码，归一后为空时中断，非空时按标签键语法校验后原样输出。 */ -}}
+  {{- /* topologyKey（string, 必填）: 必填取值并解码，归一后为空时中断，非空时按标签键语法校验并以带引号标量输出。 */ -}}
   {{- $topologyKey := include "base.string.normalize" (include "base.get" (list . "topologyKey" "" "" true)) | trim }}
   {{- if not $topologyKey }}
     {{- fail "[definitions.topologySpreadConstraint] topologyKey: required field is missing or empty" }}
   {{- end }}
-  {{- include "base.field" (list "topologyKey" (include "base.labelKey" (list $topologyKey "definitions.topologySpreadConstraint" "topologyKey")) "base.rawString") }}
+  {{- include "base.field" (list "topologyKey" (quote (include "base.labelKey" (list $topologyKey "definitions.topologySpreadConstraint" "topologyKey"))) "base.rawString") }}
 
   {{- /* whenUnsatisfiable（string, 必填）: 必填取值并解码，归一后为空时中断，非空时按 DoNotSchedule、ScheduleAnyway 枚举校验并以带引号标量输出。 */ -}}
   {{- $whenUnsatisfiable := include "base.string.normalize" (include "base.get" (list . "whenUnsatisfiable" "" "" true)) | trim }}

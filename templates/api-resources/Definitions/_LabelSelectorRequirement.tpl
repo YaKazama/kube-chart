@@ -2,7 +2,7 @@
   渲染 Kubernetes LabelSelectorRequirement 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - key (string, 必填): 经 base.get 取值（内含必填校验与别名识别），按 YAML 标量语义解码后由 base.labelKey 校验标签键语法；缺失、为 null 或空字符串中断。
+    - key (string, 必填): 经 base.get 取值（内含必填校验与别名识别），按 YAML 标量语义解码后由 base.labelKey 校验标签键语法，最后以带引号标量输出；缺失、为 null 或空字符串中断。
     - operator (string, 必填): 经 base.get 取值（内含必填校验与别名识别），按 YAML 标量语义解码后由 base.field 的允许值列表校验枚举；缺失、为 null、空字符串或取值超出允许范围中断。
     - values (string array, 可选): 转换后为空时不输出该字段；非 array 中断，元素统一转为 string。
 
@@ -27,9 +27,9 @@
     {{- include "definitions.labelSelectorRequirement" (dict "key" "app.kubernetes.io/name" "operator" "In" "values" (list "web" "api")) }}
 */ -}}
 {{- define "definitions.labelSelectorRequirement" -}}
-  {{- /* key（string, 必填）: base.get 承担多层取值、别名识别与必填校验，base.string.normalize 按 YAML 标量语义解码，标签键语法交由 base.labelKey 校验。 */ -}}
+  {{- /* key（string, 必填）: base.get 承担多层取值、别名识别与必填校验，base.string.normalize 按 YAML 标量语义解码，标签键语法交由 base.labelKey 校验后以带引号标量输出。 */ -}}
   {{- $key := include "base.labelKey" (list (include "base.string.normalize" (include "base.get" (list . "key" "" "" true)) | trim) "definitions.labelSelectorRequirement" "key") }}
-  {{- include "base.field" (list "key" $key "base.rawString") }}
+  {{- include "base.field" (list "key" (quote $key) "base.rawString") }}
 
   {{- /* operator（string, 必填）: base.get 承担取值与必填校验，base.string.normalize 解码后由 base.field 的允许值列表校验。 */ -}}
   {{- $operator := include "base.string.normalize" (include "base.get" (list . "operator" "" "" true)) | trim }}
