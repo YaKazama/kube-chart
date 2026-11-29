@@ -17,7 +17,7 @@
     - 字符串字段缺失、为 null、为空字符串或只含空白时按未提供处理，跳过输出。
     - 字符串字段不是 string 时由 base.string.normalize 中断，不做类型归一化。
     - 枚举比较大小写敏感，donotschedule、honor 等非精确匹配由 base.field 中断并给出合法范围。
-    - maxSkew、minDomains 只接受原生整数；带引号文本经 base.get 序列化后由 base.int 中断。
+    - maxSkew、minDomains 先剥离 YAML 外层引号再按整数校验；非整数文本中断。
     - topologyKey 语法非法时由 base.labelKey 中断，失败消息携带本模板名与字段路径。
     - labelSelector 解析失败或不是 map 时中断；解析后为空 map 视为未提供，既不输出也不满足 matchLabelKeys 的依赖。
     - matchLabelKeys 元素不是 string 时中断；空字符串与纯空白元素被剔除，去重保留首次出现的位置。
@@ -83,15 +83,19 @@
     {{- end }}
   {{- end }}
 
-  {{- /* maxSkew（integer, 必填）: 必填取值后由 base.int 完成整数门禁，再由 base.int.range 拒绝小于 1 的取值，最后按整数输出。 */ -}}
-  {{- $maxSkew := int (include "base.int.range" (list (int (include "base.int" (include "base.get" (list . "maxSkew" "" "" true)))) 1)) }}
+  {{- /* maxSkew（integer, 必填）: 必填取值后剥离 YAML 外层引号，由 base.int 完成整数门禁，再由 base.int.range 拒绝小于 1 的取值，最后按整数输出。 */ -}}
+  {{- $_maxSkewRaw := include "base.get" (list . "maxSkew" "" "" true) | trim }}
+  {{- $maxSkew := int (include "base.int.range" (list (int (include "base.int" (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_maxSkewRaw "$1" | trim))) 1)) }}
   {{- include "base.field" (list "maxSkew" $maxSkew "base.int") }}
 
-  {{- /* minDomains（integer, 可选）: 取值非空才校验，类型门禁与大于 0 的下限校验同 maxSkew，随后按整数输出。 */ -}}
+  {{- /* minDomains（integer, 可选）: 取值非空时剥离 YAML 外层引号，类型门禁与大于 0 的下限校验同 maxSkew，随后按整数输出。 */ -}}
   {{- $_minDomainsRaw := include "base.get" (list . "minDomains") | trim }}
   {{- if $_minDomainsRaw }}
-    {{- $minDomains := int (include "base.int.range" (list (int (include "base.int" $_minDomainsRaw)) 1)) }}
-    {{- include "base.field" (list "minDomains" $minDomains "base.int") }}
+    {{- $_minDomainsText := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_minDomainsRaw "$1" | trim }}
+    {{- if $_minDomainsText }}
+      {{- $minDomains := int (include "base.int.range" (list (int (include "base.int" $_minDomainsText)) 1)) }}
+      {{- include "base.field" (list "minDomains" $minDomains "base.int") }}
+    {{- end }}
   {{- end }}
 
   {{- /* nodeAffinityPolicy（string, 可选）: 归一后非空时按 Honor、Ignore 枚举校验并以带引号标量输出。 */ -}}
