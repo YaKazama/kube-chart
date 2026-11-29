@@ -9,7 +9,8 @@
   边界:
     - 三个字段均为可选；全部无有效输出时本模板输出空内容，不输出 resources 父键。
     - 只识别 claims、limits、requests 三个规范键；base.get 默认开启别名识别，因此 claimsAlias、limitsAlias、requestsAlias 隐式生效。
-    - 上下文含 _kind=PodSpec 表示 Pod 级调用：claims 静默忽略，资源键收窄为 cpu、memory、hugepages-<size>，ephemeral-storage 静默丢弃。
+    - 容器级资源键允许 cpu、memory、ephemeral-storage、hugepages-<size> 以及形如 <prefix>/<name> 的扩展资源（恰好一个斜杠且两段非空）；不满足这些形态的键静默丢弃。
+    - 上下文含 _kind=PodSpec 表示 Pod 级调用：claims 静默忽略，资源键收窄为 cpu、memory、hugepages-<size>，ephemeral-storage 与扩展资源键静默丢弃。
     - 巨页（hugepages）处理说明: 使用 `cat /proc/meminfo | grep -i huge` 查看宿主机的 Hugepagesize 与 HugePages_Total，按 Hugepagesize 决定 size，按 HugePages_Total 决定 max = size × 页数；size 与 max 必须同单位且成整数倍。
     - 除上述字段及其同级别名以外的入参字段静默忽略；不输出 status。
 
@@ -83,7 +84,7 @@
     - 两种形态归一化为同一资源 map 后共用白名单、零值与量值校验，再以 base.field + base.map 输出。
 
   边界:
-    - 只输出传入的单个字段；白名单为 cpu、memory、ephemeral-storage、hugepages-<size>，Pod 级调用剔除 ephemeral-storage，白名单外的键静默丢弃。
+    - 只输出传入的单个字段；容器级白名单为 cpu、memory、ephemeral-storage、hugepages-<size> 与形如 <prefix>/<name> 的扩展资源（恰好一个斜杠且两段非空）；Pod 级调用收窄为 cpu、memory、hugepages-<size>；不满足白名单的键静默丢弃。
     - 巨页（hugepages）处理说明: 使用 `cat /proc/meminfo | grep -i huge` 查看宿主机的 Hugepagesize 与 HugePages_Total，按 Hugepagesize 决定 size，按 HugePages_Total 决定 max = size × 页数；校验时统一换算为字节数，渲染时保持原样。
     - 括注最多一个且必须成对，内含 size 与 max 两项；外层位置超过 3 个、括注数不为 1、括注内容不是 2 项时中断。
     - 简写先由 base.string.normalize 完整解码，因此 YAML 外层引号已被移除；本模板不再按引号剥离任何值，字面 `""` 与 `''` 作为等价占位按位置剔除。
@@ -152,8 +153,15 @@
       {{- if eq $kind "PodSpec" }}
         {{- $_allowed = has $key (list "cpu" "memory") }}
       {{- end }}
+      {{- $isExtended := false }}
+      {{- if ne $kind "PodSpec" }}
+        {{- $_keyParts := splitList "/" $key }}
+        {{- if and (eq (len $_keyParts) 2) (ne (index $_keyParts 0) "") (ne (index $_keyParts 1) "") }}
+          {{- $isExtended = true }}
+        {{- end }}
+      {{- end }}
 
-      {{- if or $_allowed (hasPrefix "hugepages-" $key) }}
+      {{- if or $_allowed $isExtended (hasPrefix "hugepages-" $key) }}
         {{- $_text := toString $_value | trim }}
 
         {{- /* 数值或字符串 0 视为未设置，先于其他校验剔除。 */ -}}
