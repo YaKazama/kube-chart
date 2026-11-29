@@ -25,16 +25,19 @@
   {{- /* ip（string, 可选）: 按 YAML 标量语义解码并 trim；非字符串值由 base.string.normalize 中断，可匹配范围由后续整体锚定表达式收口。 */ -}}
   {{- $ip := include "base.string.normalize" (include "base.get" (list . "ip")) | trim }}
 
-  {{- /* hostnames（string array, 可选）: fromYamlArray 恢复后排除解析错误，再委托 base.slice.cleanup 拆分、校验与去重。 */ -}}
+  {{- /* hostnames（string array, 可选）: fromYamlArray 恢复后排除解析错误，再委托 base.slice.cleanup 的字符串模式拆分、校验与去重。 */ -}}
   {{- $_hostnamesRaw := include "base.get" (list . "hostnames") | fromYamlArray }}
   {{- if and (eq (len $_hostnamesRaw) 1) (hasSuffix "go value of type []interface {}" (lower (first $_hostnamesRaw | toString))) }}
     {{- fail "[definitions.hostAlias] hostnames: must be array type" }}
   {{- end }}
   {{- $hostnames := list }}
   {{- range $_hostname := include "base.slice.cleanup" (list $_hostnamesRaw $const.SPLIT.SPACE_COMMA $const.NET.DOMAIN_NAME "") | fromYamlArray }}
-    {{- /* 非字符串元素与被 base.slice.cleanup 数值化的单标签纯数字在此统一中断。 */ -}}
+    {{- /* 非字符串元素与单标签纯数字在此统一中断；字符串模式不会把数字字符串转成数值。 */ -}}
     {{- if not (kindIs "string" $_hostname) }}
       {{- fail (printf "[definitions.hostAlias] hostnames: element must be a DNS domain string, got '%v'" $_hostname) }}
+    {{- end }}
+    {{- if mustRegexMatch $const.TYPES.INT $_hostname }}
+      {{- fail (printf "[definitions.hostAlias] hostnames: single-label numeric value '%s' is not allowed" $_hostname) }}
     {{- end }}
     {{- if gt (len $_hostname) 253 }}
       {{- fail (printf "[definitions.hostAlias] hostnames: '%s' exceeds 253 characters" $_hostname) }}

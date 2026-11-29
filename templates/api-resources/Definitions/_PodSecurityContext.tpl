@@ -11,7 +11,7 @@
     - seLinuxChangePolicy (string, 可选): 非空时以 MountOption、Recursive 枚举校验后输出。
     - seLinuxOptions (SELinuxOptions, 可选): 非空 map 时委托 definitions.seLinuxOptions 渲染。
     - seccompProfile (SeccompProfile, 可选): 非空 map 时委托 definitions.seccompProfile 渲染。
-    - supplementalGroups (integer array, 可选): 去空、去重后非空时输出，0 有效。
+    - supplementalGroups (integer array, 可选): 去空、去重后非空时输出，0 有效；元素经 base.slice.cleanup 的 number 模式转换，非整数中断。
     - supplementalGroupsPolicy (string, 可选): 非空时以 Merge、Strict 枚举校验后输出。
     - sysctls (Sysctl array, 可选): 逐条清洗、去重后委托 definitions.sysctl 并回收非空结果。
     - windowsOptions (WindowsSecurityContextOptions, 可选): 非空 map 时委托 definitions.windowsSecurityContextOptions 渲染。
@@ -113,7 +113,7 @@
   {{- /* seccompProfile（SeccompProfile, 可选）: 原始输出非空时委托 definitions.seccompProfile。 */ -}}
   {{- include "definitions.podSecurityContext.struct" (dict "key" "seccompProfile" "define" "definitions.seccompProfile" "raw" (include "base.get" (list . "seccompProfile"))) }}
 
-  {{- /* supplementalGroups（integer array, 可选）: 移除 null 与空字符串、按 base.int 归一为整数后去重，保留显式 0。 */ -}}
+  {{- /* supplementalGroups（integer array, 可选）: 先移除 null、空白字符串与嵌套数组，再委托 base.slice.cleanup 的 number 模式完成整数转换、类型校验与去重，保留显式 0。 */ -}}
   {{- $supplementalGroups := list }}
   {{- $_supplementalGroupsRaw := include "base.get" (list . "supplementalGroups") | trim }}
   {{- if $_supplementalGroupsRaw }}
@@ -121,13 +121,17 @@
     {{- if eq (include "base.isFromYamlArrayError" $_supplementalGroups) "true" }}
       {{- fail "[definitions.podSecurityContext] supplementalGroups: must be array type" }}
     {{- end }}
+    {{- $items := list }}
     {{- range $_item := $_supplementalGroups }}
       {{- if or (kindIs "invalid" $_item) (and (kindIs "string" $_item) (eq (trim $_item) "")) }}
         {{- continue }}
       {{- end }}
-      {{- $supplementalGroups = mustAppend $supplementalGroups (atoi (include "base.int" $_item)) }}
+      {{- if kindIs "slice" $_item }}
+        {{- fail (printf "[definitions.podSecurityContext] supplementalGroups: item '%v' must be an integer" $_item) }}
+      {{- end }}
+      {{- $items = mustAppend $items $_item }}
     {{- end }}
-    {{- $supplementalGroups = mustUniq $supplementalGroups }}
+    {{- $supplementalGroups = include "base.slice.cleanup" (list $items $const.SPLIT.COMMA $const.TYPES.INT "" "" false "number") | fromYamlArray }}
   {{- end }}
   {{- if $supplementalGroups }}
     {{- include "base.field" (list "supplementalGroups" $supplementalGroups "base.slice") }}

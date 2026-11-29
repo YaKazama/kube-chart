@@ -11,7 +11,7 @@
     - string 条目只识别三类形态：裸 <key> 与 !<key>、<key> (in|notin) (<value>[, <value>...])、<key> (!=|==|=|>|<) <value>；裸 key 归一化为 Exists，!key 归一化为 DoesNotExist，! 不得与运算符组合；无法解析时中断。
     - 条目主正则只做结构切分，key 取宽松 token 后由标签键语法校验；values 原文由独立正则限定为括号列表或单个不带空白、逗号与括号的 token，括号形式仅限 in、notin 两类 token。
     - key 按标签键语法校验：至多一个 /，名称段与前缀段分别按字符与长度约束校验。
-    - values 在本层完成拆分、去空、去重、数值规范化与约束校验，子模板不再处理；In、NotIn 必须非空，Exists、DoesNotExist 必须为空，Gt、Lt 必须恰好一个整数。
+    - values 在本层完成拆分、去空、去重、字符串保留清洗与约束校验，子模板不再处理；In、NotIn 必须非空，Exists、DoesNotExist 必须为空，Gt、Lt 必须恰好一个整数。
     - 本模板主动产生的失败消息使用 [definitions.nodeSelectorTerm] 前缀并带字段名与条目下标。
 
   入参: 上下文 map，可包含以下字段:

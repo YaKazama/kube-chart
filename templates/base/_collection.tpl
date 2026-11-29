@@ -303,18 +303,21 @@
 
   行为:
     - 支持字符串拆分、嵌套 slice 递归、数值和 map 透传、正则校验及逐项自定义处理。
-    - 纯数字字符串自动转 int，最终去重；默认移除空字符串。
-    - 指定分隔符时输出 join 字符串，否则输出 YAML 列表。
+    - mode="string"（默认）时保留清洗后的字符串原文：显式 "0"、"true"、"false"、前导零与超出 int64 的整数均不被改写。
+    - mode="number" 时把匹配整数形态的片段转为 int，并把 int64 与整值 float64 归一为 int；显式 "0" 转为 0 且不会被当作空值剔除；"true"/"false" 等非整数片段保持原类型。
+    - 最终去重；默认仅移除空字符串，0 与 false 保留。
 
-  入参: list [数据, 拆分正则, 校验正则, 处理模板, 输出分隔符, 保留空字符串]；仅数据必填。
+  入参: list [数据, 拆分正则, 校验正则, 处理模板, 输出分隔符, 保留空字符串, 模式]；仅数据必填，模式默认 "string"，可选 "string" 或 "number"。
 
-  边界: 只负责集合清洗；自定义元素语义由调用方提供的命名模板定义。
+  边界: 只负责集合清洗；自定义元素语义由调用方提供的命名模板定义。数值模式沿用 Sprig int 转换，不额外做溢出保护。
 
   返回值: YAML 列表或指定分隔符拼接的字符串。
 
   示例:
-    字符串拆分：默认分隔符
+    字符串清洗（默认）
     {{- $cleaned := include "base.slice.cleanup" (list .Values.items) | fromYaml }}
+    数值清洗
+    {{- $cleaned := include "base.slice.cleanup" (list .Values.items "" "" "" "" false "number") | fromYaml }}
     自定义分隔符
     {{- $cleaned := include "base.slice.cleanup" (list "a,b,c" ",") | fromYaml }}
     输出 join 字符串
@@ -328,8 +331,8 @@
     {{- fail "[base.slice.cleanup] parameter: must be slice type" }}
   {{- end }}
   {{- $sliceLen := len . }}
-  {{- if or (lt $sliceLen 1) (gt $sliceLen 6) }}
-    {{- fail (printf "[base.slice.cleanup] parameter: count must be 1-6, format: '[s r c define sep empty]', got '%d'" $sliceLen) }}
+  {{- if or (lt $sliceLen 1) (gt $sliceLen 7) }}
+    {{- fail (printf "[base.slice.cleanup] parameter: count must be 1-7, format: '[s r c define sep empty mode]', got '%d'" $sliceLen) }}
   {{- end }}
 
   {{- /* Step 2: 解析入参（按位置显式赋值，避免 default 吞掉显式传参） */ -}}
@@ -341,6 +344,7 @@
   {{- $define := "" }}
   {{- $sep := "" }}
   {{- $empty := false }}
+  {{- $mode := "string" }}
 
   {{- if ge $sliceLen 2 }}
     {{- $r = index . 1 }}
@@ -356,6 +360,9 @@
   {{- end }}
   {{- if ge $sliceLen 6 }}
     {{- $empty = index . 5 }}
+  {{- end }}
+  {{- if ge $sliceLen 7 }}
+    {{- $mode = index . 6 }}
   {{- end }}
 
   {{- /* Step 3: 类型校验（fail-fast，避免到 range 阶段才报错） */ -}}
@@ -386,6 +393,14 @@
       {{- fail (printf "[base.slice.cleanup] parameter 5 (empty): must be bool type, got '%s'" (kindOf $empty)) }}
     {{- end }}
   {{- end }}
+  {{- if ge $sliceLen 7 }}
+    {{- if not (kindIs "string" $mode) }}
+      {{- fail (printf "[base.slice.cleanup] parameter 6 (mode): must be string type, got '%s'" (kindOf $mode)) }}
+    {{- end }}
+    {{- if not (has $mode (list "string" "number")) }}
+      {{- fail (printf "[base.slice.cleanup] parameter 6 (mode): must be 'string' or 'number', got '%s'" $mode) }}
+    {{- end }}
+  {{- end }}
 
   {{- /* Step 4: 归一化为列表（string/数值/map 都包一层：避免 range 数值时按 0..n 展开，range map 时按 values 展开） */ -}}
   {{- $data := $s }}
@@ -393,20 +408,20 @@
     {{- $data = list $s }}
   {{- end }}
 
-  {{- /* Step 5: 元素清洗（拆分、转 int、递归、汇总） */ -}}
+  {{- /* Step 5: 元素清洗（拆分、按模式转 int、递归、汇总） */ -}}
   {{- $clean := list }}
   {{- range $v := $data }}
     {{- if kindIs "slice" $v }}
       {{- /* 递归时强制 $sep="", 避免内层 join 出字符串导致外层 fromYamlArray 解析失败 */ -}}
-      {{- $clean = concat $clean (include "base.slice.cleanup" (list $v $r $c $define "" $empty) | fromYamlArray) }}
+      {{- $clean = concat $clean (include "base.slice.cleanup" (list $v $r $c $define "" $empty $mode) | fromYamlArray) }}
     {{- else if kindIs "map" $v }}
       {{- $clean = mustAppend $clean $v }}
     {{- else if kindIs "string" $v }}
       {{- $valTmp := list }}
       {{- range $part := mustRegexSplit $r $v -1 }}
         {{- $trimmed := trim $part }}
-        {{- /* 数字字符串自动转 int 类型 */ -}}
-        {{- if mustRegexMatch $const.TYPES.INT $trimmed }}
+        {{- /* 仅 number 模式把整数形态字符串转为 int；string 模式保留原文，包括 "0"、"true"、"false" 与前导零。 */ -}}
+        {{- if and (eq $mode "number") (mustRegexMatch $const.TYPES.INT $trimmed) }}
           {{- $valTmp = mustAppend $valTmp ($trimmed | int) }}
         {{- else }}
           {{- $valTmp = mustAppend $valTmp $trimmed }}
@@ -414,7 +429,12 @@
       {{- end }}
       {{- $clean = concat $clean $valTmp }}
     {{- else if or (kindIs "float64" $v) (kindIs "int" $v) (kindIs "int64" $v) (kindIs "bool" $v) }}
-      {{- $clean = mustAppend $clean $v }}
+      {{- if and (eq $mode "number") (or (kindIs "int64" $v) (and (kindIs "float64" $v) (eq $v (floor $v)))) }}
+        {{- /* number 模式把 int64 与整值 float64 归一为 int，保证与字符串转换结果同型、可正确去重 */ -}}
+        {{- $clean = mustAppend $clean (int $v) }}
+      {{- else }}
+        {{- $clean = mustAppend $clean $v }}
+      {{- end }}
     {{- else }}
       {{- fail (printf "[base.slice.cleanup] element: unsupported type '%s'" (kindOf $v)) }}
     {{- end }}
