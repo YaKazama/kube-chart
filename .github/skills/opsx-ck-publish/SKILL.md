@@ -9,9 +9,9 @@ disable-model-invocation: true
 
 必须按序读完以下三项，再读第 4 项：
 
-1. [AGENTS.md](../../AGENTS.md)：项目基线、角色、上下文访问与规则路由。
-2. [openspec/workflow.md](../../openspec/workflow.md)：动作模型、文件即状态、四向闭包、命令上下文类别。
-3. [openspec/commands/ck-publish.md](../../openspec/commands/ck-publish.md)：本动作唯一职责、上下文、检查范围与输出定义。
+1. [AGENTS.md](../../../AGENTS.md)：项目基线、角色、上下文访问与规则路由。
+2. [openspec/workflow.md](../../../openspec/workflow.md)：动作模型、文件即状态、四向闭包、命令上下文类别。
+3. [openspec/commands/ck-publish.md](../../../openspec/commands/ck-publish.md)：本动作唯一职责、上下文、检查范围与输出定义。
 4. 仅第 3 项「上下文」和「检查范围」段明确列出的文件与仓库已有命令。
 
 ## 执行边界

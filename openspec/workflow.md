@@ -1,15 +1,15 @@
 # kube-chart OPSX v0.3.0 工作流
 
-本文件是制品关系、文件即状态判据、共享闭包和命令上下文类别的唯一来源。命令职责与读取范围位于 [`commands/`](commands/)，变更文档规则位于 [`rules/change-documents.md`](rules/change-documents.md)。
+本文件是制品关系、文件状态、共享闭包和命令上下文的唯一来源；命令职责见 [`commands/`](commands/)，变更文档规则见 [`rules/change-documents.md`](rules/change-documents.md)。
 
 ## 动作模型
 
-- OPSX 命令是可以按需执行和重复执行的动作，不存在刚性阶段、状态枚举或状态转换。
-- `draft.md` 保存意图、已确认共识和开放问题；`spec.md` 保存可观察行为；`design.md` 保存技术目标、设计决策、依赖契约和代码边界；`tasks.md` 保存实施和验证 checkbox。
-- spec、design 和 tasks 共同构成执行契约，三者必须保持 draft ↔ spec ↔ design ↔ tasks 闭包；任何单一制品不得替代其他职责。
-- `design.md` 的代码边界按精确文件记录 `read | write` 权限、operation 和 writable scope。`read` 只允许读取；`write` 同时允许读取，但只能修改声明的 writable scope。
-- `/opsx:spec` 和 `/opsx:sync` 都可以重复执行。已有制品必须先对比再更新或补全，不得盲目重新生成。
-- `/opsx:code` 只负责生成或修改代码和明显静态错误检查；最小 Helm 渲染属于 `/opsx:verify`，完整 Chart 发布检查属于 `/opsx:ck:publish`。
+- OPSX 命令可按需重复执行，不存在刚性阶段、状态枚举或状态转换；`/opsx:spec` 和 `/opsx:sync` 重复执行时必须先对比既有制品再更新或补全，不得盲目重生成。
+- 每个命令只依赖当前命令输入和其允许的上下文即可执行，不得要求用户先在同一会话执行其他命令或引用上一轮会话结论。
+- `draft.md` 保存意图、共识与开放问题；`spec.md` 保存可观察行为；`design.md` 保存技术目标、设计决策、依赖契约与代码边界；`tasks.md` 保存实施和验证 checkbox。
+- spec、design、tasks 共同构成执行契约，必须保持 draft ↔ spec ↔ design ↔ tasks 闭包；任一制品不得替代其他职责。
+- `design.md` 的代码边界按精确文件记录 `read | write`、operation 和 writable scope；`read` 只读，`write` 可读但只能修改声明的 writable scope。
+- `/opsx:code` 只生成或修改代码并做明显静态错误检查；最小 Helm 渲染属于 `/opsx:verify`，完整发布检查属于 `/opsx:ck:publish`。
 
 ## 命令上下文类别
 
@@ -52,24 +52,41 @@ frontmatter 和正文归属统一遵循 [`rules/change-documents.md`](rules/chan
 
 ## 四向闭包
 
-- draft ↔ spec：draft 中每项已确认意图都映射到 spec；spec 的每项 Requirement、Scenario、失败边界和非目标都有 draft 意图、当前同步说明或 `/opsx:sync` 依据代码事实写入的来源，不含实现步骤。未确认 `[AI 推断]` 和阻塞性开放问题不得变成行为契约。
-- spec ↔ design：spec 中每项行为都映射到 design 的技术目标、设计决策或依赖契约；design 不新增或弱化行为。每个依赖都有确定的 availability、入参、返回边界和来源路径，或明确标记为当前未实现且不在本 change 实现。
-- design ↔ tasks：design 中每项 write operation 和验证设计都映射到 tasks；tasks 不引入新的行为、设计选择或文件。
-- tasks ↔ 实现事实：已勾选任务具有当前代码或实际命令结果；未完成或证据失效的任务保持未勾选。
+- draft ↔ spec：draft 的每项已确认意图映射到 spec；spec 的每项 Requirement、Scenario、失败边界和非目标都能追溯到 draft、同步说明或 `/opsx:sync` 的代码事实，且不含实现步骤。未确认 `[AI 推断]` 和阻塞性开放问题不得成为行为契约。
+- spec ↔ design：每项行为映射到 design 的技术目标、设计决策或依赖契约，design 不新增或弱化行为；每个依赖都有确定的 availability、入参、返回边界和来源，或明确标记为当前未实现。
+- design ↔ tasks：每项 write operation 和验证设计映射到 tasks，tasks 不引入新的行为、设计选择或文件。
+- tasks ↔ 实现事实：已勾选任务必须有当前代码或实际命令结果；未完成或证据失效的任务保持未勾选。
 
 移除聊天历史后，仅凭正式制品、其明确列出的当前文件、适用规则和对应工具事实仍不能唯一执行仅文件动作时，闭包检查失败并报告缺口。
 
 ## 共享动作约束
 
-- `/opsx:new` 只在确切 change 路径不存在时新建目录和 `draft.md`。
-- `/opsx:explore` 把已形成的共识写回 draft 或用户指定笔记；未形成共识时把开放问题明确写入文件。
-- `/opsx:spec` 要求 draft 存在。目标制品不存在时创建，存在时逐项对比、更新、补全并输出差异与冲突；不能闭包时保留可验证的既有内容并报告缺口，不宣称完成。公共模板的存在性与能力复核、依赖契约的 `availability` 和 `operation` 判定属于本动作。
-- `/opsx:code` 要求三制品完整、闭包且无阻塞冲突。所有影响验收、接口、行为和任务边界的决策必须已存在于 draft、spec、design 或 tasks；缺失时停止相关修改并建议 `/opsx:explore` 或 `/opsx:sync`。本动作只消费 design 已闭合的依赖契约，不重新分析公共模板能力；实施中发现契约与事实不符时停止并建议 `/opsx:spec`。
-- `/opsx:verify` 只验证当前 change 已变更模板及必要依赖，在新建的临时 Chart 中实际渲染，不修改代码或已有 Chart；实际通过后可以勾选精确对应的验证 task。
-- `/opsx:sync` 在同一个动作内输出代码事实、制品差异、回写结果、疑似冲突、未回写项和闭包结论；执行命令即已授权回写，但不得修改正式代码或用户文档。
-- `/opsx:docs` 只把正式实现支持的行为写入最终用户文档；带 change-id 时限定该 change，不带时处理全部归档内容。
-- `/opsx:archive` 在轻量核对通过后移动整个 change 目录；失败时只输出缺失项、风险项和建议动作。
-- `/opsx:ck:publish` 对整个 Chart 执行实际发布检查，不能复用局部验证或会话摘要替代真实命令。
+- 各动作的职责、门禁、上下文和输出以 [`commands/`](commands/) 中的唯一定义为准。
+- `/opsx:spec` 不得修改 `draft.md`；`/opsx:sync` 执行即授权回写，但不得修改正式代码或用户文档。
+- `/opsx:sync` 只用于按代码与测试事实校正制品漂移，不作为其他动作的强制收尾或默认下一步。
+- `/opsx:docs` 以正式代码、values、Schema 和稳定样例的当前事实为主体，`openspec/changes` 只用于确认意图、范围和命名。
+- `/opsx:verify` 只在新建临时 Chart 中实际渲染；`/opsx:ck:publish` 不能复用局部验证、归档摘要或会话结论替代真实命令。
+
+## 下一步提示
+
+- 每个 `/opsx:*` 动作达到自身完成判据、且没有与之直接相关的阻塞性开放问题、未解决冲突或未覆盖验证项时，才在末尾提示下一步；未收口时只输出缺口、风险和建议修复动作。
+- 收口门禁适用于全部动作，其中 `/opsx:new`、`/opsx:explore`、`/opsx:code`、`/opsx:verify` 和 `/opsx:archive` 必须逐次检查。
+- 下一步只提示一条确定命令；不输出“如需……可用……”等条件性说明、替代命令清单或与完成判据无关的建议。
+- 默认下一步只是建议顺序，不构成命令依赖；命令是否可执行只由各自门禁和当前文件事实决定。
+- `/opsx:spec` 存在未闭包内容时，`/opsx:code`、`/opsx:verify` 和 `/opsx:archive` 不得执行，也不得作为下一步提示；只报告缺口和修复动作，用户决定类缺口提示 `/opsx:explore <change-id>`，代码事实类缺口提示 `/opsx:sync <change-id>`。`/opsx:docs` 是独立文档动作，只按自身门禁处理可确认行为。
+- 默认下一步：
+
+| 当前动作 | 收口后的下一步提示 |
+|---|---|
+| `/opsx:new` | `/opsx:explore <change-id>` |
+| `/opsx:explore` | 未收口 → 继续 `/opsx:explore <change-id>`；收口 → `/opsx:spec <change-id>` |
+| `/opsx:spec` | 闭包成立 → `/opsx:code <change-id>`；未闭包 → 只报告缺口与修复动作 |
+| `/opsx:code` | 存在未勾选的验证 task 或待验证模板 → `/opsx:verify <change-id>`；否则 `/opsx:archive <change-id>` |
+| `/opsx:sync` | 实施未完成 → `/opsx:code <change-id>`；存在未勾选的验证 task 或未验证模板 → `/opsx:verify <change-id>`；否则 `/opsx:archive <change-id>` |
+| `/opsx:verify` | 场景全部通过且 tasks 已全部勾选 → `/opsx:archive <change-id>`；否则只报告缺口 |
+| `/opsx:archive` | 归档成功 → `/opsx:docs`（不带 change-id） |
+| `/opsx:docs` | 带 change-id 且闭包成立、tasks 已全部勾选 → `/opsx:archive <change-id>`；带 change-id 未闭包或 tasks 未完成 → 只报告缺口；不带 change-id → `/opsx:ck:publish` |
+| `/opsx:ck:publish` | 无下一步 |
 
 ## 参数与时间
 
