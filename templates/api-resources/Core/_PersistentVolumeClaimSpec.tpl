@@ -7,10 +7,10 @@
     - dataSourceRef (TypedObjectReference, 可选): 非空 map 委托 definitions.typedObjectReference 渲染。
     - resources (VolumeResourceRequirements, 可选): 非空 map 委托 definitions.volumeResourceRequirements 渲染。
     - selector (LabelSelector, 可选): 非空 map 委托 definitions.labelSelector 渲染。
-    - storageClassName (string, 可选): 去除首尾空白后非空时输出。
-    - volumeAttributesClassName (string, 可选): 去除首尾空白后非空时输出。
+    - storageClassName (string, 可选): 去除首尾空白后非空时以带引号标量输出。
+    - volumeAttributesClassName (string, 可选): 去除首尾空白后非空时以带引号标量输出。
     - volumeMode (string, 可选): 去除首尾空白后按官方枚举校验并输出。
-    - volumeName (string, 可选): 去除首尾空白后非空时输出。
+    - volumeName (string, 可选): 去除首尾空白后非空时以带引号标量输出。
 
   边界:
     - 所有字段可选；全部无有效输出时本模板输出空内容，不输出 spec 父键、status、apiVersion 或 kind。
@@ -147,16 +147,16 @@
     {{- end }}
   {{- end }}
 
-  {{- /* storageClassName（string, 可选）: 去除首尾空白后非空时输出。 */ -}}
+  {{- /* storageClassName（string, 可选）: 去除首尾空白后非空时以带引号标量输出。 */ -}}
   {{- $storageClassName := include "base.string.normalize" (include "base.get" (list . "storageClassName")) | trim }}
   {{- if $storageClassName }}
-    {{- include "base.field" (list "storageClassName" $storageClassName) }}
+    {{- include "base.field" (list "storageClassName" (quote $storageClassName) "base.rawString") }}
   {{- end }}
 
-  {{- /* volumeAttributesClassName（string, 可选）: 去除首尾空白后非空时输出。 */ -}}
+  {{- /* volumeAttributesClassName（string, 可选）: 去除首尾空白后非空时以带引号标量输出。 */ -}}
   {{- $volumeAttributesClassName := include "base.string.normalize" (include "base.get" (list . "volumeAttributesClassName")) | trim }}
   {{- if $volumeAttributesClassName }}
-    {{- include "base.field" (list "volumeAttributesClassName" $volumeAttributesClassName) }}
+    {{- include "base.field" (list "volumeAttributesClassName" (quote $volumeAttributesClassName) "base.rawString") }}
   {{- end }}
 
   {{- /* volumeMode（string, 可选）: 去除首尾空白后按官方枚举 Filesystem、Block 校验并输出。 */ -}}
@@ -165,9 +165,9 @@
     {{- include "base.field" (list "volumeMode" $volumeMode "base.string" (list "Filesystem" "Block")) }}
   {{- end }}
 
-  {{- /* volumeName（string, 可选）: 去除首尾空白后非空时输出。 */ -}}
+  {{- /* volumeName（string, 可选）: 去除首尾空白后非空时以带引号标量输出。 */ -}}
   {{- $volumeName := include "base.string.normalize" (include "base.get" (list . "volumeName")) | trim }}
   {{- if $volumeName }}
-    {{- include "base.field" (list "volumeName" $volumeName) }}
+    {{- include "base.field" (list "volumeName" (quote $volumeName) "base.rawString") }}
   {{- end }}
 {{- end }}

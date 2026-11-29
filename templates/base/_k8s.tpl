@@ -3,8 +3,9 @@
 
   行为:
     - 接受单一上下文，或 list [context, mode]。
-    - context 为字典时，按 fullname > name > 自动生成默认值的优先级解析；
-      解析结果统一转小写、去除空白、去除尾部连字符。
+    - context 为字典时，按 fullname > name > 自动生成默认值的优先级取值；
+      取值经 base.string.normalize 按 YAML 标量语义解码，避免把 base.get 输出的引号带入名称。
+    - 名称解析结果统一转小写、去除空白、去除尾部连字符。
     - context 为字符串时，按同样规则标准化后直接校验。
     - mode 选择校验规则:
         "name"       RFC1035 Label（默认），最多 63 字符
@@ -41,12 +42,12 @@
     {{- fail (printf "[base.name] parameter 1 (mode): expected string type, got '%v' (kind: %s)" $mode (kindOf $mode)) }}
   {{- end }}
 
-  {{- /* 解析原始名称; name/apiservice 模式统一标准化 (小写 + 去空白 + 去尾连字符), rbac 模式仅去空白保留大小写 */ -}}
+  {{- /* 解析原始名称; 先按 YAML 标量语义解码 base.get 的输出, 再统一标准化 (小写 + 去空白 + 去尾连字符), rbac 模式仅去空白保留大小写 */ -}}
   {{- $name := "" }}
   {{- $ctxType := kindOf $ctx }}
   {{- if eq $ctxType "map" }}
-    {{- $_fullname := include "base.get" (list $ctx "fullname" "toString") }}
-    {{- $_name := include "base.get" (list $ctx "name" "toString") }}
+    {{- $_fullname := include "base.string.normalize" (include "base.get" (list $ctx "fullname" "toString")) }}
+    {{- $_name := include "base.string.normalize" (include "base.get" (list $ctx "name" "toString")) }}
     {{- $raw := coalesce $_fullname $_name (printf "helm4-name-%s" (randAlpha 8)) }}
     {{- if eq $mode "rbac" }}
       {{- $name = $raw | nospace }}
@@ -106,7 +107,7 @@
   行为:
     - 接受字符串或字典上下文。
     - 字符串时直接作为 namespace 值，标准化后（转小写、去空白、去尾连字符）校验。
-    - 字典时按 namespace > "default" 优先级取值，标准化后校验。
+    - 字典时按 namespace > "default" 优先级取值；取值经 base.string.normalize 按 YAML 标量语义解码，再标准化校验。
     - 必须符合 RFC1123 DNS Label 规范（最多 63 字符）。
     - 不符合规则或类型非法时立即失败。
 
@@ -128,7 +129,7 @@
   {{- if eq $ctxType "string" }}
     {{- $namespace = . | lower | nospace | trimSuffix "-" }}
   {{- else if eq $ctxType "map" }}
-    {{- $_ns := include "base.get" (list . "namespace") }}
+    {{- $_ns := include "base.string.normalize" (include "base.get" (list . "namespace")) }}
     {{- $namespace = coalesce $_ns "default" | lower | nospace | trimSuffix "-" }}
   {{- else }}
     {{- fail (printf "[base.namespace] context: expected map or string type, got '%v' (kind: %s)" . $ctxType) }}

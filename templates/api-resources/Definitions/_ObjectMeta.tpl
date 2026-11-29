@@ -3,10 +3,10 @@
 
   行为 (按 K8s API 规范字段顺序):
     - annotations (object, 可选): 按资源身份选择 annotations、podAnnotations、jobAnnotations 或 pvcAnnotations，并校验值为 string 类型。
-    - generateName (string, 可选): 仅在 name 为空且 generateName 非空时委托 base.rfc 按 RFC1035 校验并渲染。
+    - generateName (string, 可选): 仅在 name 为空且 generateName 非空时，按 YAML 标量语义解码后委托 base.rfc 按 RFC1035 校验，并以带引号标量渲染。
     - labels (object, 可选): 委托 base.labels 渲染并固定输出，校验返回值为非空 YAML map 且值为 string 类型。
-    - name (string, 可选): generateName 未生效且资源不是嵌套模板时，按资源身份委托 base.name 渲染。
-    - namespace (string, 可选): 除嵌套模板、PersistentVolumeClaim 与集群级资源外，委托 base.namespace 渲染。
+    - name (string, 可选): generateName 未生效且资源不是嵌套模板时，按资源身份委托 base.name 渲染，并以带引号标量输出。
+    - namespace (string, 可选): 除嵌套模板、PersistentVolumeClaim 与集群级资源外，委托 base.namespace 渲染，并以带引号标量输出。
 
   边界:
     - 只输出 annotations、generateName、labels、name 和 namespace，不包含 metadata 外层键。
@@ -60,14 +60,14 @@
     {{- include "base.field" (list "annotations" $annotations "base.map") }}
   {{- end }}
 
-  {{- $_nameRaw := include "base.get" (list . "name") }}
-  {{- $_generateNameRaw := include "base.get" (list . "generateName") }}
-  {{- $useGenerateName := and (empty $_nameRaw) (not (empty $_generateNameRaw)) }}
+  {{- $_name := include "base.string.normalize" (include "base.get" (list . "name")) }}
+  {{- $_generateName := include "base.string.normalize" (include "base.get" (list . "generateName")) }}
+  {{- $useGenerateName := and (empty $_name) (not (empty $_generateName)) }}
 
-  {{- /* generateName（string）: 仅在 name 解析为空时按 RFC1035 校验并渲染。 */ -}}
+  {{- /* generateName（string）: 仅在 name 解析为空时按 RFC1035 校验并以带引号标量渲染。 */ -}}
   {{- if $useGenerateName }}
-    {{- $generateName := include "base.rfc" (list $_generateNameRaw "1035") }}
-    {{- include "base.field" (list "generateName" $generateName) }}
+    {{- $generateName := include "base.rfc" (list $_generateName "1035") }}
+    {{- include "base.field" (list "generateName" (quote $generateName) "base.rawString") }}
   {{- end }}
 
   {{- /* labels（object）: 原样委托 base.labels 并验证其结构化返回值。 */ -}}
@@ -101,12 +101,12 @@
     {{- else }}
       {{- $name = include "base.name" (list . $nameMode) }}
     {{- end }}
-    {{- include "base.field" (list "name" $name) }}
+    {{- include "base.field" (list "name" (quote $name) "base.rawString") }}
   {{- end }}
 
   {{- /* namespace（string）: 除嵌套、PVC 与集群级对象外原样委托 base.namespace。 */ -}}
   {{- if not (has $effectiveKind (list "PodTemplateSpec" "JobTemplateSpec" "PersistentVolumeClaim" "ClusterRole" "ClusterRoleBinding")) }}
     {{- $namespace := include "base.namespace" . }}
-    {{- include "base.field" (list "namespace" $namespace) }}
+    {{- include "base.field" (list "namespace" (quote $namespace) "base.rawString") }}
   {{- end }}
 {{- end }}
