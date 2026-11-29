@@ -25,7 +25,7 @@
 
 ## 命令入口
 
-本项目采用 OPSX v0.2 多制品动作模型：`draft.md` 表达意图和开放问题，`spec.md` 锁定可观察行为，`design.md` 锁定技术设计与代码边界，`tasks.md` 记录实施和验证进度。命令是可以按需重复执行的动作，不构成刚性阶段或状态机；当前事实由文件位置、文件内容和 checkbox 共同表达。
+本项目采用 OPSX v0.3.0 多制品动作模型：`draft.md` 表达意图和开放问题，`spec.md` 锁定可观察行为，`design.md` 锁定技术设计与代码边界，`tasks.md` 记录实施和验证进度。命令是可以按需重复执行的动作，不构成刚性阶段或状态机；当前事实由文件位置、文件内容和 checkbox 共同表达。
 
 | 命令 | 唯一定义文件 | 唯一主要职责 |
 |---|---|---|
@@ -40,6 +40,8 @@
 | `/opsx:ck:publish` | [`openspec/commands/ck-publish.md`](openspec/commands/ck-publish.md) | 对整个 Chart 执行发布检查。 |
 
 收到任一命令时，先读取工作流 [`openspec/workflow.md`](openspec/workflow.md)，再读取上表映射的唯一命令文件，并在其上下文边界内完成职责。命令是 AI 会话触发命令，不是 shell 命令。
+
+命令完成后按 [`openspec/workflow.md`](openspec/workflow.md) 的「下一步提示」只输出一条确定的下一步命令；未收口时只报告缺口与修复动作。`/opsx:sync` 是按需校正动作，不作为其他命令的强制收尾。
 
 ## 规则路由
 

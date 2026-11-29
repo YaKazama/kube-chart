@@ -7,6 +7,7 @@
 - 尽早报错：必填缺失、类型非法或无法消解的冲突必须通过 `required` 或 `fail` 中断渲染。
 - 类型稳定：新 values 字段只定义一种公共类型；已有明确支持多类型的字段必须在上层归一化为 dict 后再委托。
 - 简洁高效：在不改变规格、类型、失败与隔离边界的前提下用最少配置点表达逻辑，不得过度防御编程或滥用 Helm/Sprig 内置函数；消除冗余的顺序与禁令见「简化与改动边界」。
+- 直白写法：字段处理除必要判断外采用 `取值 → 处理 → 渲染`；非必要禁止 `统一取值 → 再统一处理 → 最后统一渲染` 的集中模式。
 - 最小传参：单值传标量，同构集合传 list，多维状态传 dict；业务模板不得无意义透传 `.`，base 工具可按契约接收根上下文。
 - 上下文类型：通过 `include` 调用子模板时，除被调用模板契约注释显式声明接收标量、list 或空字符串（例如 `base.*` 能力入参）外，向下传递的上下文必须是 map；不得以标量、list 或 `nil` 代替，需要包装时用 `dict` 显式构造，子模板不重复添加入口类型门禁。
 - 状态隔离：修改或合并非当前模板所有的 dict、list 或上下文前使用 `mustDeepCopy`；只读透传不复制，调用链不得修改 `.Values` 或跨资源共享输入。当前契约明确允许注入、覆盖控制变量时，只能修改本模板拥有的上下文和契约允许的键；资源专用或父 Chart 构造的局部 map 可按契约原地写入，无需 `mustDeepCopy`。
@@ -18,17 +19,15 @@
 消除冗余按以下顺序进行，前者可行时不得使用后者：
 
 1. 复用依赖层已有能力与 Helm/Sprig 内置函数，不得内联 `base.*` 或同域 `definitions.*` 已提供的取值、归一、校验、渲染与枚举逻辑。
-2. 合并同构处理，重复取值、同义判空、重复枚举与等价分支必须收敛为一处。
+2. 合并同构处理：同一字段处理闭环内的重复取值、同义判空、重复枚举与等价分支必须收敛为一处，不跨字段改为集中批量处理。
 3. 删除中间状态，仅使用一次的临时变量与只做透传的局部变量直接内联。
 4. 收敛分支结构，互斥条件不得写成嵌套 `if`，能用一次判断表达的分支不得保留两层。
 
 以下禁令与改动边界与上述顺序同时生效：
 
 - 不得以额外 `include`、序列化/反序列化、深拷贝或重复遍历换取表面上的代码缩短，也不得为压缩行数把多个字段的处理闭环并入一行。
-- 不得实现当前 spec 未要求的字段、参数、默认值、模式开关、可选分支或后备路径；只被一处调用的处理不得抽成独立命名模板或可变参数结构。
-- 不得为当前输入不可能出现的情况编写防御分支，也不得以“将来可能需要”为由预留未使用的能力或占位 `define`。
-- 只修改当前 change 的 write boundary 与 writable scope；不得顺手改动相邻代码、注释、格式或命名，也不得重构未损坏的逻辑，新增代码沿用文件既有风格。
-- 简化产生的孤立变量、参数、注释与调用必须一并删除；本 change 之外的既有冗余、死代码或可疑实现只报告，不删除。
+- 不得实现 spec 未要求的字段、参数、默认值、模式开关、可选分支或后备路径，也不得为当前输入不可能出现的情况编写防御分支或以“将来可能需要”为由预留能力或占位 `define`；只被一处调用的处理不得抽成独立命名模板或可变参数结构。
+- 只修改当前 change 的 write boundary 与 writable scope，不得顺手改动相邻代码、注释、格式或命名，不得重构未损坏的逻辑，新增代码沿用文件既有风格；简化产生的孤立变量、参数、注释与调用必须一并删除，change 之外的既有冗余、死代码或可疑实现只报告，不删除。
 - 每行改动都必须能追溯到当前 spec、design 或 task，无法追溯的改动不得保留。
 - 简化后必须由 [`/opsx:verify`](../commands/verify.md) 重新执行对应验证场景并保持通过；不经实际渲染，不得把仅静态阅读的结论表述为简化完成。
 
@@ -47,10 +46,9 @@
 
 ## 取值与渲染
 
-- 多层字段统一使用 `base.get`；同名 `<叶子>Alias` 由 `base.get` 自动识别并在同一数据源内优先，无需额外映射。需要按调用方指定的多路径顺序回溯时使用 `base.getWithAlias`。入参、优先级、合并和返回值解析必须遵守 [`核心模板能力调用规则`](core-capabilities.md)。
-- 字段统一使用 `base.field` 渲染；调用方必须选择真实存在且符合字段类型的渲染模板，不得臆造命名模板。
+- 多层字段统一使用 `base.get`（同名 `<叶子>Alias` 自动识别并优先；多路径回溯用 `base.getWithAlias`），字段统一使用 `base.field` 渲染；调用方必须选择真实存在且符合字段类型的渲染模板，不得臆造命名模板。入参、优先级、合并和返回值解析遵循 [`核心模板能力调用规则`](core-capabilities.md)。
 - 父级通过 `include` 调用子模板获取数据时，得到的永远是 map 类型字符串，并可直接交给 `fromYaml` 使用。
-- map/list 子模板须遵循核心能力规则的解析保护和字段生效约束，按“`include` → `fromYaml`/`fromYamlArray` → 对应错误 helper → 按契约判断恢复后的集合是否生效 → `base.field` + `base.map`/`base.slice`”处理；单一目标类型由最终 `base.*` 渲染模板执行类型门禁，调用方不得重复同类 `kindIs`，只有多类型输入才在排除解析错误后使用 `kindIs` 选择归一化分支。不得把结构子模板直接作为 `base.field` 第三个参数。
+- map/list 子模板按核心能力规则处理：`include` → `fromYaml`/`fromYamlArray` → 对应错误 helper → 按契约判断集合是否生效 → `base.field` + `base.map`/`base.slice`；不得把结构子模板直接作为 `base.field` 第三个参数。
 - 要求非空的集合不得在解析前重复检查原始空输出或 `null`；只有契约允许真实空集合、且 Helm 恢复行为会使非法原始值与空集合无法区分时，才检查原始字符串。
 - 必填字段不得使用默认值掩盖缺失。失败消息统一为 `[模板名] 字段路径: 错误原因`。
 - 优先使用适配版本中真实存在的 Helm/Sprig `must*` 变体。包括 mustToJson、mustToPrettyJson、mustToRawJson、mustToToml、mustRegexMatch、mustRegexFindAll、mustRegexFind、mustRegexReplaceAll、mustRegexReplaceAllLiteral、mustRegexSplit、mustDateModify、mustToDate、mustMerge、mustMergeOverwrite、mustDeepCopy、mustFirst、mustRest、mustLast、mustInitial、mustAppend、mustPrepend、mustReverse、mustUniq、mustWithout、mustHas、mustCompact、mustSlice。
@@ -58,11 +56,9 @@
 ## 边界与 Helm 4.2.2
 
 - 规格未定义的输入字段静默忽略；禁止输出 `status` 字段及相关逻辑。
-- 必填字段缺失、为 `nil` 或按规格定义为空时立即失败。
-- 非法枚举值必须失败并给出合法范围。
-- 类型不匹配时只允许规格明确的安全转换；无法转换必须失败。
-- 字段冲突或互斥按当前规格的优先级处理；未定义优先级时必须失败。
-- 空值和零值是否输出由调用方字段生效条件决定，不得交给只接收 key/value 的通用渲染器猜测。结构输入的解析错误、单一目标类型的最终门禁和多类型输入的分支选择遵循核心能力规则。
+- 必填字段缺失、为 `nil` 或按规格定义为空时立即失败；非法枚举必须失败并给出合法范围。
+- 类型不匹配时只允许规格明确的安全转换，无法转换必须失败；字段冲突或互斥按当前规格的优先级处理，未定义优先级时必须失败。
+- 空值和零值是否输出由调用方字段生效条件决定，不得交给只接收 key/value 的通用渲染器猜测；解析错误、最终门禁和多类型分支遵循核心能力规则。
 
 ## 分层与依赖
 
@@ -130,9 +126,7 @@
 
 - Pod 安全相关模板默认启用 `runAsNonRoot: true` 和 `readOnlyRootFilesystem: true`，默认禁用 `privileged`、`hostNetwork` 等高危权限。
 - values、样例和文档不得硬编码密钥、令牌、证书或私钥。
-- `/opsx:code` 修改 Helm 模板后，只对当前已变更的精确 write boundary 执行空白、冲突标记、明显 Go Template 结构和文件末尾换行等静态检查；不得在代码动作中扫描、lint 或渲染整个 Chart。
-- `/opsx:verify` 必须在 `/tmp/sd-kube-chart/` 下新建最小 application Chart，加载当前 change 已变更模板及其必要依赖，并实际执行 `/opt/homebrew/bin/helm template`；不得复用或修改已有 Chart，也不得与其他 change 的模板或 fixture 混用。
-- 最小 Chart 验证必须覆盖最小有效输入、较完整有效输入和关键失败输入。使用同名最小 fixture 时，只能证明当前模板自身的调用和分支行为，不得表述为真实依赖集成通过。
-- `/opsx:ck:publish` 必须对整个 Chart 实际执行 `/opt/homebrew/bin/helm lint .`，并用仓库真实存在的 Helm 命令验证完整 Chart 的核心样例和关键失败输入。
-- 轻量静态检查、隔离 Chart、Markdown checklist、静态推断或臆造的校验器不得替代 `/opsx:ck:publish` 的发布检查。
-- 临时验证文件只能创建于 `/tmp/sd-kube-chart/`；验证完成后直接保留，由用户统一清理。
+- `/opsx:code` 只对当前已变更 write boundary 执行空白、冲突标记、明显 Go Template 结构和文件末尾换行等静态检查，不扫描、lint 或渲染整个 Chart；`/opsx:verify` 必须在 `/tmp/sd-kube-chart/` 新建最小 application Chart，加载当前 change 已变更模板及必要依赖并实际执行 `/opt/homebrew/bin/helm template`，不得复用或修改已有 Chart，也不得混入其他 change 的模板与 fixture。
+- 最小 Chart 必须覆盖最小有效输入、较完整有效输入和关键失败输入；同名最小 fixture 只证明当前模板自身的调用和分支行为，不得表述为真实依赖集成通过。
+- `/opsx:ck:publish` 必须对整个 Chart 实际执行 `/opt/homebrew/bin/helm lint .`，并用仓库真实存在的 Helm 命令验证核心样例和关键失败输入；轻量静态检查、隔离 Chart、Markdown checklist、静态推断或臆造校验器不得替代该检查。
+- 临时验证文件只能创建于 `/tmp/sd-kube-chart/`，验证后保留由用户统一清理。

@@ -8,13 +8,11 @@
 
 - 调用格式为 `list <上下文> <点分路径> [强制类型] [合并模式] [必填] [别名] [调试]`；上下文和点分路径必填，调用方不得传入占位参数规避类型或必填校验。
 - 数据源优先级为输入上下文本身 > `.Context` > `.Values` > `.Values.global`。Helm CLI 覆盖已由 Helm 合并进 `.Values`，不得虚构独立的 CLI 数据源。
-- 别名默认为 `true`，显式传 `false` 可关闭。启用时，每个数据源内部同级 `<叶子>Alias` 键先于规范键生效，但不改变上述数据源优先级；别名只读取叶子同级键，不扫描父 Map，不做递归链，叶子本身以 `Alias` 结尾时不派生别名。
-- 同源内非空别名整体覆盖规范键，别名空或缺失时回退规范键，两者均缺失时跳过当前数据源；同源内不合并 Map，也不做类型类别冲突校验，别名选中的值直接进入后续首个有效值与跨源合并逻辑。
+- 别名默认为 `true`，显式传 `false` 关闭。启用时，每个数据源内同级 `<叶子>Alias` 先于规范键生效，但不改变数据源优先级；别名只读叶子同级键，不扫描父 Map、不做递归链，叶子本身以 `Alias` 结尾时不派生。同源内非空别名整体覆盖规范键，别名空或缺失时回退规范键，两者均缺失时跳过当前数据源；同源不合并 Map、不做类型类别冲突校验，别名选中的值直接进入后续首个有效值与跨源合并逻辑。
 - 强制类型只允许 `int`、`int64`、`float64`、`atoi`、`toString`、`toStrings`、`toDecimal`、`quote` 或 `squote`；不需要转换时传空字符串或省略该参数。
 - 标量使用首个非空命中值。dict 的 `left` 模式保留先命中的高优先级值，`right` 模式允许后命中的低优先级值覆盖；list 的 `concat` 模式按数据源顺序拼接并去重，`replace` 模式以后命中的非空 list 替换累计结果。
 - 所有集合读取和合并必须基于 `mustDeepCopy`，不得修改输入上下文、`.Values` 或共享集合。
-- 返回值是 YAML 字符串。bool 可直接比较；map/list 按下文 YAML 解析保护分别使用 `fromYaml`/`fromYamlArray`。
-- 调用方不得对返回的 YAML 字符串精确比较 `"{}"`、`"[]"` 或 `"null"` 来判断集合空值；必须先恢复并排除解析错误，再按字段生效条件直接将集合用于 `if`，或使用 `empty`、`len` 判断。单一目标类型和多类型输入的类型处理分别遵循下文 YAML 解析保护。
+- 返回值是 YAML 字符串；bool 可直接比较，map/list 按 YAML 解析保护使用 `fromYaml`/`fromYamlArray`。调用方不得对返回字符串精确比较 `"{}"`、`"[]"` 或 `"null"` 判断集合空值；必须先恢复并排除解析错误，再按字段生效条件直接使用集合，或用 `empty`、`len` 判断。单一目标类型和多类型输入的类型处理遵循 YAML 解析保护。
 - 非必填路径全部缺失时返回空输出，不得假定会返回目标类型零值；必填路径缺失或按契约为空时必须失败。
 
 ## `base.getWithAlias`
@@ -27,8 +25,7 @@
 
 ## `base.field`
 
-- 调用格式为 `list <key> <value> [渲染模板] [允许值列表]`；参数数量必须为 2 至 4，key 必须为非空字符串。
-- 渲染模板默认是 `base.string`，也可以是当前 Chart 中真实存在且符合 value 类型的命名模板。`quote` 表示单行值强制双引号，`containers.env` 路由到容器环境变量专用处理。
+- 调用格式为 `list <key> <value> [渲染模板] [允许值列表]`；参数数量必须为 2 至 4，key 必须为非空字符串。渲染模板默认 `base.string`，也可使用当前 Chart 中真实存在且符合 value 类型的命名模板；`quote` 强制单行值双引号，`containers.env` 路由到容器环境变量专用处理。
 - map/list 字段不得使用 `base.field (list <key> <父上下文> "<结构子模板>")` 直接委托；必须先调用结构子模板，使用 `fromYaml`/`fromYamlArray` 恢复并通过对应错误 helper 排除解析错误，再使用 `base.field (list <key> <恢复值> "base.map"/"base.slice")` 渲染。单一目标类型由 `base.map`/`base.slice` 执行最终类型门禁，调用方不得重复同类 `kindIs`。
 - 指定允许值列表时，`base.field` 使用 `base.string` 渲染并在输出前校验枚举；不在列表中的值必须失败。
 - 渲染结果为空时不输出字段；map、list 和容器环境变量以换行缩进形式输出，多行字符串使用 `|-` 块标量，其他值使用单行键值对。
@@ -38,8 +35,7 @@
 
 ## YAML 解析保护
 
-- fromYaml 或 fromYamlArray 解析 YAML 时，必须分别使用 base.isFromYamlError 或 base.isFromYamlArrayError 检查解析错误。
-- 单一 map/list 目标类型排除解析错误后，直接交给 `base.map`/`base.slice` 等最终渲染模板执行类型门禁，调用方不得重复同类 `kindIs`。
+- `fromYaml`/`fromYamlArray` 解析时必须分别使用 `base.isFromYamlError`/`base.isFromYamlArrayError` 检查解析错误。单一 map/list 目标类型排除错误后直接交给 `base.map`/`base.slice` 执行类型门禁，调用方不得重复 `kindIs`。
 - 无需 YAML 恢复的 string 通常直接交给选定的 `base.*` 渲染模板，不在调用方重复其类型校验。
 - string、map、list 等多类型输入必须先排除解析错误，再使用 `kindIs` 按真实类型选择归一化分支；禁止以 `fromYaml` 是否返回非空作为类型判断。
 - `fromYaml` 成功即保证结果是 map（`null`、`~`、`{}` 等标量或空输入解析为空 map），`fromYamlArray` 成功即保证结果是 list；对恢复结果再判断 `kindIs "map"` 或 `kindIs "slice"` 属于重复类型检查，不得写入。`kindIs` 只允许用于多类型输入的分支选择，或判断未经 YAML 恢复的原始元素（例如数组元素本身可能是 string 或 map）。

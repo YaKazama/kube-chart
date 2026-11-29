@@ -34,15 +34,11 @@
 ```
 
 - 在上述正文前添加 [`change-documents.md`](change-documents.md) 唯一定义的 spec frontmatter。
-- 新行为放入 `## ADDED Requirements`。
-- 修改行为放入 `## MODIFIED Requirements`，包含完整的新 Requirement 和全部 Scenario。
-- 删除行为放入 `## REMOVED Requirements`，记录 `Reason` 和 `Migration`。
-- 只改名使用 `## RENAMED Requirements`，以 `FROM:` 和 `TO:` 表达。
+- 按变更类型选择 `## ADDED Requirements`、`## MODIFIED Requirements`（完整的新 Requirement 和全部 Scenario）、`## REMOVED Requirements`（记录 `Reason` 和 `Migration`）、`## RENAMED Requirements`（以 `FROM:` 和 `TO:` 表达）；没有可观察行为变化时使用 `## NO SPEC DELTA`（说明受影响能力和理由），且不得与其他四类并存。
 - 新能力包含 `## Purpose`；修改已有能力不重复 Purpose。
 - Requirement 使用 MUST 或 SHALL，且至少包含一个 WHEN/THEN Scenario。
 - 只描述输入、输出、默认值、类型、可观察行为、失败边界和非目标；用户意图明确要求委托既定能力时，可以记录该依赖边界及传入、返回的可观察契约，但不得写目标文件、基础函数选择、常量键、逐步实现、方案比较、任务或验证结论。
-- 规则对既定需求形成的可观察行为或失败边界必须写入 Requirement；通用实现约束继续由工程规则直接约束 design 和代码。
-- 没有可观察行为变化时使用 `## NO SPEC DELTA`，说明受影响能力和理由；不得同时包含 ADDED、MODIFIED、REMOVED 或 RENAMED。
+- 规则对既定需求形成的可观察行为或失败边界必须写入 Requirement；通用实现约束继续由工程规则约束 design 和代码。
 
 ## 重复校对与同步
 

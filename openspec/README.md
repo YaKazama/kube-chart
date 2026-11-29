@@ -1,12 +1,8 @@
 # kube-chart OpenSpec
 
-这里保存活动变更、归档历史与工程规则。命令入口见 [`AGENTS.md`](../AGENTS.md)，文件即状态判据与共享闭包见 [`workflow.md`](workflow.md)。
+这里保存活动变更、归档历史与工程规则。命令入口见 [`AGENTS.md`](../AGENTS.md)；文件状态、共享闭包、收口门禁与下一步提示见 [`workflow.md`](workflow.md)；用户入口、制品归属、frontmatter 和归档格式见 [`rules/change-documents.md`](rules/change-documents.md)；命令职责见 [`commands/`](commands/)，工程规则见 [`rules/`](rules/)，外部事实入口见 [`references/`](references/)。本文件只提供导航，不定义第二套规则。
 
 工作流采用 OPSX 多制品动作模型：`draft.md` 保存意图与开放问题，`spec.md` 锁定行为，`design.md` 锁定技术设计与代码边界，`tasks.md` 记录实施和验证进度。动作可以按需重复执行，不使用刚性阶段或状态机；最小 Helm 渲染由 `/opsx:verify` 承担，完整发布检查由 `/opsx:ck:publish` 承担。
-
-用户入口、制品归属、frontmatter 和归档格式统一见 [`rules/change-documents.md`](rules/change-documents.md)，本文件只提供导航，不定义第二套规则。
-
-具体职责与最小读取范围见 [`commands/`](commands/)，工程规则见 [`rules/`](rules/)，外部事实入口见 [`references/`](references/)。
 
 ## 目录职责
 

@@ -54,7 +54,5 @@
 - 技术目标必须唯一确定 capability、产物类型和 target；存在会改变行为或文件边界的未决项时不得创建设计。
 - 每个直接依赖必须记录 availability、source、operation、input、output 和 ownership。`existing` 必须对应真实精确 source；`unavailable` 必须由 spec 已锁定调用契约且明确不在本 change 实现。
 - operation 由当前事实与目标状态比较得到：既有能力完全一致时为 `consume`；缺失且当前 change 明确负责新增时为 `add`；现状与目标不同但用户未授权共享行为变化时停止，不自行选择 `update` 或新键。
-- 代码边界按文件聚合。同一文件只有 `consume` 时为 `access: read`；存在 `add | update | remove | rename` 时为 `access: write`。write 文件仍只能修改 writable scope，其他内容视为只读。
-- 同一文件不得重复列为 read 和 write。read/write 是当前 change 的权限，不是文件的永久属性。
-- design 只记录实现决策和边界，不复制 Requirement 或 Scenario 正文，不写任务进度或验证结论。
-- 验证设计必须区分真实依赖与 fixture；当前未实现依赖的 fixture 只证明调用方自身行为。
+- 代码边界按文件聚合。同一文件只有 `consume` 时为 `access: read`；存在 `add | update | remove | rename` 时为 `access: write`。write 文件仍只能修改 writable scope，其他内容视为只读。同一文件不得重复列为 read 和 write；read/write 是当前 change 的权限，不是文件永久属性。
+- design 只记录实现决策和边界，不复制 Requirement 或 Scenario 正文，不写任务进度或验证结论；验证设计必须区分真实依赖与 fixture，未实现依赖的 fixture 只证明调用方自身行为。

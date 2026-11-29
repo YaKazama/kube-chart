@@ -12,9 +12,9 @@ change-id：${input:changeId:输入 kebab-case 的 change-id}
 
 必须按序读完以下三项，再读第 4 项：
 
-1. [AGENTS.md](../../AGENTS.md)：项目基线、角色、上下文访问与规则路由。
-2. [openspec/workflow.md](../../openspec/workflow.md)：动作模型、文件即状态、四向闭包、命令上下文类别。
-3. [openspec/commands/new.md](../../openspec/commands/new.md)：本动作唯一职责、门禁、上下文与输出定义。
+1. [AGENTS.md](../../../AGENTS.md)：项目基线、角色、上下文访问与规则路由。
+2. [openspec/workflow.md](../../../openspec/workflow.md)：动作模型、文件即状态、四向闭包、命令上下文类别。
+3. [openspec/commands/new.md](../../../openspec/commands/new.md)：本动作唯一职责、门禁、上下文与输出定义。
 4. 仅第 3 项「上下文」段明确列出的文件，以及确认目标路径不存在所需的文件清单。
 
 ## 执行边界
