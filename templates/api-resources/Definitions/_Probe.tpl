@@ -122,7 +122,7 @@
           {{- end }}
         {{- end }}
         {{- if $httpHeaders }}
-          {{- $_ := set $context "httpHeaders" $httpHeaders }}·
+          {{- $_ := set $context "httpHeaders" $httpHeaders }}
         {{- end }}
       {{- end }}
 
