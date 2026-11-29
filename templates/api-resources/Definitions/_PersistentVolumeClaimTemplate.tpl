@@ -2,14 +2,15 @@
   渲染 Kubernetes PersistentVolumeClaimTemplate 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - metadata (ObjectMeta, 可选): 经 base.get 取值并恢复为 map，缺失、null 或空 map 时省略；非空时直接委托 definitions.objectMeta 渲染，不设置 _kind 或 _pkind。
+    - metadata (ObjectMeta, 可选): 经 base.get 取值并恢复为 map，缺失、null 或空 map 时省略；非空时设置 _kind 为 PersistentVolumeClaimTemplate 后委托 definitions.objectMeta 渲染，由该模板限制为 annotations 与 labels。
     - spec (PersistentVolumeClaimSpec, 必填): 经 base.get 取值并恢复为 map，缺失、null 或空 map 时中断；委托 core.persistentVolumeClaimSpec 渲染，子模板返回空内容或非法 YAML 时中断。
 
   边界:
     - 只读取 metadata 与 spec，其他入参字段静默忽略；不输出 volumeClaimTemplate 父键、apiVersion、kind、status 或控制字段。
     - base.get 默认开启别名识别，metadataAlias 与 specAlias 隐式生效。
     - metadata 与 spec 均先恢复并检查解析错误；可解析为 map 的字符串按 map 处理。
-    - definitions.objectMeta 已实现，直接以 metadata map 调用；metadata 的字段范围、默认值与失败由该模板决定。
+    - 原地设置 metadata 的 _kind 为 PersistentVolumeClaimTemplate；_pkind 不设置、不覆盖、不读取，随 metadata 原样透传。
+    - definitions.objectMeta 已实现，以设置 _kind 后的 metadata map 调用；metadata 的字段范围、默认值与失败由该模板决定。
     - core.persistentVolumeClaimSpec 当前不可用且不在本 change 创建；调用契约已固定，真实渲染需该子模板或隔离 fixture 提供定义。
     - 本模板自身产生的失败消息使用 [definitions.persistentVolumeClaimTemplate] 前缀；委托子模板时保留其自身前缀。
 
@@ -36,6 +37,7 @@
     {{- fail "[definitions.persistentVolumeClaimTemplate] metadata: must be map type" }}
   {{- end }}
   {{- if $metadata }}
+    {{- $_ := set $metadata "_kind" "PersistentVolumeClaimTemplate" }}
     {{- $_metadataRendered := include "definitions.objectMeta" $metadata | fromYaml }}
     {{- if eq (include "base.isFromYamlError" $_metadataRendered) "true" }}
       {{- fail "[definitions.persistentVolumeClaimTemplate] metadata: definitions.objectMeta returned invalid YAML" }}
