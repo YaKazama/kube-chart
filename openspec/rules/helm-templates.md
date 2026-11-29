@@ -12,6 +12,20 @@
 - 上下文类型：通过 `include` 调用子模板时，除被调用模板契约注释显式声明接收标量、list 或空字符串（例如 `base.*` 能力入参）外，向下传递的上下文必须是 map；不得以标量、list 或 `nil` 代替，需要包装时用 `dict` 显式构造，子模板不重复添加入口类型门禁。
 - 状态隔离：修改或合并非当前模板所有的 dict、list 或上下文前使用 `mustDeepCopy`；只读透传不复制，调用链不得修改 `.Values` 或跨资源共享输入。当前契约明确允许注入、覆盖控制变量时，只能修改本模板拥有的上下文和契约允许的键；资源专用或父 Chart 构造的局部 map 可按契约原地写入，无需 `mustDeepCopy`。
 
+## 数据合并
+
+多个来源提供同一目标时统一采用新值覆盖旧值，不得让低优先级来源覆盖高优先级来源：
+
+- object：使用 `mustMergeOverwrite`；也可以在参数顺序等价、最终仍由高优先级来源覆盖的前提下使用 `mustMerge`（例如按优先级顺序累积的取值函数）。合并前按「状态隔离」对不允许修改的来源执行 `mustDeepCopy`。
+- array：按 Kubernetes 官方 API 文档为该字段标注的 patch merge key 处理：先把两侧 list 以该 key 为索引转为 dict，再用 `mustMergeOverwrite` 合并，最后转回 list；字段没有 patch merge key、元素不是 object 或缺少该 key 时整体覆盖。
+- string 及其他基本类型：新值直接覆盖旧值。
+
+合并方向必须让优先级更高的来源作为覆盖方（`mustMergeOverwrite` 的 src）；存在默认层时默认层先写入，具体配置后写入并覆盖默认值。
+
+数据合并发生在字段渲染之前：`base.get`、`base.fileRefs` 只按来源顺序取值与累积，不承担字段级 array patch merge；array 的 patch merge key 由消费该字段的模板在调用 `base.field` 之前完成。
+
+调用方显式选择取值能力的合并模式（`left`/`right`/`concat`/`replace`）时，以该能力契约为准；未显式选择时按上述默认方向执行。
+
 ## 简化与改动边界
 
 简化只在不改变当前 spec 的可观察行为、失败边界、类型与隔离边界时成立，且必须能以已有验证场景回归。行数或字符数减少不是简化成立的依据，可判定的依据是配置点数量与同一逻辑的重复实现次数减少。
@@ -46,7 +60,7 @@
 
 ## 取值与渲染
 
-- 多层字段统一使用 `base.get`（同名 `<叶子>Alias` 自动识别并优先；多路径回溯用 `base.getWithAlias`），字段统一使用 `base.field` 渲染；调用方必须选择真实存在且符合字段类型的渲染模板，不得臆造命名模板。入参、优先级、合并和返回值解析遵循 [`核心模板能力调用规则`](core-capabilities.md)。
+- 多层字段统一使用 `base.get`（同名 `<叶子>Alias` 自动识别并优先），字段统一使用 `base.field` 渲染；调用方必须选择真实存在且符合字段类型的渲染模板，不得臆造命名模板。入参、优先级、合并和返回值解析遵循 [`核心模板能力调用规则`](core-capabilities.md)。
 - 父级通过 `include` 调用子模板获取数据时，得到的永远是 map 类型字符串，并可直接交给 `fromYaml` 使用。
 - map/list 子模板按核心能力规则处理：`include` → `fromYaml`/`fromYamlArray` → 对应错误 helper → 按契约判断集合是否生效 → `base.field` + `base.map`/`base.slice`；不得把结构子模板直接作为 `base.field` 第三个参数。
 - 要求非空的集合不得在解析前重复检查原始空输出或 `null`；只有契约允许真实空集合、且 Helm 恢复行为会使非法原始值与空集合无法区分时，才检查原始字符串。
