@@ -62,14 +62,14 @@
 
   行为:
     - int / int64: 通过 printf "%d" 转为十进制
-    - float64: 仅当无小数部分时转为十进制整数；小数 float64 中断，不做四舍五入
-    - 字符串: 必须严格匹配整数正则，原样返回供下游解析
+    - float64: 仅当无小数部分且在 int64 范围内时转为十进制整数；小数或越界 float64 中断，不做四舍五入
+    - 字符串: 必须严格匹配十进制整数正则且在 int64 范围内，按十进制归一化为 int 文本（前导零折叠）
     - 其他类型: 渲染中断
 
   入参: int、int64、无小数 float64 或整数字符串。
 
   边界:
-    - 不限制数值范围；范围校验由调用方或 base.int.range 负责。
+    - 字符串与 float64 超出 [-9223372036854775808, 9223372036854775807] 时中断并给出允许范围；业务范围仍由调用方或 base.int.range 负责。
     - Helm 将 YAML 整数解码为 float64 时按无小数 float64 接受；小数输入不被截断或取整。
 
   返回值: 数字字符串；非法输入时中断渲染。
@@ -79,7 +79,9 @@
     {{- include "base.int" 3.0 }}    // 3
     {{- include "base.int" 3.7 }}    // [base.int] expected integer, got '3.7' (kind: float64)
     {{- include "base.int" "100" }}  // 100
+    {{- include "base.int" "0012" }} // 12
     {{- include "base.int" "1.5" }}  // [base.int] expected integer string, got '1.5'
+    {{- include "base.int" "9223372036854775808" }} // [base.int] expected integer in range [-9223372036854775808, 9223372036854775807], got '9223372036854775808'
 */ -}}
 {{- define "base.int" -}}
   {{- $type := kindOf . }}
@@ -92,12 +94,23 @@
     {{- if ne . (floor .) }}
       {{- fail (printf "[base.int] expected integer, got '%v' (kind: float64)" .) }}
     {{- end }}
+    {{- if or (ge . 9223372036854775808.0) (lt . -9223372036854775808.0) }}
+      {{- fail (printf "[base.int] expected integer in range [-9223372036854775808, 9223372036854775807], got '%v' (kind: float64)" .) }}
+    {{- end }}
     {{- printf "%.0f" . }}
   {{- else if eq $type "string" }}
     {{- $const := include "base.env" "" | fromYaml }}
-    {{- /* 字符串: 先正则校验再原样返回，避免 Sprig int 静默容错 */ -}}
+    {{- /* 字符串: 先正则校验十进制整数形态与 int64 范围，再按十进制归一化，避免 Sprig int 八进制解释与静默溢出 */ -}}
     {{- if mustRegexMatch $const.TYPES.INT . }}
-      {{- . }}
+      {{- $_digits := mustRegexReplaceAll "^[+-]?0*" . "" }}
+      {{- if eq $_digits "" }}
+        {{- $_digits = "0" }}
+      {{- end }}
+      {{- $_limit := ternary "9223372036854775808" "9223372036854775807" (and (hasPrefix "-" .) (ne $_digits "0")) }}
+      {{- if or (gt (len $_digits) (len $_limit)) (and (eq (len $_digits) (len $_limit)) (gt $_digits $_limit)) }}
+        {{- fail (printf "[base.int] expected integer in range [-9223372036854775808, 9223372036854775807], got '%v'" .) }}
+      {{- end }}
+      {{- printf "%d" (atoi .) }}
     {{- else }}
       {{- fail (printf "[base.int] expected integer string, got '%v'" .) }}
     {{- end }}
