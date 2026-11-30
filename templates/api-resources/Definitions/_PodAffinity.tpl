@@ -162,7 +162,7 @@
 {{- /*
   把 preferred 元素归一化为 WeightedPodAffinityTerm 的委托上下文。
 
-  行为: weight 经 base.get 取值并保留默认别名识别，缺失或为空时中断，原始 YAML 文本必须匹配整数正则；podAffinityTerm 与同级术语字段互斥，同时存在非空取值时中断；仅 podAffinityTerm 存在时解析为 map，仅同级字段存在时作为 podAffinityTerm，两者都未提供或结果为空 map 时中断。
+  行为: weight 经 base.get 取值并保留默认别名识别，缺失或为空时中断，剥离 YAML 标量引号后交 base.int 归一化为整数；podAffinityTerm 与同级术语字段互斥，同时存在非空取值时中断；仅 podAffinityTerm 存在时解析为 map，仅同级字段存在时作为 podAffinityTerm，两者都未提供或结果为空 map 时中断。
 
   入参: list [元素 map, 子结构名, 元素下标]。
 
@@ -179,15 +179,12 @@
   {{- $kind := index . 1 }}
   {{- $index := index . 2 }}
 
-  {{- /* weight（integer, 必填）: 默认别名识别支持 weightAlias；原始 YAML 文本直接匹配 TYPES.INT，带引号数字、浮点及其他类型一律中断，范围由子模板校验。 */ -}}
+  {{- /* weight（integer, 必填）: 默认别名识别支持 weightAlias；剥离 YAML 标量引号后交 base.int，整数字符串可用，小数浮点与其他类型中断，范围由子模板校验。 */ -}}
   {{- $_weightRaw := include "base.get" (list $term "weight") | trim }}
   {{- if not $_weightRaw }}
     {{- fail (printf "[definitions.podAffinity.weightedTerm] %s[%d].weight: required field is missing or empty" $kind $index) }}
   {{- end }}
-  {{- if not (mustRegexMatch $const.TYPES.INT $_weightRaw) }}
-    {{- fail (printf "[definitions.podAffinity.weightedTerm] %s[%d].weight: must be integer type, got '%s'" $kind $index $_weightRaw) }}
-  {{- end }}
-  {{- $weight := int64 $_weightRaw }}
+  {{- $weight := int64 (include "base.int" (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_weightRaw "$1" | trim)) }}
 
   {{- /* podAffinityTerm（PodAffinityTerm, 可选）: 原生取值按 map 解析；与同级术语字段同时存在非空取值时中断。 */ -}}
   {{- $_podTermRaw := include "base.get" (list $term "podAffinityTerm") | trim }}

@@ -58,25 +58,28 @@
 
 
 {{- /*
-  整数类型校验：接受 int/int64/float64 或整数字符串。
+  整数类型校验：接受 int/int64、无小数 float64 或整数字符串。
 
   行为:
     - int / int64: 通过 printf "%d" 转为十进制
-    - float64: 通过 printf "%.0f" 转为十进制（四舍五入）
+    - float64: 仅当无小数部分时转为十进制整数；小数 float64 中断，不做四舍五入
     - 字符串: 必须严格匹配整数正则，原样返回供下游解析
     - 其他类型: 渲染中断
 
-  入参: int、int64、float64 或整数字符串。
+  入参: int、int64、无小数 float64 或整数字符串。
 
-  边界: 不限制数值范围；范围校验由调用方或 base.int.range 负责。
+  边界:
+    - 不限制数值范围；范围校验由调用方或 base.int.range 负责。
+    - Helm 将 YAML 整数解码为 float64 时按无小数 float64 接受；小数输入不被截断或取整。
 
   返回值: 数字字符串；非法输入时中断渲染。
 
   示例:
     {{- include "base.int" 42 }}     // 42
-    {{- include "base.int" 3.7 }}    // 4
+    {{- include "base.int" 3.0 }}    // 3
+    {{- include "base.int" 3.7 }}    // [base.int] expected integer, got '3.7' (kind: float64)
     {{- include "base.int" "100" }}  // 100
-    {{- include "base.int" "1.5" }}  // [base.int] expected int/int64, float64, or integer string, got '1.5'
+    {{- include "base.int" "1.5" }}  // [base.int] expected integer string, got '1.5'
 */ -}}
 {{- define "base.int" -}}
   {{- $type := kindOf . }}
@@ -85,7 +88,10 @@
     {{- /* 整数类型: 直接格式化输出 */ -}}
     {{- printf "%d" . }}
   {{- else if eq $type "float64" }}
-    {{- /* 浮点类型: 四舍五入到整数；float64 精度仅 15 位，超出范围会丢失 */ -}}
+    {{- /* 无小数 float64 视为整数；小数输入中断，避免四舍五入 */ -}}
+    {{- if ne . (floor .) }}
+      {{- fail (printf "[base.int] expected integer, got '%v' (kind: float64)" .) }}
+    {{- end }}
     {{- printf "%.0f" . }}
   {{- else if eq $type "string" }}
     {{- $const := include "base.env" "" | fromYaml }}
@@ -93,47 +99,48 @@
     {{- if mustRegexMatch $const.TYPES.INT . }}
       {{- . }}
     {{- else }}
-      {{- /* 已确定为 string 类型，错误信息省略 kind 避免冗余 */ -}}
-      {{- fail (printf "[base.int] expected int/int64, float64, or integer string, got '%v'" .) }}
+      {{- fail (printf "[base.int] expected integer string, got '%v'" .) }}
     {{- end }}
   {{- else }}
     {{- /* 快速失败: 未知类型直接中断 */ -}}
-    {{- fail (printf "[base.int] expected int/int64, float64, or integer string, got '%v' (kind: %s)" . $type) }}
+    {{- fail (printf "[base.int] expected int/int64, integer-valued float64, or integer string, got '%v' (kind: %s)" . $type) }}
   {{- end }}
 {{- end }}
 
 
 {{- /*
-  正整数类型校验：接受非负 int/int64/float64 或正整数字符串。
+  正整数类型校验：接受非负 int/int64、无小数 float64 或正整数字符串。
 
   行为:
-    - int / int64 / float64: 必须 >= 0；截断为 int（丢失浮点小数部分）
+    - int / int64 / float64: 必须 >= 0；float64 必须无小数部分，小数输入中断
     - 字符串: 必须匹配 ^\d+$; 通过 atoi 转为 int
     - 其他类型: 渲染中断
 
-  入参: 非负 int、int64、float64 或正整数字符串。
+  入参: 非负 int、int64、无小数 float64 或正整数字符串。
 
-  边界: 只保证非负整数，不承担业务字段的上限校验。
+  边界: 只保证非负整数，不承担业务字段的上限校验；不对小数做截断。
 
   返回值: int（十进制）；非法输入时中断渲染。
 
   示例:
     {{- include "base.int.positive" 42 }}    // 42
-    {{- include "base.int.positive" 3.7 }}   // 3
+    {{- include "base.int.positive" 3.0 }}   // 3
+    {{- include "base.int.positive" 3.7 }}   // [base.int.positive] expected non-negative integer, got '3.7' (kind: float64)
     {{- include "base.int.positive" "100" }} // 100
-    {{- include "base.int.positive" -1 }}    // [base.int.positive] expected non-negative int/int64/float64, got '-1' (kind: int)
+    {{- include "base.int.positive" -1 }}    // [base.int.positive] expected non-negative integer, got '-1' (kind: int)
     {{- include "base.int.positive" "abc" }} // [base.int.positive] expected positive integer string, got 'abc'
 */ -}}
 {{- define "base.int.positive" -}}
   {{- $type := kindOf . }}
 
   {{- if or (eq $type "int") (eq $type "int64") (eq $type "float64") }}
-    {{- /* float64 精度仅 15 位，超出范围会四舍五入；此处强转为 int 会丢失小数位 */ -}}
-    {{- /* 若需要原样返回，定义时使用双引号字符串即可 */ -}}
+    {{- if and (eq $type "float64") (ne . (floor .)) }}
+      {{- fail (printf "[base.int.positive] expected non-negative integer, got '%v' (kind: float64)" .) }}
+    {{- end }}
     {{- if ge (int .) 0 }}
       {{- int . }}
     {{- else }}
-      {{- fail (printf "[base.int.positive] expected non-negative int/int64/float64, got '%v' (kind: %s)" . $type) }}
+      {{- fail (printf "[base.int.positive] expected non-negative integer, got '%v' (kind: %s)" . $type) }}
     {{- end }}
   {{- else if eq $type "string" }}
     {{- $const := include "base.env" "" | fromYaml }}
@@ -141,12 +148,10 @@
     {{- if mustRegexMatch $const.TYPES.POSITIVE_INT . }}
       {{- atoi . }}
     {{- else }}
-      {{- /* 已确定为 string 类型，错误信息省略 kind 避免冗余 */ -}}
       {{- fail (printf "[base.int.positive] expected positive integer string, got '%v'" .) }}
     {{- end }}
   {{- else }}
-    {{- /* 快速失败: 未知类型直接中断 */ -}}
-    {{- fail (printf "[base.int.positive] expected non-negative int/int64/float64 or positive integer string, got '%v' (kind: %s)" . $type) }}
+    {{- fail (printf "[base.int.positive] expected non-negative int/int64, integer-valued float64, or positive integer string, got '%v' (kind: %s)" . $type) }}
   {{- end }}
 {{- end }}
 

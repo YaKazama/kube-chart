@@ -100,10 +100,11 @@
     {{- include "base.field" (list "readOnlyRootFilesystem" (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_readOnlyRootFilesystemRaw "$1" | trim) "base.bool") }}
   {{- end }}
 
-  {{- /* runAsGroup（integer, 可选）: 非空即生效，显式 0 有效；类型门禁与输出委托 base.int。 */ -}}
+  {{- /* runAsGroup（integer, 可选）: 剥离 YAML 引号后非空即生效，显式 0 有效；类型门禁与输出委托 base.int。 */ -}}
   {{- $_runAsGroupRaw := include "base.get" (list . "runAsGroup") | trim }}
-  {{- if $_runAsGroupRaw }}
-    {{- include "base.field" (list "runAsGroup" $_runAsGroupRaw "base.int") }}
+  {{- $_runAsGroupText := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_runAsGroupRaw "$1" | trim }}
+  {{- if $_runAsGroupText }}
+    {{- include "base.field" (list "runAsGroup" $_runAsGroupText "base.int") }}
   {{- end }}
 
   {{- /* runAsNonRoot（boolean, 可选）: 同 allowPrivilegeEscalation；linux 与 windows 均适用。 */ -}}
@@ -114,8 +115,9 @@
 
   {{- /* runAsUser（integer, 可选）: 同 runAsGroup。 */ -}}
   {{- $_runAsUserRaw := include "base.get" (list . "runAsUser") | trim }}
-  {{- if $_runAsUserRaw }}
-    {{- include "base.field" (list "runAsUser" $_runAsUserRaw "base.int") }}
+  {{- $_runAsUserText := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_runAsUserRaw "$1" | trim }}
+  {{- if $_runAsUserText }}
+    {{- include "base.field" (list "runAsUser" $_runAsUserText "base.int") }}
   {{- end }}
 
   {{- /* seLinuxOptions（SELinuxOptions, 可选）: 原始输出非空时委托 definitions.seLinuxOptions。 */ -}}

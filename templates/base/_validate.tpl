@@ -84,39 +84,33 @@
 {{- /*
   校验 TCP 或 UDP 端口号是否位于 1–65535。
 
-  行为: 接受数值或纯数字字符串，转换为 int 后校验范围；非法输入立即中断渲染。
+  行为: 接受 int/int64、无小数 float64 或纯整数字符串，经 base.int 归一化为整数后校验范围；小数 float64 与其他类型立即中断。
 
-  入参: int、int64、float64 或纯数字字符串。
+  入参: int、int64、无小数 float64 或纯整数字符串。
 
-  边界: 只验证端口号数值，不区分协议、命名端口或端口冲突。
+  边界: 只验证端口号数值，不区分协议、命名端口或端口冲突；不对小数做截断。
 
   返回值: 校验通过的 int。
 
   示例:
     {{- include "base.port" 8080 }}    // 8080
     {{- include "base.port" "8080" }} // 8080
+    {{- include "base.port" 8080.0 }} // 8080
+    {{- include "base.port" 8080.5 }} // [base.port] parameter: expected integer, got '8080.5' (kind: float64)
     {{- include "base.port" 0 }}       // [base.port] port 0 not in [1, 65535] (kind: int)
     {{- include "base.port" 99999 }}  // [base.port] port 99999 not in [1, 65535] (kind: int)
-    {{- include "base.port" "abc" }}  // [base.port] parameter: expected numeric string, got 'abc' (kind: string)
-    {{- include "base.port" true }}   // [base.port] parameter: expected number or numeric string, got 'true' (kind: bool)
+    {{- include "base.port" "abc" }}  // [base.port] parameter: expected integer string, got 'abc'
+    {{- include "base.port" true }}   // [base.port] parameter: expected number or integer string, got 'true' (kind: bool)
 */ -}}
 {{- define "base.port" -}}
   {{- /* 快速失败: 仅接受数值或字符串, 使用 kindOf 一次获取避免重复反射 */ -}}
   {{- $type := kindOf . }}
   {{- if not (or (eq $type "int") (eq $type "int64") (eq $type "float64") (eq $type "string")) }}
-    {{- fail (printf "[base.port] parameter: expected number or numeric string, got '%v' (kind: %s)" . $type) }}
+    {{- fail (printf "[base.port] parameter: expected number or integer string, got '%v' (kind: %s)" . $type) }}
   {{- end }}
 
-  {{- /* string 分支: 提前校验纯数字格式, 避免 Sprig int "abc" -> 0 静默错误 */ -}}
-  {{- if eq $type "string" }}
-    {{- $const := include "base.env" "" | fromYaml }}
-    {{- if not (mustRegexMatch $const.TYPES.INT .) }}
-      {{- fail (printf "[base.port] parameter: expected numeric string, got '%v' (kind: string)" .) }}
-    {{- end }}
-  {{- end }}
-
-  {{- /* 转换为 int 并校验端口范围 */ -}}
-  {{- $val := int . }}
+  {{- /* 统一经 base.int 拒绝小数浮点并归一化整数或整数字符串 */ -}}
+  {{- $val := int (include "base.int" .) }}
   {{- if and (ge $val 1) (le $val 65535) }}
     {{- $val }}
   {{- else }}
@@ -128,11 +122,13 @@
 {{- /*
   校验并归一化 Unix 文件模式是否位于八进制 0000–0777（十进制 0–511）。
 
-  行为: 数值截断为 int 后委托 base.int.range 校验；字符串按 SYS.FILE_MODE 正则校验后，用 YAML 标量语义解析为十进制 int（八进制 0xxx 与十进制均按 YAML 1.1 规则解释）。
+  行为: 数值先经 base.int 校验整数形态，再由 base.int.range 校验范围；字符串按 SYS.FILE_MODE 正则校验后，用 YAML 标量语义解析为十进制 int（八进制 0xxx 与十进制均按 YAML 1.1 规则解释）。
 
-  入参: int、int64、float64，或八进制/十进制文件模式字符串。
+  入参: int、int64、无小数 float64，或八进制/十进制文件模式字符串。
 
-  边界: 只验证文件权限位，不处理 setuid、setgid、sticky bit 或文件系统语义。
+  边界:
+    - 只验证文件权限位，不处理 setuid、setgid、sticky bit 或文件系统语义。
+    - 小数 float64 由 base.int 中断，不做截断。
 
   返回值: 十进制 int。
 
@@ -140,7 +136,7 @@
     {{- include "base.fileMode" 493 }}      // 493
     {{- include "base.fileMode" "0755" }}  // 493
     {{- include "base.fileMode" "9" }}     // 9
-    {{- include "base.fileMode" 1.5 }}     // 1 (截断, 非 1.5)
+    {{- include "base.fileMode" 1.5 }}     // [base.int] expected integer, got '1.5' (kind: float64)
     {{- include "base.fileMode" 999 }}     // [base.int.range] num 999 not in [0, 511] (kind: int)
     {{- include "base.fileMode" "9999" }}  // [base.fileMode] parameter: expected file mode string, got '9999' (kind: string)
     {{- include "base.fileMode" true }}    // [base.fileMode] parameter: expected number or file mode string, got 'true' (kind: bool)
@@ -152,9 +148,9 @@
     {{- fail (printf "[base.fileMode] parameter: expected number or file mode string, got '%v' (kind: %s)" . $type) }}
   {{- end }}
 
-  {{- /* 数值分支: 截断为 int (fileMode 为 8 位位图, 丢弃 float64 小数部分), 委托 base.int.range 校验范围 */ -}}
+  {{- /* 数值分支: 先经 base.int 拒绝小数浮点，再委托 base.int.range 校验范围 */ -}}
   {{- if or (eq $type "int") (eq $type "int64") (eq $type "float64") }}
-    {{- $val := int . }}
+    {{- $val := int (include "base.int" .) }}
     {{- include "base.int.range" (list $val 0 511) }}
 
   {{- /* 字符串分支: 通过 SYS.FILE_MODE 正则校验格式, 再按 YAML 标量语义解析为十进制 int */ -}}

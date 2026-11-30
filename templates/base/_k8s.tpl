@@ -618,7 +618,8 @@
   校验 RollingUpdate 配置值是否合法。参考 https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#rollingupdatedeployment-v1-apps
 
   行为:
-    - 数字类型（int/int64/float64）：直接转换为 int 返回（表示副本数）。
+    - int / int64：直接转换为 int 返回（表示副本数）。
+    - float64：仅当无小数部分时转换为 int；小数输入中断，不做截断。
     - 字符串类型：
       - 匹配 TYPES.PERCENT 正则（K8s IntOrString 自动识别）：
         - 带 "%" 后缀（如 "25%"、"100%"）：作为百分比字符串直接返回。
@@ -626,14 +627,16 @@
       - 不匹配：立即失败。
     - 其他类型：立即失败。
 
-  入参: int、int64、float64 或 string 形式的 IntOrString 值。
+  入参: int、int64、无小数 float64 或 string 形式的 IntOrString 值。
 
-  边界: 只验证 IntOrString 形式，不校验 maxSurge、maxUnavailable 的联动约束。
+  边界: 只验证 IntOrString 形式，不校验 maxSurge、maxUnavailable 的联动约束；不对小数做截断。
 
   返回值: int 类型（数字输入）或字符串（纯数字字符串/百分比字符串）；非法入参中断渲染。
 
   示例:
     {{- include "base.rollingUpdate" 3 }}      // 3
+    {{- include "base.rollingUpdate" 3.0 }}    // 3
+    {{- include "base.rollingUpdate" 3.5 }}    // [base.rollingUpdate] expected integer, got '3.5' (kind: float64)
     {{- include "base.rollingUpdate" "3" }}    // 3
     {{- include "base.rollingUpdate" "25%" }}  // 25%
     {{- include "base.rollingUpdate" "" }}     // [base.rollingUpdate] value: empty string is not allowed
@@ -641,7 +644,12 @@
 */ -}}
 {{- define "base.rollingUpdate" -}}
   {{- $type := kindOf . }}
-  {{- if or (eq $type "int") (eq $type "int64") (eq $type "float64") }}
+  {{- if or (eq $type "int") (eq $type "int64") }}
+    {{- int . }}
+  {{- else if eq $type "float64" }}
+    {{- if ne . (floor .) }}
+      {{- fail (printf "[base.rollingUpdate] expected integer, got '%v' (kind: float64)" .) }}
+    {{- end }}
     {{- int . }}
   {{- else if eq $type "string" }}
     {{- /* 空字符串拦截: 防止误判并提供明确错误信息 */ -}}

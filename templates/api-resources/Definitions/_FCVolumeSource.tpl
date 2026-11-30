@@ -3,7 +3,7 @@
 
   行为 (按 K8s API 规范字段顺序):
     - fsType     (string, 可选):       YAML 标量解码后 trim；空值跳过，大小写不敏感匹配 ext4、xfs、ntfs，归一化为官方小写后输出。
-    - lun        (integer, 可选):      仅 targetWWNs 分支生效；缺失时中断，非负整数校验后输出，显式 0 生效。
+    - lun        (integer, 可选):      仅 targetWWNs 分支生效；缺失时中断，接受整数或整数字符串，非负校验后以 integer 输出，显式 0 生效。
     - readOnly   (boolean, 可选):      剥离 YAML 引号并 trim；显式 false 生效，其余交 base.bool 校验。
     - targetWWNs (string array, 可选): 与 wwids 互斥且优先；非空时选择本分支，元素必须为 string。
     - wwids      (string array, 可选): targetWWNs 为空时生效；本分支不渲染 lun，元素必须为 string。
@@ -78,13 +78,15 @@
     {{- end }}
   {{- end }}
 
-  {{- /* lun（integer, 可选）: 仅在 targetWWNs 分支生效；targetWWNs 非空而 lun 缺失时中断，非空时由 base.int.positive 完成非负整数校验并输出，显式 0 保留；wwids 分支忽略本字段。 */ -}}
+  {{- /* lun（integer, 可选）: 仅在 targetWWNs 分支生效；targetWWNs 非空而 lun 缺失时中断，剥离 YAML 引号后由 base.int.positive 完成非负整数校验并以 integer 输出，显式 0 保留；wwids 分支忽略本字段。 */ -}}
   {{- if $targetWWNs }}
     {{- $_lunRaw := include "base.get" (list . "lun") | trim }}
     {{- if not $_lunRaw }}
       {{- fail "[definitions.fcVolumeSource] lun: required when targetWWNs is set" }}
     {{- end }}
-    {{- include "base.field" (list "lun" $_lunRaw "base.int.positive") }}
+    {{- $_lunText := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_lunRaw "$1" | trim }}
+    {{- $lun := include "base.int.positive" $_lunText }}
+    {{- include "base.field" (list "lun" $lun "base.int") }}
 
   {{- else if not $wwids }}
     {{- fail "[definitions.fcVolumeSource] targetWWNs/wwids: at least one is required" }}

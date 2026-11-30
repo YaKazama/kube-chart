@@ -241,7 +241,7 @@
       {{- end }}
 
     {{- /* fc: [lun] <fsType> [readOnly] [targetWWNs (<value>, ...)] [wwids (<value>, ...)]。
-       lun 仅在 targetWWNs 出现时以原生整数写入上下文；targetWWNs 缺 lun 时由 definitions.fcVolumeSource 中断；
+       lun 仅在 targetWWNs 出现时以整数写入上下文；targetWWNs 缺 lun 时由 definitions.fcVolumeSource 中断；
        wwids 分支忽略 lun；两组共存时由子模板按 targetWWNs 优先抑制 wwids。 */ -}}
     {{- else if eq $source "fc" }}
       {{- $_pattern := $const.K8S.VOLUME.FC }}

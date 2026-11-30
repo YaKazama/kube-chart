@@ -2,18 +2,18 @@
   渲染 Kubernetes DeploymentSpec 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - minReadySeconds (integer, 可选): 只接受原生整数，缺失与 0 不输出，正值输出，上限 2147483647。
+    - minReadySeconds (integer, 可选): 接受整数或整数字符串，缺失与 0 不输出，正值输出，上限 2147483647。
     - paused (boolean, 可选): 缺失时使用 false，只接受原生 boolean。
-    - progressDeadlineSeconds (integer, 可选): 只接受原生整数，缺失与 0 不输出，正值输出，上限 2147483647。
-    - replicas (integer, 可选): 只接受原生整数，缺失不输出，允许显式 0，上限 2147483647。
-    - revisionHistoryLimit (integer, 可选): 只接受原生整数，缺失与 0 不输出，正值输出，上限 2147483647。
+    - progressDeadlineSeconds (integer, 可选): 接受整数或整数字符串，缺失与 0 不输出，正值输出，上限 2147483647。
+    - replicas (integer, 可选): 接受整数或整数字符串，缺失不输出，允许显式 0，上限 2147483647。
+    - revisionHistoryLimit (integer, 可选): 接受整数或整数字符串，缺失与 0 不输出，正值输出，上限 2147483647。
     - selector (LabelSelector, 必填): 合并基础标签后委托 definitions.labelSelector 渲染。
     - strategy (DeploymentStrategy, 可选): 归一化 map 或字符串简写后委托 apps.deploymentStrategy 渲染。
     - template (PodTemplateSpec, 必填): 透传原始上下文并委托 core.podTemplateSpec 渲染。
 
   边界:
     - 只输出 DeploymentSpec 当前层字段，不包含 spec 父键；不解析 LabelSelector、DeploymentStrategy 与 PodTemplateSpec 的内部结构。
-    - 四个整数字段均不内置默认值，缺失或为空时不输出，由 Kubernetes API 自身默认值生效。
+    - 四个整数字段均不内置默认值，缺失或为空时不输出，由 Kubernetes API 自身默认值生效；整数字符串可用，小数浮点与其他类型由 base.int 中断。
 
   入参: 上下文 map，可包含上述 DeploymentSpec 字段以及基础标签和 PodTemplateSpec 所需上下文。
 
@@ -28,7 +28,8 @@
   {{- /* minReadySeconds（integer）: 缺失或为空时不输出，由 API 默认值生效；仅正整数渲染，显式 0 视为 0 值不输出，上限 2147483647。 */ -}}
   {{- $_minReadySecondsRaw := include "base.get" (list . "minReadySeconds") }}
   {{- if $_minReadySecondsRaw }}
-    {{- $_minReadySecondsValue := int (include "base.int.range" (list (int (include "base.int" $_minReadySecondsRaw)) 0 2147483647)) }}
+    {{- $_minReadySecondsText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_minReadySecondsRaw "$1" | trim }}
+    {{- $_minReadySecondsValue := int (include "base.int.range" (list (int (include "base.int" $_minReadySecondsText)) 0 2147483647)) }}
     {{- if gt $_minReadySecondsValue 0 }}
       {{- include "base.field" (list "minReadySeconds" $_minReadySecondsValue "base.int") }}
     {{- end }}
@@ -47,7 +48,8 @@
   {{- /* progressDeadlineSeconds（integer）: 缺失或为空时不输出，由 API 默认值生效；仅正整数渲染，显式 0 视为 0 值不输出，上限 2147483647。 */ -}}
   {{- $_progressDeadlineSecondsRaw := include "base.get" (list . "progressDeadlineSeconds") }}
   {{- if $_progressDeadlineSecondsRaw }}
-    {{- $_progressDeadlineSecondsValue := int (include "base.int.range" (list (int (include "base.int" $_progressDeadlineSecondsRaw)) 0 2147483647)) }}
+    {{- $_progressDeadlineSecondsText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_progressDeadlineSecondsRaw "$1" | trim }}
+    {{- $_progressDeadlineSecondsValue := int (include "base.int.range" (list (int (include "base.int" $_progressDeadlineSecondsText)) 0 2147483647)) }}
     {{- if gt $_progressDeadlineSecondsValue 0 }}
       {{- include "base.field" (list "progressDeadlineSeconds" $_progressDeadlineSecondsValue "base.int") }}
     {{- end }}
@@ -56,13 +58,15 @@
   {{- /* replicas（integer）: 缺失或为空时不输出，由 API 默认值生效；允许显式 0 并渲染 0，上限 2147483647。 */ -}}
   {{- $_replicasRaw := include "base.get" (list . "replicas") }}
   {{- if $_replicasRaw }}
-    {{- include "base.field" (list "replicas" (int (include "base.int.range" (list (int (include "base.int" $_replicasRaw)) 0 2147483647))) "base.int") }}
+    {{- $_replicasText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_replicasRaw "$1" | trim }}
+    {{- include "base.field" (list "replicas" (int (include "base.int.range" (list (int (include "base.int" $_replicasText)) 0 2147483647))) "base.int") }}
   {{- end }}
 
   {{- /* revisionHistoryLimit（integer）: 缺失或为空时不输出，由 API 默认值生效；仅正整数渲染，显式 0 视为 0 值不输出，上限 2147483647。 */ -}}
   {{- $_revisionHistoryLimitRaw := include "base.get" (list . "revisionHistoryLimit") }}
   {{- if $_revisionHistoryLimitRaw }}
-    {{- $_revisionHistoryLimitValue := int (include "base.int.range" (list (int (include "base.int" $_revisionHistoryLimitRaw)) 0 2147483647)) }}
+    {{- $_revisionHistoryLimitText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_revisionHistoryLimitRaw "$1" | trim }}
+    {{- $_revisionHistoryLimitValue := int (include "base.int.range" (list (int (include "base.int" $_revisionHistoryLimitText)) 0 2147483647)) }}
     {{- if gt $_revisionHistoryLimitValue 0 }}
       {{- include "base.field" (list "revisionHistoryLimit" $_revisionHistoryLimitValue "base.int") }}
     {{- end }}
