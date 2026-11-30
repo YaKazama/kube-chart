@@ -8,7 +8,7 @@
   边界:
     - 只输出 add 与 drop，不输出父级 capabilities 键；无有效内容时输出空内容。
     - 缺失、null、空字符串或空数组视为未提供。
-    - 非数组输入、非 string 元素与非法名称中断渲染。
+    - 非数组输入由 base.isFromYamlArrayError 识别并中断；非 string 元素与非法名称中断渲染。
     - 名称只校验字符形态，不校验是否为已知 Linux capability；CAP_ 前缀可选且大小写不敏感。
     - 清洗委托 base.slice.cleanup，其失败消息使用该能力自身前缀；本模板的失败消息使用 [definitions.capabilities] 前缀并携带字段名。
     - base.get 默认开启别名识别，因此各字段同级 <字段>Alias 隐式生效；除 add、drop 及其同级别名以外的入参字段静默忽略。
@@ -28,7 +28,7 @@
   {{- range $key := list "add" "drop" }}
     {{- /* add/drop（string array, 可选）: 恢复数组并按 string 数组契约拒绝标量、map 与非 string 元素。 */ -}}
     {{- $__items := include "base.get" (list $ $key) | fromYamlArray }}
-    {{- if or (eq (include "base.isFromYamlArrayError" $__items) "true") (and (eq (len $__items) 1) (hasSuffix "go value of type []interface {}" (lower (first $__items | toString)))) }}
+    {{- if eq (include "base.isFromYamlArrayError" $__items) "true" }}
       {{- fail (printf "[definitions.capabilities] %s: must be array type" $key) }}
     {{- end }}
     {{- range $_item := $__items }}
