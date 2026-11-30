@@ -199,7 +199,7 @@
 
   {{- /* 步骤4: 零模式匹配（可选符号 + 一个或多个 0 + 可选尾随数字），折叠为单一前导零 */ -}}
   {{- if mustRegexMatch $const.TYPES.ZERO $trimmed }}
-    {{- mustRegexReplaceAll $const.TYPES.ZERO $trimmed "${1}0${2}" }}
+    {{- mustRegexReplaceAll $const.TYPES.ZERO $trimmed "${1}0$2" }}
   {{- /* 步骤5: 八进制/十六进制前缀直通（"0x..." / "0o..."） */ -}}
   {{- else if mustRegexMatch $const.TYPES.OCTAL_HEX $trimmed }}
     {{- $trimmed }}

@@ -43,9 +43,9 @@
 
     {{- if kindIs "string" $_expression }}
       {{- if mustRegexMatch $const.K8S.SELECTOR.EQUALITY_FOR_APPS $_expression }}
-        {{- $key = mustRegexReplaceAll $const.K8S.SELECTOR.EQUALITY_FOR_APPS $_expression "${1}" | trim }}
-        {{- $_operatorToken := mustRegexReplaceAll $const.K8S.SELECTOR.EQUALITY_FOR_APPS $_expression "${2}" | trim }}
-        {{- $_value := mustRegexReplaceAll $const.K8S.SELECTOR.EQUALITY_FOR_APPS $_expression "${3}" | trim }}
+        {{- $key = mustRegexReplaceAll $const.K8S.SELECTOR.EQUALITY_FOR_APPS $_expression "$1" | trim }}
+        {{- $_operatorToken := mustRegexReplaceAll $const.K8S.SELECTOR.EQUALITY_FOR_APPS $_expression "$2" | trim }}
+        {{- $_value := mustRegexReplaceAll $const.K8S.SELECTOR.EQUALITY_FOR_APPS $_expression "$3" | trim }}
         {{- $operator = "In" }}
         {{- if eq $_operatorToken "!=" }}
           {{- $operator = "NotIn" }}
@@ -54,9 +54,9 @@
         {{- $hasValues = true }}
 
       {{- else if mustRegexMatch $const.K8S.SELECTOR.SET_FOR_APPS $_expression }}
-        {{- $key = mustRegexReplaceAll $const.K8S.SELECTOR.SET_FOR_APPS $_expression "${1}" | trim }}
-        {{- $_operatorToken := mustRegexReplaceAll $const.K8S.SELECTOR.SET_FOR_APPS $_expression "${2}" | trim | lower }}
-        {{- $_values := mustRegexReplaceAll $const.K8S.SELECTOR.SET_FOR_APPS $_expression "${3}" | trim }}
+        {{- $key = mustRegexReplaceAll $const.K8S.SELECTOR.SET_FOR_APPS $_expression "$1" | trim }}
+        {{- $_operatorToken := mustRegexReplaceAll $const.K8S.SELECTOR.SET_FOR_APPS $_expression "$2" | trim | lower }}
+        {{- $_values := mustRegexReplaceAll $const.K8S.SELECTOR.SET_FOR_APPS $_expression "$3" | trim }}
         {{- if eq $_operatorToken "in" }}
           {{- $operator = "In" }}
         {{- else if eq $_operatorToken "notin" }}
