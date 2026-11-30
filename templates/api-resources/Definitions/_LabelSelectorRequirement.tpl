@@ -3,7 +3,7 @@
 
   行为 (按 K8s API 规范字段顺序):
     - key (string, 必填): 经 base.get 取值（内含必填校验与别名识别），按 YAML 标量语义解码后由 base.labelKey 校验标签键语法，最后以带引号标量输出；缺失、为 null 或空字符串中断。
-    - operator (string, 必填): 经 base.get 取值（内含必填校验与别名识别），按 YAML 标量语义解码后由 base.field 的允许值列表校验枚举；缺失、为 null、空字符串或取值超出允许范围中断。
+    - operator (string, 必填): 经 base.get 取值（内含必填校验与别名识别），按 YAML 标量语义解码后大小写不敏感归一化为官方枚举值；缺失、为 null、空字符串或取值超出允许范围中断。
     - values (string array, 可选): 转换后为空时不输出该字段；非 array 中断，元素统一转为 string。
 
   边界:
@@ -15,7 +15,7 @@
 
   入参: 上下文 map，可包含以下字段:
     - key           (string, 必填)       标签键，可含可选前缀段
-    - operator      (string, 必填)       In、NotIn、Exists、DoesNotExist，大小写敏感
+    - operator      (string, 必填)       In、NotIn、Exists、DoesNotExist，大小写不敏感
     - values        (string array, 可选) 标签值列表，元素非 string 时强制转字符串
     - keyAlias      (string, 可选)       内置别名，非空时优先于 key
     - operatorAlias (string, 可选)       内置别名，非空时优先于 operator
@@ -31,9 +31,10 @@
   {{- $key := include "base.labelKey" (list (include "base.string.normalize" (include "base.get" (list . "key" "" "" true)) | trim) "definitions.labelSelectorRequirement" "key") }}
   {{- include "base.field" (list "key" (quote $key) "base.rawString") }}
 
-  {{- /* operator（string, 必填）: base.get 承担取值与必填校验，base.string.normalize 解码后由 base.field 的允许值列表校验。 */ -}}
-  {{- $operator := include "base.string.normalize" (include "base.get" (list . "operator" "" "" true)) | trim }}
-  {{- include "base.field" (list "operator" $operator "" (list "In" "NotIn" "Exists" "DoesNotExist")) }}
+  {{- /* operator（string, 必填）: base.get 承担取值与必填校验，base.string.normalize 解码后大小写不敏感归一化为官方枚举值。 */ -}}
+  {{- $allows := list "In" "NotIn" "Exists" "DoesNotExist" }}
+  {{- $operator := include "base.string.enum" (list (include "base.string.normalize" (include "base.get" (list . "operator" "" "" true)) | trim) $allows) }}
+  {{- include "base.field" (list "operator" $operator "" $allows) }}
 
   {{- /* values（string array, 可选）: 缺失、空 array 与 null 均不输出；非 array 中断，元素统一转为 string，转换后为空也按空处理。 */ -}}
   {{- $_valuesRaw := include "base.get" (list . "values") | fromYamlArray }}

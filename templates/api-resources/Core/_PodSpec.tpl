@@ -151,10 +151,12 @@
   {{- end }}
   {{- include "base.field" (list "containers" $containers "base.slice") }}
 
-  {{- /* dnsPolicy（string, 可选）: 按 Kubernetes 枚举校验。 */ -}}
+  {{- /* dnsPolicy（string, 可选）: 大小写不敏感归一化为官方值后按 Kubernetes 枚举校验。 */ -}}
   {{- $dnsPolicy := include "base.string.normalize" (include "base.get" (list . "dnsPolicy")) | trim }}
   {{- if $dnsPolicy }}
-    {{- include "base.field" (list "dnsPolicy" $dnsPolicy "base.string" (list "ClusterFirstWithHostNet" "ClusterFirst" "Default" "None")) }}
+    {{- $allows := list "ClusterFirstWithHostNet" "ClusterFirst" "Default" "None" }}
+    {{- $dnsPolicy = include "base.string.enum" (list $dnsPolicy $allows) }}
+    {{- include "base.field" (list "dnsPolicy" $dnsPolicy "base.string" $allows) }}
   {{- end }}
 
   {{- /* hostAliases（HostAlias array, 可选）: 字符串项按空格/逗号拆分后委托。 */ -}}
@@ -306,10 +308,12 @@
     {{- end }}
   {{- end }}
 
-  {{- /* preemptionPolicy（string, 可选）: 按 Kubernetes 枚举校验。 */ -}}
+  {{- /* preemptionPolicy（string, 可选）: 大小写不敏感归一化为官方值后按 Kubernetes 枚举校验。 */ -}}
   {{- $preemptionPolicy := include "base.string.normalize" (include "base.get" (list . "preemptionPolicy")) | trim }}
   {{- if $preemptionPolicy }}
-    {{- include "base.field" (list "preemptionPolicy" $preemptionPolicy "base.string" (list "Never" "PreemptLowerPriority")) }}
+    {{- $allows := list "Never" "PreemptLowerPriority" }}
+    {{- $preemptionPolicy = include "base.string.enum" (list $preemptionPolicy $allows) }}
+    {{- include "base.field" (list "preemptionPolicy" $preemptionPolicy "base.string" $allows) }}
   {{- end }}
 
   {{- /* priorityClassName（string, 可选）: 非空时输出，不限制枚举。 */ -}}
@@ -412,10 +416,12 @@
     {{- end }}
   {{- end }}
 
-  {{- /* restartPolicy（string, 可选）: 按 Kubernetes 枚举校验。 */ -}}
+  {{- /* restartPolicy（string, 可选）: 大小写不敏感归一化为官方值后按 Kubernetes 枚举校验。 */ -}}
   {{- $restartPolicy := include "base.string.normalize" (include "base.get" (list . "restartPolicy")) | trim }}
   {{- if $restartPolicy }}
-    {{- include "base.field" (list "restartPolicy" $restartPolicy "base.string" (list "Always" "Never" "OnFailure")) }}
+    {{- $allows := list "Always" "Never" "OnFailure" }}
+    {{- $restartPolicy = include "base.string.enum" (list $restartPolicy $allows) }}
+    {{- include "base.field" (list "restartPolicy" $restartPolicy "base.string" $allows) }}
   {{- end }}
 
   {{- /* runtimeClassName（string, 可选）: 非空时输出原字符串。 */ -}}

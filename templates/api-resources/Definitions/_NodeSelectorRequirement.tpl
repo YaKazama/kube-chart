@@ -3,7 +3,7 @@
 
   行为 (按 K8s API 规范字段顺序):
     - key (string, 必填): 经 base.get 必填模式取值（内含别名识别与必填校验），按 YAML 标量语义解码后以带引号标量输出；类型不符或为空时中断。
-    - operator (string, 必填): 与 key 同链路取值与解码，六个枚举由 base.field 的允许值列表校验，大小写敏感。
+    - operator (string, 必填): 与 key 同链路取值与解码，六个枚举大小写不敏感归一化为官方值。
     - values (string array, 可选): 经 base.get 取值、fromYamlArray 恢复与错误保护后统一转为 string；非 array 中断。In、NotIn、Gt、Lt 分支内校验并输出该字段，Exists、DoesNotExist 分支只校验其为空，不进入渲染路径。
 
   边界:
@@ -16,7 +16,7 @@
 
   入参: 上下文 map，可包含以下字段:
     - key           (string, 必填)       节点标签键或字段键
-    - operator      (string, 必填)       DoesNotExist、Exists、Gt、In、Lt、NotIn，大小写敏感
+    - operator      (string, 必填)       DoesNotExist、Exists、Gt、In、Lt、NotIn，大小写不敏感
     - values        (string array, 可选) 与该 operator 相关的取值，元素非 string 时转为 string
     - keyAlias      (string, 可选)       内置别名，非空时优先于 key
     - operatorAlias (string, 可选)       内置别名，非空时优先于 operator
@@ -44,9 +44,10 @@
   {{- $key := get $scalars "key" }}
   {{- include "base.field" (list "key" (quote $key) "base.rawString") }}
 
-  {{- /* operator（string, 必填）: 六个枚举由 base.field 的允许值列表校验，大小写敏感。 */ -}}
-  {{- $operator := get $scalars "operator" }}
-  {{- include "base.field" (list "operator" $operator "" (list "DoesNotExist" "Exists" "Gt" "In" "Lt" "NotIn")) }}
+  {{- /* operator（string, 必填）: 六个枚举大小写不敏感归一化为官方值，再由 base.field 校验并输出。 */ -}}
+  {{- $allows := list "DoesNotExist" "Exists" "Gt" "In" "Lt" "NotIn" }}
+  {{- $operator := include "base.string.enum" (list (get $scalars "operator") $allows) }}
+  {{- include "base.field" (list "operator" $operator "" $allows) }}
 
   {{- /* values（string array, 可选）: 非 array 中断，元素统一转为 string；输出由 operator 分支决定，In、NotIn 必须非空，Gt、Lt 必须恰好一个整数，Exists、DoesNotExist 必须为空且不渲染。 */ -}}
   {{- $_values := fromYamlArray (include "base.get" (list . "values")) }}

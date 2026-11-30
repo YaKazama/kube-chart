@@ -4,7 +4,7 @@
   行为 (按 K8s API 规范字段顺序):
     - postStart (LifecycleHandler, 可选): 非空 map 时原样委托 definitions.lifecycleHandler，非空结果作为字段值输出。
     - preStop (LifecycleHandler, 可选): 同 postStart，复用同一委托逻辑。
-    - stopSignal (string, 可选): 非空时要求 os.name 非空，并按 Kubernetes v1.36 官方枚举大小写敏感校验后输出。
+    - stopSignal (string, 可选): 非空时要求 os.name 非空，大小写不敏感匹配 Kubernetes v1.36 官方枚举，归一化为官方大写后输出。
 
   边界:
     - 只输出当前层字段，不输出 os、lifecycle 父键、apiVersion 或 kind；无有效内容时为空内容。
@@ -57,7 +57,7 @@
     {{- end }}
   {{- end }}
 
-  {{- /* stopSignal（string, 可选）: 非空时按 Kubernetes v1.36 官方枚举大小写敏感校验并输出。 */ -}}
+  {{- /* stopSignal（string, 可选）: 非空时大小写不敏感匹配 Kubernetes v1.36 官方枚举，归一化为官方大写后输出。 */ -}}
   {{- if $stopSignal }}
     {{- $stopSignals := list
       "SIGABRT" "SIGALRM" "SIGBUS" "SIGCHLD" "SIGCLD" "SIGCONT" "SIGFPE" "SIGHUP" "SIGILL" "SIGINT"
@@ -69,6 +69,7 @@
       "SIGRTMIN+8" "SIGRTMIN+9" "SIGSEGV" "SIGSTKFLT" "SIGSTOP" "SIGSYS" "SIGTERM" "SIGTRAP"
       "SIGTSTP" "SIGTTIN" "SIGTTOU" "SIGURG" "SIGUSR1" "SIGUSR2" "SIGVTALRM" "SIGWINCH" "SIGXCPU" "SIGXFSZ"
     }}
+    {{- $stopSignal = include "base.string.enum" (list $stopSignal $stopSignals) }}
     {{- include "base.field" (list "stopSignal" $stopSignal "base.string" $stopSignals) }}
   {{- end }}
 {{- end }}

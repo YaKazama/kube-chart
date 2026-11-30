@@ -2,14 +2,14 @@
   渲染 Kubernetes PersistentVolumeClaimSpec 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - accessModes (string array, 可选): 元素必须为 string，去除首尾空白后按官方枚举校验；空数组不输出。
+    - accessModes (string array, 可选): 元素必须为 string，去除首尾空白后大小写不敏感归一化为官方枚举值；空数组不输出。
     - dataSource (TypedLocalObjectReference, 可选): 非空 map 委托 definitions.typedLocalObjectReference 渲染。
     - dataSourceRef (TypedObjectReference, 可选): 非空 map 委托 definitions.typedObjectReference 渲染。
     - resources (VolumeResourceRequirements, 可选): 非空 map 委托 definitions.volumeResourceRequirements 渲染。
     - selector (LabelSelector, 可选): 非空 map 委托 definitions.labelSelector 渲染。
     - storageClassName (string, 可选): 去除首尾空白后非空时以带引号标量输出。
     - volumeAttributesClassName (string, 可选): 去除首尾空白后非空时以带引号标量输出。
-    - volumeMode (string, 可选): 去除首尾空白后按官方枚举校验并输出。
+    - volumeMode (string, 可选): 去除首尾空白后大小写不敏感归一化为官方枚举值并输出。
     - volumeName (string, 可选): 去除首尾空白后非空时以带引号标量输出。
 
   边界:
@@ -47,15 +47,12 @@
     {{- end }}
 
     {{- $accessModes := list }}
+    {{- $allows := list "ReadWriteOnce" "ReadOnlyMany" "ReadWriteMany" "ReadWriteOncePod" }}
     {{- range $_index, $_mode := $_accessModesParsed }}
       {{- if not (kindIs "string" $_mode) }}
         {{- fail (printf "[core.persistentVolumeClaimSpec] accessModes[%d]: must be string type" $_index) }}
       {{- end }}
-      {{- $_modeValue := trim $_mode }}
-      {{- if not (mustHas $_modeValue (list "ReadWriteOnce" "ReadOnlyMany" "ReadWriteMany" "ReadWriteOncePod")) }}
-        {{- fail (printf "[core.persistentVolumeClaimSpec] accessModes[%d]: must be one of ReadWriteOnce, ReadOnlyMany, ReadWriteMany, ReadWriteOncePod" $_index) }}
-      {{- end }}
-      {{- $accessModes = mustAppend $accessModes $_modeValue }}
+      {{- $accessModes = mustAppend $accessModes (include "base.string.enum" (list (trim $_mode) $allows)) }}
     {{- end }}
 
     {{- if $accessModes }}
@@ -159,10 +156,12 @@
     {{- include "base.field" (list "volumeAttributesClassName" (quote $volumeAttributesClassName) "base.rawString") }}
   {{- end }}
 
-  {{- /* volumeMode（string, 可选）: 去除首尾空白后按官方枚举 Filesystem、Block 校验并输出。 */ -}}
+  {{- /* volumeMode（string, 可选）: 去除首尾空白后大小写不敏感匹配 Filesystem、Block，并输出官方值。 */ -}}
   {{- $volumeMode := include "base.string.normalize" (include "base.get" (list . "volumeMode")) | trim }}
   {{- if $volumeMode }}
-    {{- include "base.field" (list "volumeMode" $volumeMode "base.string" (list "Filesystem" "Block")) }}
+    {{- $allows := list "Filesystem" "Block" }}
+    {{- $volumeMode = include "base.string.enum" (list $volumeMode $allows) }}
+    {{- include "base.field" (list "volumeMode" $volumeMode "base.string" $allows) }}
   {{- end }}
 
   {{- /* volumeName（string, 可选）: 去除首尾空白后非空时以带引号标量输出。 */ -}}

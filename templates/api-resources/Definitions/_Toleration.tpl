@@ -18,7 +18,7 @@
     - 只输出当前层字段，不输出 tolerations 父键、apiVersion 或 kind；五个字段均不生效时输出空内容。
     - 字符串字段缺失、为 null、为空字符串或只含空白时按未提供处理：跳过输出，并在互斥校验中视为空值。
     - 字符串字段不是 string 时由 base.string.normalize 中断，不做类型归一化。
-    - operator 枚举比较大小写敏感，exists、equal 等非精确匹配由 base.field 中断并给出合法范围。
+    - effect 与 operator 输入大小写不敏感，统一归一化为官方值后由 base.field 按大小写敏感校验并输出；未命中由 base.string.enum 中断并给出合法范围。
     - tolerationSeconds 只接受原生整数；整数型字符串经 base.get 序列化为带引号文本后由 base.int 中断。
     - 字符串与枚举字段统一以双引号输出，避免 on、yes、true 等文本在父级回收后被解析为布尔。
     - base.get 默认开启别名识别，因此各字段同级 <字段>Alias 隐式生效。
@@ -40,11 +40,19 @@
       // operator: "Exists"
 */ -}}
 {{- define "definitions.toleration" -}}
-  {{- /* effect、key、operator、value（string, 可选）: 先行归一并 trim，互斥校验与后续逐字段输出共用同一份结果。 */ -}}
+  {{- /* effect、key、operator、value（string, 可选）: 先行归一并 trim；effect 与 operator 大小写不敏感归一化为官方值，互斥校验与后续逐字段输出共用同一份结果。 */ -}}
   {{- $effect := include "base.string.normalize" (include "base.get" (list . "effect")) | trim }}
   {{- $key := include "base.string.normalize" (include "base.get" (list . "key")) | trim }}
   {{- $operator := include "base.string.normalize" (include "base.get" (list . "operator")) | trim }}
   {{- $value := include "base.string.normalize" (include "base.get" (list . "value")) | trim }}
+  {{- $effectAllows := list "NoExecute" "NoSchedule" "PreferNoSchedule" }}
+  {{- $operatorAllows := list "Equal" "Exists" "Gt" "Lt" }}
+  {{- if $effect }}
+    {{- $effect = include "base.string.enum" (list $effect $effectAllows) }}
+  {{- end }}
+  {{- if $operator }}
+    {{- $operator = include "base.string.enum" (list $operator $operatorAllows) }}
+  {{- end }}
 
   {{- /* 互斥校验: 三者至少一个有值时执行，全部校验先于任何字段输出完成。 */ -}}
   {{- if or $key $operator $value }}
@@ -64,9 +72,9 @@
     {{- end }}
   {{- end }}
 
-  {{- /* effect（string, 可选）: 非空时按枚举校验并以带引号标量输出。 */ -}}
+  {{- /* effect（string, 可选）: 非空时按官方枚举校验并以带引号标量输出。 */ -}}
   {{- if $effect }}
-    {{- include "base.field" (list "effect" $effect "quote" (list "NoExecute" "NoSchedule" "PreferNoSchedule")) }}
+    {{- include "base.field" (list "effect" $effect "quote" $effectAllows) }}
   {{- end }}
 
   {{- /* key（string, 可选）: 非空时以带引号标量输出。 */ -}}
@@ -74,9 +82,9 @@
     {{- include "base.field" (list "key" $key "quote") }}
   {{- end }}
 
-  {{- /* operator（string, 可选）: 非空时按枚举校验并以带引号标量输出。 */ -}}
+  {{- /* operator（string, 可选）: 非空时按官方枚举校验并以带引号标量输出。 */ -}}
   {{- if $operator }}
-    {{- include "base.field" (list "operator" $operator "quote" (list "Equal" "Exists" "Gt" "Lt")) }}
+    {{- include "base.field" (list "operator" $operator "quote" $operatorAllows) }}
   {{- end }}
 
   {{- /* tolerationSeconds（integer, 可选）: 原始输出非空即生效，类型门禁与输出委托 base.int。 */ -}}

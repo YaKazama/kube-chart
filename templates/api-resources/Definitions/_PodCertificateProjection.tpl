@@ -5,7 +5,7 @@
     - certificateChainPath (string, 可选): 相对路径，与 keyPath 成对出现；以带引号标量输出。
     - credentialBundlePath (string, 可选): 相对路径，单文件布局；以带引号标量输出。
     - keyPath             (string, 可选): 相对路径，与 certificateChainPath 成对出现；以带引号标量输出。
-    - keyType             (string, 必填): 仅允许 RSA3072、RSA4096、ECDSAP256、ECDSAP384、ECDSAP521、ED25519。
+    - keyType             (string, 必填): 大小写不敏感匹配 RSA3072、RSA4096、ECDSAP256、ECDSAP384、ECDSAP521、ED25519，归一化为官方值。
     - maxExpirationSeconds (integer, 可选): 3600-7862400 秒，越界或非整数时中断；空值省略。
     - signerName          (string, 必填): 解码后 trim 判空，以带引号标量输出。
     - userAnnotations     (object, 可选): 键为带 DNS 子域前缀的限定名，值为 string；键经 trim 与语法校验后输出，空 map 省略。
@@ -55,12 +55,14 @@
     {{- include "base.field" (list "keyPath" (include "base.path" (list $keyPath "rel")) "quote") }}
   {{- end }}
 
-  {{- /* keyType（string, 必填）: 解码后 trim 判空，仅允许六个枚举值。 */ -}}
+  {{- /* keyType（string, 必填）: 解码后 trim 判空，大小写不敏感匹配六个官方枚举值。 */ -}}
   {{- $keyType := include "base.string.normalize" (include "base.get" (list . "keyType")) | trim }}
   {{- if not $keyType }}
     {{- fail "[definitions.podCertificateProjection] keyType: required field is missing or empty" }}
   {{- end }}
-  {{- include "base.field" (list "keyType" $keyType "" (list "RSA3072" "RSA4096" "ECDSAP256" "ECDSAP384" "ECDSAP521" "ED25519")) }}
+  {{- $allows := list "RSA3072" "RSA4096" "ECDSAP256" "ECDSAP384" "ECDSAP521" "ED25519" }}
+  {{- $keyType = include "base.string.enum" (list $keyType $allows) }}
+  {{- include "base.field" (list "keyType" $keyType "" $allows) }}
 
   {{- /* maxExpirationSeconds（integer, 可选）: 剥离 YAML 引号后归一化为整数并校验 3600-7862400，空值省略。 */ -}}
   {{- $_maxExpirationSecondsRaw := include "base.get" (list . "maxExpirationSeconds") | trim }}

@@ -7,8 +7,8 @@
 
   边界:
     - 只输出当前层字段，不输出 appArmorProfile 父键、apiVersion 或 kind；type 必填，模板恒有输出。
-    - type 缺失、为 null、为空字符串或只含空白时中断；枚举比较大小写敏感。
-    - type 非 string 时由 base.string.normalize 中断；为 string 但不在枚举内时由 base.field 中断并给出合法范围。
+    - type 缺失、为 null、为空字符串或只含空白时中断。
+    - type 非 string 时由 base.string.normalize 中断；输入大小写不敏感，先归一化为官方值，不在枚举内时由 base.string.enum 中断并给出合法范围。
     - type 不是 Localhost 时完全不读取 localhostProfile：既不输出，也不因该字段缺失或类型非法而失败。
     - localhostProfile 不是 string 时由 base.string.normalize 中断，不做类型归一化。
     - base.get 默认开启别名识别，因此同级 typeAlias、localhostProfileAlias 隐式生效。
@@ -26,11 +26,13 @@
                                                                                                    // type: Localhost
 */ -}}
 {{- define "definitions.appArmorProfile" -}}
-  {{- /* type（string, 必填）: 经 base.string.normalize 解码并 trim，供空值判定、条件渲染与枚举校验共用。 */ -}}
+  {{- /* type（string, 必填）: 经 base.string.normalize 解码并 trim，大小写不敏感归一化为官方值后供空值判定、条件渲染与枚举输出共用。 */ -}}
   {{- $type := include "base.string.normalize" (include "base.get" (list . "type")) | trim }}
   {{- if not $type }}
     {{- fail "[definitions.appArmorProfile] type: required field is missing or empty" }}
   {{- end }}
+  {{- $allows := list "Localhost" "RuntimeDefault" "Unconfined" }}
+  {{- $type = include "base.string.enum" (list $type $allows) }}
 
   {{- /* localhostProfile（string, 可选）: 仅在 type 为 Localhost 时取值；归一后为空中断，非空时以带引号标量输出。 */ -}}
   {{- if eq $type "Localhost" }}
@@ -41,6 +43,6 @@
     {{- include "base.field" (list "localhostProfile" $localhostProfile "quote") }}
   {{- end }}
 
-  {{- /* type（string, 必填）: 由 base.field 完成枚举校验与输出，未命中时给出合法范围。 */ -}}
-  {{- include "base.field" (list "type" $type "base.string" (list "Localhost" "RuntimeDefault" "Unconfined")) }}
+  {{- /* type（string, 必填）: 由 base.field 以官方允许值列表完成大小写敏感校验与输出。 */ -}}
+  {{- include "base.field" (list "type" $type "base.string" $allows) }}
 {{- end }}

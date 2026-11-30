@@ -211,3 +211,62 @@
     {{- fail (printf "[base.string.normalize] expected string, got '%v' (kind: %s)" $_decoded.v $kind) }}
   {{- end }}
 {{- end }}
+
+
+{{- /*
+  按允许值列表把字符串大小写不敏感地归一化为官方规范值。
+
+  行为:
+    - 入参必须为长度 2 的 slice：[待归一化字符串, 允许值列表]。
+    - 待归一化值必须为 string，允许值列表必须为非空 string slice。
+    - 与允许值逐项按大小写不敏感比较，命中时返回允许值列表中的原始拼写。
+    - 未命中时中断渲染并给出允许值列表。
+
+  边界:
+    - 不做 trim、YAML 解码或其他内容改写；调用方负责先完成 base.string.normalize 与 trim。
+    - 输出始终使用允许值列表中声明的官方拼写，可直接交给 base.field 的大小写敏感枚举校验。
+    - 允许值列表内的重复项按最后一项生效。
+
+  入参: list [string 待归一化值, string 允许值列表]。
+
+  返回值: 允许值列表中的官方拼写；未命中或参数非法时中断渲染。
+
+  示例:
+    {{- include "base.string.enum" (list "ifnotpresent" (list "Always" "IfNotPresent" "Never")) }}  // IfNotPresent
+    {{- include "base.string.enum" (list "EXT4" (list "ext4" "xfs" "ntfs")) }}                     // ext4
+*/ -}}
+{{- define "base.string.enum" -}}
+  {{- if not (kindIs "slice" .) }}
+    {{- fail "[base.string.enum] parameter: must be slice type" }}
+  {{- end }}
+  {{- if ne (len .) 2 }}
+    {{- fail (printf "[base.string.enum] parameter: must contain 2 elements, got '%d'" (len .)) }}
+  {{- end }}
+
+  {{- $value := index . 0 }}
+  {{- if not (kindIs "string" $value) }}
+    {{- fail (printf "[base.string.enum] value: must be string type, got '%v' (kind: %s)" $value (kindOf $value)) }}
+  {{- end }}
+  {{- $allows := index . 1 }}
+  {{- if not (kindIs "slice" $allows) }}
+    {{- fail (printf "[base.string.enum] allows: must be slice type, got '%s'" (kindOf $allows)) }}
+  {{- end }}
+  {{- if not $allows }}
+    {{- fail "[base.string.enum] allows: must not be empty" }}
+  {{- end }}
+
+  {{- $target := lower $value }}
+  {{- $matched := "" }}
+  {{- range $_allow := $allows }}
+    {{- if not (kindIs "string" $_allow) }}
+      {{- fail (printf "[base.string.enum] allows: items must be string type, got '%v' (kind: %s)" $_allow (kindOf $_allow)) }}
+    {{- end }}
+    {{- if eq (lower $_allow) $target }}
+      {{- $matched = $_allow }}
+    {{- end }}
+  {{- end }}
+  {{- if eq $matched "" }}
+    {{- fail (printf "[base.string.enum] value: '%s' not in allowed list '%v'" $value $allows) }}
+  {{- end }}
+  {{- $matched }}
+{{- end }}

@@ -3,7 +3,7 @@
 
   行为 (按 K8s API 规范字段顺序):
     - driver               (string, 必填): 经 base.get 取值并按 YAML 标量语义解码，trim 后判空；非空时以带引号标量输出。
-    - fsType               (string, 可选): 空值跳过；非空时由 base.field 的允许值列表校验 ext4、xfs、ntfs 并原样输出。
+    - fsType               (string, 可选): 空值跳过；非空时大小写不敏感匹配 ext4、xfs、ntfs，归一化为官方小写后输出。
     - nodePublishSecretRef (LocalObjectReference 或 string, 可选): string 形态表示 secret 名称，剥离 YAML 引号并 trim 后为空则跳过，非空时组装为 name 上下文；map 形态原样透传；委托 definitions.localObjectReference 渲染，结果为空时跳过。
     - readOnly             (boolean, 可选): 剥离 YAML 引号并 trim 后为空则跳过，其余交 base.bool 校验并输出，显式 false 生效。
     - volumeAttributes     (object, 可选): 非空 map 输出，值必须为 string。
@@ -47,10 +47,12 @@
   {{- end }}
   {{- include "base.field" (list "driver" $driver "quote") }}
 
-  {{- /* fsType（string, 可选）: 空值跳过；非空时由 base.field 的允许值列表校验 ext4、xfs、ntfs。 */ -}}
+  {{- /* fsType（string, 可选）: 空值跳过；非空时大小写不敏感匹配 ext4、xfs、ntfs，归一化为官方小写后输出。 */ -}}
   {{- $fsType := include "base.string.normalize" (include "base.get" (list . "fsType")) | trim }}
   {{- if $fsType }}
-    {{- include "base.field" (list "fsType" $fsType "base.string" (list "ext4" "xfs" "ntfs")) }}
+    {{- $allows := list "ext4" "xfs" "ntfs" }}
+    {{- $fsType = include "base.string.enum" (list $fsType $allows) }}
+    {{- include "base.field" (list "fsType" $fsType "base.string" $allows) }}
   {{- end }}
 
   {{- /* nodePublishSecretRef（LocalObjectReference 或 string, 可选）: string 形态剥离 YAML 引号后作为 name 组装上下文，map 形态原样透传；委托子模板结果为空时跳过。 */ -}}
