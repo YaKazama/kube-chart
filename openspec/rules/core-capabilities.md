@@ -36,7 +36,7 @@
 ## Kubernetes 共用入口
 
 - Kubernetes 资源和共享结构需要生成名称时使用 `base.name`。map 上下文按 `fullname` > `name` > 自动生成值取值；`name`、`rbac` 和 `apiservice` 模式分别执行对应格式及长度校验。
-- Kubernetes 资源和共享结构需要生成标签时使用 `base.labels`。`justNameLabel=true` 时只输出 name 标签；否则合并自定义 `labels` 和可选 `helmLabels`，自定义标签优先于默认 Helm 标签，最终为空时补充 name 标签。
+- Kubernetes 资源和共享结构需要生成标签时使用 `base.labels`。`justNameLabel=true` 时只输出 name 标签；否则合并自定义 `labels` 和可选 `helmLabels`，自定义标签优先于默认 Helm 标签，最终为空时补充 name 标签。`labels` 必须是 map，解析失败时中断；`helmLabels`、`justNameLabel` 接受 bool 或字符串 `true`/`false`，由 `base.bool` 校验。
 - `base.name` 和 `base.labels` 的用户可观察行为被变更触及时，必须先通过独立能力规格和 Helm 场景验证确认；静态实现说明不能替代当前规格。
 
 ## Kubernetes 字段引用扩展协议
