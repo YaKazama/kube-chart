@@ -2,9 +2,9 @@
   渲染 Kubernetes PodCertificateProjection 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - certificateChainPath (string, 可选): 相对路径，与 keyPath 成对出现；以带引号标量输出。
-    - credentialBundlePath (string, 可选): 相对路径，单文件布局；以带引号标量输出。
-    - keyPath             (string, 可选): 相对路径，与 certificateChainPath 成对出现；以带引号标量输出。
+    - certificateChainPath (string, 可选): 归一化为相对路径并拒绝 `..` 或以 `../` 开头；与 keyPath 成对出现，以带引号标量输出。
+    - credentialBundlePath (string, 可选): 归一化为相对路径并拒绝 `..` 或以 `../` 开头；单文件布局，以带引号标量输出。
+    - keyPath             (string, 可选): 归一化为相对路径并拒绝 `..` 或以 `../` 开头；与 certificateChainPath 成对出现，以带引号标量输出。
     - keyType             (string, 必填): 大小写不敏感匹配 RSA3072、RSA4096、ECDSAP256、ECDSAP384、ECDSAP521、ED25519，归一化为官方值。
     - maxExpirationSeconds (integer, 可选): 3600-7862400 秒，越界或非整数时中断；空值省略。
     - signerName          (string, 必填): 解码后 trim 判空，以带引号标量输出。
@@ -13,7 +13,7 @@
   边界:
     - keyPath 与 certificateChainPath 必须同时出现或同时缺失。
     - credentialBundlePath 单文件方式与 keyPath + certificateChainPath 双文件方式必须至少配置一种，可同时配置。
-    - 三个路径字段配置时必须为相对路径。
+    - 三个路径字段配置时必须为相对路径；`base.path` 的 rel 模式拒绝绝对路径，归一化结果为 `..` 或以 `../` 开头时由本模板中断。
     - 只读取上述七个字段，其他字段静默忽略；按 API 顺序输出已生效字段。
 
   入参: 原生 map，形如 `{signerName: "example.com/signer", keyType: "RSA3072", credentialBundlePath: "credential-bundle.pem"}`。
@@ -40,19 +40,31 @@
     {{- fail "[definitions.podCertificateProjection] fields: at least one of 'credentialBundlePath' or 'keyPath' with 'certificateChainPath' is required" }}
   {{- end }}
 
-  {{- /* certificateChainPath（string, 可选）: 相对路径，以带引号标量输出。 */ -}}
+  {{- /* certificateChainPath（string, 可选）: 经 rel 模式归一化并拒绝前导 `..`，再以带引号标量输出。 */ -}}
   {{- if $certificateChainPath }}
-    {{- include "base.field" (list "certificateChainPath" (include "base.path" (list $certificateChainPath "rel")) "quote") }}
+    {{- $certificateChainPath = include "base.path" (list $certificateChainPath "rel") }}
+    {{- if or (eq $certificateChainPath "..") (hasPrefix "../" $certificateChainPath) }}
+      {{- fail (printf "[definitions.podCertificateProjection] certificateChainPath: '%s' must not be '..' or start with '../'" $certificateChainPath) }}
+    {{- end }}
+    {{- include "base.field" (list "certificateChainPath" $certificateChainPath "quote") }}
   {{- end }}
 
-  {{- /* credentialBundlePath（string, 可选）: 相对路径，以带引号标量输出。 */ -}}
+  {{- /* credentialBundlePath（string, 可选）: 经 rel 模式归一化并拒绝前导 `..`，再以带引号标量输出。 */ -}}
   {{- if $credentialBundlePath }}
-    {{- include "base.field" (list "credentialBundlePath" (include "base.path" (list $credentialBundlePath "rel")) "quote") }}
+    {{- $credentialBundlePath = include "base.path" (list $credentialBundlePath "rel") }}
+    {{- if or (eq $credentialBundlePath "..") (hasPrefix "../" $credentialBundlePath) }}
+      {{- fail (printf "[definitions.podCertificateProjection] credentialBundlePath: '%s' must not be '..' or start with '../'" $credentialBundlePath) }}
+    {{- end }}
+    {{- include "base.field" (list "credentialBundlePath" $credentialBundlePath "quote") }}
   {{- end }}
 
-  {{- /* keyPath（string, 可选）: 相对路径，以带引号标量输出。 */ -}}
+  {{- /* keyPath（string, 可选）: 经 rel 模式归一化并拒绝前导 `..`，再以带引号标量输出。 */ -}}
   {{- if $keyPath }}
-    {{- include "base.field" (list "keyPath" (include "base.path" (list $keyPath "rel")) "quote") }}
+    {{- $keyPath = include "base.path" (list $keyPath "rel") }}
+    {{- if or (eq $keyPath "..") (hasPrefix "../" $keyPath) }}
+      {{- fail (printf "[definitions.podCertificateProjection] keyPath: '%s' must not be '..' or start with '../'" $keyPath) }}
+    {{- end }}
+    {{- include "base.field" (list "keyPath" $keyPath "quote") }}
   {{- end }}
 
   {{- /* keyType（string, 必填）: 解码后 trim 判空，大小写不敏感匹配六个官方枚举值。 */ -}}
