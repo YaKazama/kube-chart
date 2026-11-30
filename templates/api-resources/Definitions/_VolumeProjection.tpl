@@ -11,6 +11,7 @@
 
   边界:
     - 六个字段互斥且必须恰好出现一个；零个或多个时中断并列出实际字段名。
+    - 字段识别与取值经 base.get：同级 `<字段>Alias` 非空时优先于规范键，空别名回退规范键；别名与规范键共同参与互斥计数，输出键仍为规范字段名。
     - 唯一字段值必须为非空原生 map；空 map、null 或其他类型中断，不提供 string 简写。
     - 六个子模板均已实现；其输出为空或非法 YAML 时中断。
     - 其他输入字段静默忽略。
@@ -35,11 +36,14 @@
     (dict "key" "serviceAccountToken" "define" "definitions.serviceAccountTokenProjection")
   }}
 
-  {{- /* 互斥校验: 收集实际出现的字段，零个或多个时在渲染前中断。 */ -}}
+  {{- /* 互斥校验: 经 base.get 收集实际出现的字段，零个或多个时在渲染前中断。 */ -}}
   {{- $present := list }}
+  {{- $values := dict }}
   {{- range $source := $sources }}
-    {{- if hasKey $ $source.key }}
+    {{- $_rawYaml := include "base.get" (list $ $source.key) }}
+    {{- if or (hasKey $ $source.key) (ne (trim $_rawYaml) "") }}
       {{- $present = mustAppend $present $source.key }}
+      {{- $_ := set $values $source.key $_rawYaml }}
     {{- end }}
   {{- end }}
   {{- if ne (len $present) 1 }}
@@ -48,7 +52,7 @@
 
   {{- /* 字段值校验: 唯一字段必须为非空原生 map。 */ -}}
   {{- $key := index $present 0 }}
-  {{- $value := include "base.get" (list $ $key) | fromYaml }}
+  {{- $value := fromYaml (get $values $key) }}
   {{- if eq (include "base.isFromYamlError" $value) "true" }}
     {{- fail (printf "[definitions.volumeProjection] %s: must be object type" $key) }}
   {{- end }}

@@ -10,6 +10,7 @@
   边界:
     - 只输出当前出现的引用字段与可选 prefix，不包含 envFrom 父键或数组包装；父键与数组由调用方负责。
     - configMapRef 与 secretRef 必须恰好出现一个；两个并存时中断并列出实际字段名，都未出现时中断并指明必须提供其中一个。
+    - 引用字段识别与取值经 base.get：同级 `<字段>Alias` 非空时优先于规范键，空别名回退规范键；别名与规范键共同参与互斥计数，输出键仍为规范字段名。
     - 引用值为 map 时不做校验、补全或改写；为 string 时以空白或逗号切分，首段为 name、次段为 optional，多余段忽略，无有效段时中断。
     - 引用值既不是 map 也不是 string 时中断，失败消息包含字段名。
     - 引用值为空字符串或只含空白时中断，避免输出只有 prefix 的非法 EnvFromSource 对象。
@@ -54,9 +55,16 @@
     {{- fail (printf "[definitions.envFromSource] input: must be object or string, got '%s'" (kindOf .)) }}
   {{- end }}
 
-  {{- /* configMapRef 与 secretRef（互斥关联字段，必须恰好出现一个）: 先完成互斥校验，再由同一布尔量派生字段名与子模板名。 */ -}}
-  {{- $hasConfigMapRef := hasKey $ctx "configMapRef" }}
-  {{- $hasSecretRef := hasKey $ctx "secretRef" }}
+  {{- /* configMapRef 与 secretRef（互斥关联字段，必须恰好出现一个）: 经 base.get 完成互斥校验，再由同一布尔量派生字段名与子模板名。 */ -}}
+  {{- $values := dict }}
+  {{- range $_key := list "configMapRef" "secretRef" }}
+    {{- $_rawYaml := include "base.get" (list $ctx $_key) }}
+    {{- if or (hasKey $ctx $_key) (ne (trim $_rawYaml) "") }}
+      {{- $_ := set $values $_key $_rawYaml }}
+    {{- end }}
+  {{- end }}
+  {{- $hasConfigMapRef := hasKey $values "configMapRef" }}
+  {{- $hasSecretRef := hasKey $values "secretRef" }}
   {{- if eq $hasConfigMapRef $hasSecretRef }}
     {{- $_present := list }}
     {{- if $hasConfigMapRef }}
@@ -70,6 +78,13 @@
   {{- $refKey := ternary "configMapRef" "secretRef" $hasConfigMapRef }}
   {{- $refDefine := ternary "definitions.configMapEnvSource" "definitions.secretEnvSource" $hasConfigMapRef }}
   {{- $_raw := get $ctx $refKey }}
+  {{- if ne (trim (get $values $refKey)) "" }}
+    {{- $_wrapped := printf "v:\n%s" (indent 2 (get $values $refKey)) | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_wrapped) "true" }}
+      {{- fail (printf "[definitions.envFromSource] %s: base.get returned invalid YAML" $refKey) }}
+    {{- end }}
+    {{- $_raw = index $_wrapped "v" }}
+  {{- end }}
 
   {{- /* 引用值归一: string 按 name、optional 位次组装，无有效段时中断；map 原样透传；其余类型中断。 */ -}}
   {{- $ref := dict }}

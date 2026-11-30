@@ -10,6 +10,7 @@
   边界:
     - 只输出所选动作键，不包含 postStart、preStop、lifecycle 父键或 apiVersion/kind。
     - exec、httpGet、sleep、tcpSocket 必须恰好出现一个；动作缺失、多个或值类型非法时中断。
+    - 动作识别与取值经 base.get：同级 `<字段>Alias` 非空时优先于规范键，空别名回退规范键；非空别名与规范键共同参与计数。
     - 抽象 exec 必须是 string array；抽象 sleep 必须是整数或整数字符串；抽象 httpGet 与 tcpSocket 必须是 string。
     - 抽象 httpGet/tcpSocket 由对应 fromString helper 解析；未匹配位置为空字符串，headers 缺失时不设置 httpHeaders。
     - headers 括号内容原样交由 definitions.httpGetAction 拆分与校验；本层不拆分 name value 对。
@@ -25,11 +26,14 @@
     {{- include "definitions.lifecycleHandler" (dict "httpGet" "HTTPS example.com 8443 /health headers (X-Foo bar, X-Baz qux)") }}
 */ -}}
 {{- define "definitions.lifecycleHandler" -}}
-  {{- /* exec、httpGet、sleep、tcpSocket（四选一）: 先按 key 是否存在收集动作，再中断缺失或多动作。 */ -}}
+  {{- /* exec、httpGet、sleep、tcpSocket（四选一）: 经 base.get 按规范键存在或非空别名收集动作，再中断缺失或多动作。 */ -}}
   {{- $present := list }}
+  {{- $values := dict }}
   {{- range $_action := list "exec" "httpGet" "sleep" "tcpSocket" }}
-    {{- if hasKey $ $_action }}
+    {{- $_rawYaml := include "base.get" (list $ $_action) }}
+    {{- if or (hasKey $ $_action) (ne (trim $_rawYaml) "") }}
       {{- $present = mustAppend $present $_action }}
+      {{- $_ := set $values $_action $_rawYaml }}
     {{- end }}
   {{- end }}
   {{- if ne (len $present) 1 }}
@@ -37,6 +41,13 @@
   {{- end }}
   {{- $action := index $present 0 }}
   {{- $raw := get . $action }}
+  {{- if ne (trim (get $values $action)) "" }}
+    {{- $_wrapped := printf "v:\n%s" (indent 2 (get $values $action)) | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_wrapped) "true" }}
+      {{- fail (printf "[definitions.lifecycleHandler] %s: base.get returned invalid YAML" $action) }}
+    {{- end }}
+    {{- $raw = index $_wrapped "v" }}
+  {{- end }}
 
   {{- $ctx := dict }}
   {{- if kindIs "map" $raw }}

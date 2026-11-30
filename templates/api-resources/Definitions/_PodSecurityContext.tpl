@@ -23,6 +23,7 @@
     - 适用性按键存在性判定：null 视为不存在，空 map、空 array、空字符串与 0 视为存在；校验先于任何字段输出完成。
     - 本模板自身产生的失败消息使用 [definitions.podSecurityContext] 前缀并携带字段名；委托 base.* 与子模板时保留其自身前缀。
     - base.get 默认开启别名识别，因此各字段同级 <字段>Alias 隐式生效；除 os 与上层字段及其同级别名以外的入参字段静默忽略。
+    - sysctls 元素逐条经 base.get 读取 name 与 value，同级 nameAlias、valueAlias 生效；空值条目在委托前移除。
     - 委托的 5 个子模板由后续 change 实现，本模板只按名称调用，不创建其 define。
 
   入参: 上下文 map，由 core.podSpec 传入 securityContext 副本并注入同源 os，可包含以下字段:
@@ -168,14 +169,7 @@
 
       {{- $sysctl := dict }}
       {{- range $_name := list "name" "value" }}
-        {{- $_value := get $_item $_name }}
-        {{- if kindIs "invalid" $_value }}
-          {{- $_value = "" }}
-        {{- else if or (kindIs "map" $_value) (kindIs "slice" $_value) }}
-          {{- fail (printf "[definitions.podSecurityContext] sysctls[%d].%s: must be string type, got '%s'" $index $_name (kindOf $_value)) }}
-        {{- else }}
-          {{- $_value = trim (toString $_value) }}
-        {{- end }}
+        {{- $_value := include "base.string.normalize" (include "base.get" (list $_item $_name "toString")) | trim }}
         {{- $_ := set $sysctl $_name $_value }}
       {{- end }}
 
