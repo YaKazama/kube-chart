@@ -42,13 +42,13 @@
   {{- end }}
   {{- include "base.field" (list "name" $_name "quote") }}
 
-  {{- /* value（string, 可选）: 对象与数组按类型中断；标量按 YAML 标量语义解码后以带引号标量输出。 */ -}}
+  {{- /* value（string, 可选）: 一次 YAML 解析后仅接受 string；对象与数组中断，标量以带引号标量输出。 */ -}}
   {{- if $_valueRaw }}
-    {{- $_isArray := ne (include "base.isFromYamlArrayError" (fromYamlArray $_valueRaw)) "true" }}
-    {{- if or (ne (include "base.isFromYamlError" (fromYaml $_valueRaw)) "true") $_isArray }}
-      {{- fail (printf "[definitions.envVar] value: must be scalar, got '%s'" (ternary "array" "object" $_isArray)) }}
+    {{- $_valueParsed := fromYaml (printf "v: %s" $_valueRaw) }}
+    {{- if or (eq (include "base.isFromYamlError" $_valueParsed) "true") (not (kindIs "string" $_valueParsed.v)) }}
+      {{- fail "[definitions.envVar] value: must be scalar" }}
     {{- end }}
-    {{- include "base.field" (list "value" (include "base.string.normalize" $_valueRaw | trim) "quote") }}
+    {{- include "base.field" (list "value" (trim $_valueParsed.v) "quote") }}
   {{- end }}
 
   {{- /* valueFrom（EnvVarSource, 可选）: 原生 map 原样透传；字符串剥离 YAML 引号后按关键字映射为单键 map。 */ -}}

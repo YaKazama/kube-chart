@@ -57,27 +57,21 @@
   {{- $const := include "base.env" "" | fromYaml }}
 
   {{- /* args（string array, 可选）: 非空数组时按数组输出。 */ -}}
-  {{- $_argsRaw := include "base.get" (list . "args") | trim }}
-  {{- if $_argsRaw }}
-    {{- $_args := $_argsRaw | fromYamlArray }}
-    {{- if eq (include "base.isFromYamlArrayError" $_args) "true" }}
-      {{- fail "[definitions.container] args: must be array type" }}
-    {{- end }}
-    {{- if $_args }}
-      {{- include "base.field" (list "args" $_args "base.slice") }}
-    {{- end }}
+  {{- $_args := include "base.get" (list . "args") | fromYamlArray }}
+  {{- if eq (include "base.isFromYamlArrayError" $_args) "true" }}
+    {{- fail "[definitions.container] args: must be array type" }}
+  {{- end }}
+  {{- if $_args }}
+    {{- include "base.field" (list "args" $_args "base.slice") }}
   {{- end }}
 
   {{- /* command（string array, 可选）: 非空数组时按数组输出。 */ -}}
-  {{- $_commandRaw := include "base.get" (list . "command") | trim }}
-  {{- if $_commandRaw }}
-    {{- $_command := $_commandRaw | fromYamlArray }}
-    {{- if eq (include "base.isFromYamlArrayError" $_command) "true" }}
-      {{- fail "[definitions.container] command: must be array type" }}
-    {{- end }}
-    {{- if $_command }}
-      {{- include "base.field" (list "command" $_command "base.slice") }}
-    {{- end }}
+  {{- $_command := include "base.get" (list . "command") | fromYamlArray }}
+  {{- if eq (include "base.isFromYamlArrayError" $_command) "true" }}
+    {{- fail "[definitions.container] command: must be array type" }}
+  {{- end }}
+  {{- if $_command }}
+    {{- include "base.field" (list "command" $_command "base.slice") }}
   {{- end }}
 
   {{- /* env（EnvVar array, 可选）: envFileRefs 有有效结果时优先，逐项委托 definitions.envVar。 */ -}}
@@ -110,11 +104,11 @@
   {{- if $_imageFileRefsRaw }}
     {{- $_imageFromFile := include "base.fileRefs" (list . $_imageFileRefsRaw) }}
     {{- if $_imageFromFile }}
-      {{- $_imageParsed := $_imageFromFile | fromYaml }}
-      {{- if ne (include "base.isFromYamlError" $_imageParsed) "true" }}
+      {{- $_imageParsed := fromYaml (printf "v: %s" $_imageFromFile) }}
+      {{- if or (eq (include "base.isFromYamlError" $_imageParsed) "true") (not (kindIs "string" $_imageParsed.v)) }}
         {{- fail "[definitions.container] imageFileRefs: resolved value must be string" }}
       {{- end }}
-      {{- $image = include "base.string.normalize" $_imageFromFile | trim }}
+      {{- $image = trim $_imageParsed.v }}
     {{- end }}
   {{- end }}
   {{- if not $image }}
