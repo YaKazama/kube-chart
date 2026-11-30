@@ -147,8 +147,8 @@
       {{- fail "[definitions.iscsiVolumeSource] portals: must be string array" }}
     {{- end }}
     {{- $portals := list }}
-    {{- range $_portalItem := include "base.slice.cleanup" (list $_portalsParsed $const.SPLIT.COMMA) | fromYamlArray }}
-      {{- $_portal := toString $_portalItem }}
+    {{- /* base.get 的 toStrings 已把元素归一为 string，base.slice.cleanup 的 string 模式保持字符串类型，无需逐项反转为 string。 */ -}}
+    {{- range $_portal := include "base.slice.cleanup" (list $_portalsParsed $const.SPLIT.COMMA) | fromYamlArray }}
       {{- $_normalized := include "base.net.hostPort" (list $_portal "3260" false) }}
       {{- if and (mustRegexMatch $const.K8S.VOLUME.ISCSI_PORTAL $_portal) $_normalized }}
         {{- $portals = mustAppend $portals $_normalized }}

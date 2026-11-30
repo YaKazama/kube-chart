@@ -33,9 +33,9 @@
   {{- end }}
   {{- $hostnames := list }}
   {{- range $_hostname := include "base.slice.cleanup" (list $_hostnamesRaw $const.SPLIT.SPACE_COMMA $const.NET.DOMAIN_NAME "") | fromYamlArray }}
-    {{- /* 非字符串元素与单标签纯数字在此统一中断；字符串模式不会把数字字符串转成数值。 */ -}}
+    {{- /* 非字符串元素与单标签纯数字在此统一中断；字符串模式不会把数字字符串转成数值，失败消息同时报告元素的 YAML 类型。 */ -}}
     {{- if not (kindIs "string" $_hostname) }}
-      {{- fail (printf "[definitions.hostAlias] hostnames: element must be a DNS domain string, got '%v'" $_hostname) }}
+      {{- fail (printf "[definitions.hostAlias] hostnames: element must be a DNS domain string, got '%v' (kind: %s)" $_hostname (kindOf $_hostname)) }}
     {{- end }}
     {{- if mustRegexMatch $const.TYPES.INT $_hostname }}
       {{- fail (printf "[definitions.hostAlias] hostnames: single-label numeric value '%s' is not allowed" $_hostname) }}
