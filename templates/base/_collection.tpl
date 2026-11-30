@@ -304,12 +304,12 @@
   行为:
     - 支持字符串拆分、嵌套 slice 递归、数值和 map 透传、正则校验及逐项自定义处理。
     - mode="string"（默认）时保留清洗后的字符串原文：显式 "0"、"true"、"false"、前导零与超出 int64 的整数均不被改写。
-    - mode="number" 时把匹配整数形态的片段转为 int，并把 int64 与整值 float64 归一为 int；显式 "0" 转为 0 且不会被当作空值剔除；"true"/"false" 等非整数片段保持原类型。
+    - mode="number" 时把匹配整数形态的片段转为 int，并把 int64 与整值 float64 归一为 int；显式 "0" 转为 0 且不会被当作空值剔除；"true"/"false" 等非整数片段保持原类型；整数形态字符串与整值 float64 超出 int 范围时由 base.int 中断并给出允许范围。
     - 最终去重；默认仅移除空字符串，0 与 false 保留。
 
   入参: list [数据, 拆分正则, 校验正则, 处理模板, 输出分隔符, 保留空字符串, 模式]；仅数据必填，模式默认 "string"，可选 "string" 或 "number"。
 
-  边界: 只负责集合清洗；自定义元素语义由调用方提供的命名模板定义。数值模式沿用 Sprig int 转换，不额外做溢出保护。
+  边界: 只负责集合清洗；自定义元素语义由调用方提供的命名模板定义。数值模式委托 base.int 完成 int 范围校验；超出范围中断并给出允许范围。
 
   返回值: YAML 列表或指定分隔符拼接的字符串。
 
@@ -420,9 +420,9 @@
       {{- $valTmp := list }}
       {{- range $part := mustRegexSplit $r $v -1 }}
         {{- $trimmed := trim $part }}
-        {{- /* 仅 number 模式把整数形态字符串转为 int；string 模式保留原文，包括 "0"、"true"、"false" 与前导零。 */ -}}
+        {{- /* 仅 number 模式把十进制整数形态字符串转为 int，超出范围中断；string 模式保留原文，包括 "0"、"true"、"false" 与前导零。 */ -}}
         {{- if and (eq $mode "number") (mustRegexMatch $const.TYPES.INT $trimmed) }}
-          {{- $valTmp = mustAppend $valTmp ($trimmed | int) }}
+          {{- $valTmp = mustAppend $valTmp (int (include "base.int" $trimmed)) }}
         {{- else }}
           {{- $valTmp = mustAppend $valTmp $trimmed }}
         {{- end }}
@@ -430,8 +430,8 @@
       {{- $clean = concat $clean $valTmp }}
     {{- else if or (kindIs "float64" $v) (kindIs "int" $v) (kindIs "int64" $v) (kindIs "bool" $v) }}
       {{- if and (eq $mode "number") (or (kindIs "int64" $v) (and (kindIs "float64" $v) (eq $v (floor $v)))) }}
-        {{- /* number 模式把 int64 与整值 float64 归一为 int，保证与字符串转换结果同型、可正确去重 */ -}}
-        {{- $clean = mustAppend $clean (int $v) }}
+        {{- /* number 模式把 int64 与整值 float64 归一为 int，保证与字符串转换结果同型、可正确去重；范围由 base.int 校验 */ -}}
+        {{- $clean = mustAppend $clean (int (include "base.int" $v)) }}
       {{- else }}
         {{- $clean = mustAppend $clean $v }}
       {{- end }}
