@@ -367,11 +367,14 @@
       1. justNameLabel=true: 仅输出 name 标签（调用 base.name 生成）
       2. labels 存在: 合并用户自定义 labels，若 helmLabels=true 则追加标准标签
       3. 兜底: 若以上均不满足，强制输出 name 标签
+    - helmLabels 与 justNameLabel 接受 bool 或字符串 true/false，由 base.bool 校验并归一化。
     - 所有字典合并均使用 mustDeepCopy 隔离，严禁污染 .Values。
 
   入参: 包含 justNameLabel、labels、helmLabels 的 map 上下文。
 
-  边界: 只构建标签 Map；不渲染 metadata 外层字段，也不修改输入上下文。
+  边界:
+    - 只构建标签 Map；不渲染 metadata 外层字段，也不修改输入上下文。
+    - labels 必须是 map，解析失败或不是 map 时中断；helmLabels、justNameLabel 不是 bool 且不是 true/false 字符串时由 base.bool 中断。
 
   返回值: toYamlPretty 格式化后的标签 YAML 字符串
 
@@ -380,20 +383,19 @@
     {{- include "base.labels" (dict "labels" (dict "app" "test")) }}  // app: test
 */ -}}
 {{- define "base.labels" -}}
-  {{- /* 兼容 Helm 4.2.2 fromYaml 对 string/slice/bool/数字 输入返回错误 map 的 BUG
-     策略: base.get 返回 toYamlPretty YAML 字符串, 对 bool/数字 等非 map 类型 fromYaml 失效
-     - helmLabels / justNameLabel 是 bool, base.get 返回 "true" / "false" 字符串, 直接字符串比较即可, 跳过 fromYaml
-     - labels (map) 与 base.helmLabels 输出 (map) 仍需 fromYaml + BUG 拦截 */ -}}
+  {{- $const := include "base.env" "" | fromYaml }}
+
+  {{- /* 布尔字段经 base.get 得到 YAML 标量文本，剥离外层引号后交 base.bool；标签 map 使用 fromYaml 恢复并做错误保护，不使用 YAML 文本比较判断空值。 */ -}}
+  {{- $_hlRaw := include "base.get" (list . "helmLabels") | trim }}
   {{- $isHelmLabels := false }}
-  {{- $_hlRaw := include "base.get" (list . "helmLabels") }}
-  {{- if eq $_hlRaw "true" }}
-    {{- $isHelmLabels = true }}
+  {{- if $_hlRaw }}
+    {{- $isHelmLabels = eq (include "base.bool" (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_hlRaw "$1" | trim)) "true" }}
   {{- end }}
 
+  {{- $_jnlRaw := include "base.get" (list . "justNameLabel") | trim }}
   {{- $isJustNameLabel := false }}
-  {{- $_jnlRaw := include "base.get" (list . "justNameLabel") }}
-  {{- if eq $_jnlRaw "true" }}
-    {{- $isJustNameLabel = true }}
+  {{- if $_jnlRaw }}
+    {{- $isJustNameLabel = eq (include "base.bool" (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_jnlRaw "$1" | trim)) "true" }}
   {{- end }}
 
   {{- $labels := dict }}
@@ -401,24 +403,21 @@
     {{- $_ := set $labels "name" (include "base.name" .) }}
   {{- else }}
     {{- $customLabels := dict }}
-    {{- $_clRaw := include "base.get" (list . "labels") }}
-    {{- if and $_clRaw (ne $_clRaw "null") (ne $_clRaw "{}") (ne $_clRaw "[]") }}
+    {{- $_clRaw := include "base.get" (list . "labels") | trim }}
+    {{- if $_clRaw }}
       {{- $_clParsed := $_clRaw | fromYaml }}
-      {{- if and $_clParsed (eq (include "base.isFromYamlError" $_clParsed) "false") }}
-        {{- $customLabels = $_clParsed }}
+      {{- if eq (include "base.isFromYamlError" $_clParsed) "true" }}
+        {{- fail "[base.labels] labels: must be map type" }}
       {{- end }}
+      {{- $customLabels = $_clParsed }}
     {{- end }}
     {{- $labels = mustMerge $labels $customLabels }}
     {{- if $isHelmLabels }}
-      {{- $helmLabels := dict }}
-      {{- $_hlOutRaw := include "base.helmLabels" . }}
-      {{- if and $_hlOutRaw (ne $_hlOutRaw "null") (ne $_hlOutRaw "{}") (ne $_hlOutRaw "[]") }}
-        {{- $_hlOutParsed := $_hlOutRaw | fromYaml }}
-        {{- if and $_hlOutParsed (eq (include "base.isFromYamlError" $_hlOutParsed) "false") }}
-          {{- $helmLabels = $_hlOutParsed }}
-        {{- end }}
+      {{- $_helmLabelsParsed := include "base.helmLabels" . | fromYaml }}
+      {{- if eq (include "base.isFromYamlError" $_helmLabelsParsed) "true" }}
+        {{- fail "[base.labels] helmLabels: invalid YAML output from base.helmLabels" }}
       {{- end }}
-      {{- $labels = mustMerge $labels $helmLabels }}
+      {{- $labels = mustMerge $labels $_helmLabelsParsed }}
     {{- end }}
   {{- end }}
 
