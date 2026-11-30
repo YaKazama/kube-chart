@@ -2,7 +2,7 @@
   渲染 Kubernetes FCVolumeSource 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - fsType     (string, 可选):       YAML 标量解码后 trim；空值跳过，仅 ext4、xfs、ntfs 合法，输出保持原值。
+    - fsType     (string, 可选):       YAML 标量解码后 trim；空值跳过，大小写不敏感匹配 ext4、xfs、ntfs，归一化为官方小写后输出。
     - lun        (integer, 可选):      仅 targetWWNs 分支生效；缺失时中断，非负整数校验后输出，显式 0 生效。
     - readOnly   (boolean, 可选):      剥离 YAML 引号并 trim；显式 false 生效，其余交 base.bool 校验。
     - targetWWNs (string array, 可选): 与 wwids 互斥且优先；非空时选择本分支，元素必须为 string。
@@ -38,10 +38,12 @@
 {{- define "definitions.fcVolumeSource" -}}
   {{- $const := include "base.env" "" | fromYaml }}
 
-  {{- /* fsType（string, 可选）: base.get 取值后按 YAML 标量解码并 trim；非空时由 base.field 的允许值列表校验 ext4、xfs、ntfs 并原样输出。 */ -}}
+  {{- /* fsType（string, 可选）: base.get 取值后按 YAML 标量解码并 trim；非空时大小写不敏感匹配 ext4、xfs、ntfs，归一化为官方小写后输出。 */ -}}
   {{- $fsType := include "base.string.normalize" (include "base.get" (list . "fsType")) | trim }}
   {{- if $fsType }}
-    {{- include "base.field" (list "fsType" $fsType "base.string" (list "ext4" "xfs" "ntfs")) }}
+    {{- $allows := list "ext4" "xfs" "ntfs" }}
+    {{- $fsType = include "base.string.enum" (list $fsType $allows) }}
+    {{- include "base.field" (list "fsType" $fsType "base.string" $allows) }}
   {{- end }}
 
   {{- /* targetWWNs（string array, 可选）: 优先取值并恢复为 list，排除解析错误后逐元素执行 string 门禁；非空时选择本分支，输出在本模板末尾按 API 顺序完成。 */ -}}

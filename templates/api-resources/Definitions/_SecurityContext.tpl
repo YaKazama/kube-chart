@@ -86,10 +86,12 @@
     {{- include "base.field" (list "privileged" (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_privilegedRaw "$1" | trim) "base.bool") }}
   {{- end }}
 
-  {{- /* procMount（string, 可选）: 归一后非空时按 Default、Unmasked 枚举校验并输出。 */ -}}
+  {{- /* procMount（string, 可选）: 归一后非空时大小写不敏感匹配 Default、Unmasked 并输出官方值。 */ -}}
   {{- $procMount := include "base.string.normalize" (include "base.get" (list . "procMount")) | trim }}
   {{- if $procMount }}
-    {{- include "base.field" (list "procMount" $procMount "base.string" (list "Default" "Unmasked")) }}
+    {{- $allows := list "Default" "Unmasked" }}
+    {{- $procMount = include "base.string.enum" (list $procMount $allows) }}
+    {{- include "base.field" (list "procMount" $procMount "base.string" $allows) }}
   {{- end }}
 
   {{- /* readOnlyRootFilesystem（boolean, 可选）: 同 allowPrivilegeEscalation。 */ -}}

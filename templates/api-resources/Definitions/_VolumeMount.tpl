@@ -16,11 +16,11 @@
     - map 只读取 name、mountPath、readOnly、recursiveReadOnly、mountPropagation、subPath、subPathExpr，未声明的键静默忽略；base.get 默认开启别名，因此各字段同级 <字段>Alias 隐式生效。
     - 字符串格式为 <name> <mountPath> [subPath|subPathExpr] [readOnly] [recursiveReadOnly] [mountPropagation]，字段间分隔符为一个或多个空白或逗号，整段匹配不区分大小写。
     - 字符串第 3 段按完整 $(VAR_NAME) 形式匹配：命中时作为 subPathExpr，否则作为 subPath；未提供的尾部可选段为空并省略，不能跳过前面的可选段。
-    - 捕获后的 readOnly、recursiveReadOnly 与 mountPropagation 仍按大小写敏感校验，仅接受规范拼写；TRUE、enabled 等变体中断。
+    - 捕获后的 readOnly、recursiveReadOnly 与 mountPropagation 与 map 形态一致：readOnly 大小写不敏感识别 true/false，枚举值大小写不敏感归一化为官方拼写；TRUE、enabled 等变体均可接受。
     - 字符串字段缺失、为 null、为空字符串或只含空白时按未提供处理；name 与 mountPath 必填缺失时中断；字符串字段不是 string 时由 base.string.normalize 中断。
     - name 在 RFC1123 校验与输出前规范化为小写。
     - subPath 与 subPathExpr 同时非空时中断；readOnly 不为 true 且 recursiveReadOnly 非空时中断。
-    - 枚举比较大小写敏感，未命中时由 base.field 中断并给出合法范围。
+    - 枚举输入大小写不敏感，统一归一化为官方值后由 base.field 按大小写敏感校验并输出；未命中由 base.string.enum 中断并给出合法范围。
 
   入参: VolumeMount 字段 map，或上述格式的 string。
 
@@ -91,6 +91,15 @@
 
   {{- $name = lower $name }}
 
+  {{- $recursiveReadOnlyAllows := list "Disabled" "IfPossible" "Enabled" }}
+  {{- $mountPropagationAllows := list "Bidirectional" "HostToContainer" "None" }}
+  {{- if $recursiveReadOnly }}
+    {{- $recursiveReadOnly = include "base.string.enum" (list $recursiveReadOnly $recursiveReadOnlyAllows) }}
+  {{- end }}
+  {{- if $mountPropagation }}
+    {{- $mountPropagation = include "base.string.enum" (list $mountPropagation $mountPropagationAllows) }}
+  {{- end }}
+
   {{- /* mountPath（string, 必填）: 非空且不得包含 ':'。 */ -}}
   {{- if not $mountPath }}
     {{- fail "[definitions.volumeMount] mountPath: required field is missing or empty" }}
@@ -105,9 +114,9 @@
   {{- end }}
   {{- $name = include "base.rfc" (list $name "1123") }}
 
-  {{- /* readOnly（boolean, 可选）: 仅接受 true/false。 */ -}}
+  {{- /* readOnly（boolean, 可选）: 仅接受 true/false，大小写不敏感。 */ -}}
   {{- if $_readOnlyRaw }}
-    {{- $readOnly = include "base.bool" (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_readOnlyRaw "$1" | trim) }}
+    {{- $readOnly = include "base.bool" (lower (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_readOnlyRaw "$1" | trim)) }}
   {{- end }}
 
   {{- /* recursiveReadOnly（string, 可选）: 要求 readOnly=true，并限制 mountPropagation。 */ -}}
@@ -126,9 +135,9 @@
   {{- /* mountPath（string, 必填）: 以带引号标量输出。 */ -}}
   {{- include "base.field" (list "mountPath" $mountPath "quote") }}
 
-  {{- /* mountPropagation（string, 可选）: 枚举校验后以带引号标量输出。 */ -}}
+  {{- /* mountPropagation（string, 可选）: 官方枚举校验后以带引号标量输出。 */ -}}
   {{- if $mountPropagation }}
-    {{- include "base.field" (list "mountPropagation" $mountPropagation "quote" (list "Bidirectional" "HostToContainer" "None")) }}
+    {{- include "base.field" (list "mountPropagation" $mountPropagation "quote" $mountPropagationAllows) }}
   {{- end }}
 
   {{- /* name（string, 必填）: 以带引号标量输出。 */ -}}
@@ -139,9 +148,9 @@
     {{- include "base.field" (list "readOnly" $readOnly "base.bool") }}
   {{- end }}
 
-  {{- /* recursiveReadOnly（string, 可选）: 枚举校验后以带引号标量输出。 */ -}}
+  {{- /* recursiveReadOnly（string, 可选）: 官方枚举校验后以带引号标量输出。 */ -}}
   {{- if $recursiveReadOnly }}
-    {{- include "base.field" (list "recursiveReadOnly" $recursiveReadOnly "quote" (list "Disabled" "IfPossible" "Enabled")) }}
+    {{- include "base.field" (list "recursiveReadOnly" $recursiveReadOnly "quote" $recursiveReadOnlyAllows) }}
   {{- end }}
 
   {{- /* subPath（string, 可选）: 非空时以带引号标量输出。 */ -}}

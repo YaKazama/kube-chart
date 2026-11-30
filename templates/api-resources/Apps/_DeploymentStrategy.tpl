@@ -3,7 +3,7 @@
 
   行为 (按 K8s API 规范字段顺序):
     - rollingUpdate (RollingUpdateDeployment, 可选): type 不为 Recreate 且入参非空时委托 apps.rollingUpdateDeployment 渲染；子模板返回空时不输出该字段。
-    - type (string, 可选): 入参为空时不输出该字段，由 Kubernetes API 采用 RollingUpdate；非空时按 Recreate、RollingUpdate 枚举校验，超出范围中断。
+    - type (string, 可选): 入参为空时不输出该字段，由 Kubernetes API 采用 RollingUpdate；非空时大小写不敏感匹配 Recreate、RollingUpdate，归一化为官方值后输出，超出范围中断。
 
   边界:
     - 入参是父级已清洗的策略 map，本模板不解析字符串简写，不为 *Alias 增加专有处理，不校验入参形态与 rollingUpdate 内部结构。
@@ -24,8 +24,12 @@
     {{- include "apps.deploymentStrategy" (dict "type" "Recreate") }}
 */ -}}
 {{- define "apps.deploymentStrategy" -}}
-  {{- /* type（string, 可选）: 按 YAML 标量语义解码后仅供字段生效条件与枚举校验使用；缺失、YAML null 与空字符串均归并为空，字面字符串 null 交由枚举校验拒绝。 */ -}}
+  {{- /* type（string, 可选）: 按 YAML 标量语义解码并大小写不敏感归一化为官方值；缺失、YAML null 与空字符串均归并为空，字面字符串 null 交由枚举校验拒绝。 */ -}}
   {{- $type := include "base.string.normalize" (include "base.get" (list . "type")) | trim }}
+  {{- $allows := list "Recreate" "RollingUpdate" }}
+  {{- if $type }}
+    {{- $type = include "base.string.enum" (list $type $allows) }}
+  {{- end }}
 
   {{- /* rollingUpdate（RollingUpdateDeployment, 可选）: type 不为 Recreate 且入参非空时原样委托 apps.rollingUpdateDeployment，子模板返回空时不输出。 */ -}}
   {{- if ne $type "Recreate" }}
@@ -45,8 +49,8 @@
     {{- end }}
   {{- end }}
 
-  {{- /* type（string, 可选）: 为空时不输出该字段，非空时按 Recreate、RollingUpdate 枚举校验后渲染。 */ -}}
+  {{- /* type（string, 可选）: 为空时不输出该字段，非空时按官方枚举校验后渲染。 */ -}}
   {{- if $type }}
-    {{- include "base.field" (list "type" $type "" (list "Recreate" "RollingUpdate")) }}
+    {{- include "base.field" (list "type" $type "" $allows) }}
   {{- end }}
 {{- end }}

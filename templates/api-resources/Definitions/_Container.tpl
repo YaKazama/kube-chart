@@ -39,7 +39,7 @@
     - os 只注入给 definitions.securityContext 和 definitions.lifecycle，本模板不解析其内容。
     - 字符串字段缺失、为 null、为空字符串或只含空白时按未提供处理，跳过输出。
     - 字符串字段不是 string 时由 base.string.normalize 中断，不做类型归一化。
-    - 枚举比较大小写敏感，未命中时由 base.field 中断并给出合法范围。
+    - 枚举输入大小写不敏感，统一归一化为官方值后由 base.field 按大小写敏感校验并输出；未命中时由 base.string.enum 中断并给出合法范围。
     - *FileRefs 的 filePath 必填、必须是 Chart 内相对路径且不得逃逸根目录，由 base.fileRefs 中断。
     - 数组字段非 array 时中断；元素除 ports、resizePolicy、restartPolicyRules、volumeDevices 与 volumeMounts 允许 string 简写外必须为对象；委托结果为空时剔除该项，全部为空时不输出该字段。
     - base.get 默认开启别名识别，因此各字段同级 <字段>Alias 隐式生效；除上述字段及其同级别名以外的入参字段静默忽略，不输出 status。
@@ -156,10 +156,12 @@
   {{- end }}
   {{- include "base.field" (list "image" $image "quote") }}
 
-  {{- /* imagePullPolicy（string, 可选）: 按枚举校验并以带引号标量输出。 */ -}}
+  {{- /* imagePullPolicy（string, 可选）: 大小写不敏感归一化为官方值后按枚举校验，并以带引号标量输出。 */ -}}
   {{- $imagePullPolicy := include "base.string.normalize" (include "base.get" (list . "imagePullPolicy")) | trim }}
   {{- if $imagePullPolicy }}
-    {{- include "base.field" (list "imagePullPolicy" $imagePullPolicy "quote" (list "Always" "Never" "IfNotPresent")) }}
+    {{- $allows := list "Always" "Never" "IfNotPresent" }}
+    {{- $imagePullPolicy = include "base.string.enum" (list $imagePullPolicy $allows) }}
+    {{- include "base.field" (list "imagePullPolicy" $imagePullPolicy "quote" $allows) }}
   {{- end }}
 
   {{- /* lifecycle（Lifecycle, 可选）: 非空 map 时注入同源 os 后委托 definitions.lifecycle。 */ -}}
@@ -199,10 +201,12 @@
   {{- end }}
   {{- include "definitions.container.struct" (dict "key" "resources" "define" "definitions.resourceRequirements" "raw" $_resourcesSource) }}
 
-  {{- /* restartPolicy（string, 可选）: 按枚举校验并以带引号标量输出。 */ -}}
+  {{- /* restartPolicy（string, 可选）: 大小写不敏感归一化为官方值后按枚举校验，并以带引号标量输出。 */ -}}
   {{- $restartPolicy := include "base.string.normalize" (include "base.get" (list . "restartPolicy")) | trim }}
   {{- if $restartPolicy }}
-    {{- include "base.field" (list "restartPolicy" $restartPolicy "quote" (list "Always" "OnFailure" "Never")) }}
+    {{- $allows := list "Always" "OnFailure" "Never" }}
+    {{- $restartPolicy = include "base.string.enum" (list $restartPolicy $allows) }}
+    {{- include "base.field" (list "restartPolicy" $restartPolicy "quote" $allows) }}
   {{- end }}
 
   {{- /* restartPolicyRules（ContainerRestartRule array, 可选）: 元素可为简写 string 或 map，逐项委托 definitions.containerRestartRule。 */ -}}
@@ -251,10 +255,12 @@
     {{- include "base.field" (list "terminationMessagePath" $terminationMessagePath "quote") }}
   {{- end }}
 
-  {{- /* terminationMessagePolicy（string, 可选）: 按枚举校验并以带引号标量输出。 */ -}}
+  {{- /* terminationMessagePolicy（string, 可选）: 大小写不敏感归一化为官方值后按枚举校验，并以带引号标量输出。 */ -}}
   {{- $terminationMessagePolicy := include "base.string.normalize" (include "base.get" (list . "terminationMessagePolicy")) | trim }}
   {{- if $terminationMessagePolicy }}
-    {{- include "base.field" (list "terminationMessagePolicy" $terminationMessagePolicy "quote" (list "File" "FallbackToLogsOnError")) }}
+    {{- $allows := list "File" "FallbackToLogsOnError" }}
+    {{- $terminationMessagePolicy = include "base.string.enum" (list $terminationMessagePolicy $allows) }}
+    {{- include "base.field" (list "terminationMessagePolicy" $terminationMessagePolicy "quote" $allows) }}
   {{- end }}
 
   {{- /* tty（boolean, 可选）: 按布尔输出，显式 false 也输出。 */ -}}

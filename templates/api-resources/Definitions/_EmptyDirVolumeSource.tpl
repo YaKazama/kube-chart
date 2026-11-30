@@ -2,7 +2,7 @@
   渲染 Kubernetes EmptyDirVolumeSource 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - medium    (string, 可选): YAML 标量解码后 trim；仅 Memory 合法，空值跳过，其他值中断。
+    - medium    (string, 可选): YAML 标量解码后 trim；大小写不敏感匹配 Memory，空值跳过，其他值中断。
     - sizeLimit (Quantity, 可选): 剥离 YAML 引号并 trim；空值跳过，非空经 base.quantity 校验后输出。
 
   边界:
@@ -26,10 +26,12 @@
 {{- define "definitions.emptyDirVolumeSource" -}}
   {{- $const := include "base.env" "" | fromYaml }}
 
-  {{- /* medium（string, 可选）: YAML 标量解码后 trim；仅 Memory 合法，空值跳过，其他值中断。 */ -}}
+  {{- /* medium（string, 可选）: YAML 标量解码后 trim；大小写不敏感匹配 Memory，空值跳过，其他值中断。 */ -}}
   {{- $medium := include "base.string.normalize" (include "base.get" (list . "medium" "" "" false false)) | trim }}
   {{- if $medium }}
-    {{- include "base.field" (list "medium" $medium "base.string" (list "Memory")) }}
+    {{- $allows := list "Memory" }}
+    {{- $medium = include "base.string.enum" (list $medium $allows) }}
+    {{- include "base.field" (list "medium" $medium "base.string" $allows) }}
   {{- end }}
 
   {{- /* sizeLimit（Quantity, 可选）: 剥离 YAML 引号并 trim；空值跳过，非空经 base.quantity 校验后输出。 */ -}}

@@ -16,7 +16,7 @@
     - 字段按 API 顺序逐字段完成取值、校验与输出闭环后再处理下一字段；matchLabelKeys 依赖 labelSelector，故在同一闭环内完成该依赖校验。
     - 字符串字段缺失、为 null、为空字符串或只含空白时按未提供处理，跳过输出。
     - 字符串字段不是 string 时由 base.string.normalize 中断，不做类型归一化。
-    - 枚举比较大小写敏感，donotschedule、honor 等非精确匹配由 base.field 中断并给出合法范围。
+    - nodeAffinityPolicy、nodeTaintsPolicy 与 whenUnsatisfiable 输入大小写不敏感，统一归一化为官方值后由 base.field 按大小写敏感校验并输出；未命中由 base.string.enum 中断并给出合法范围。
     - maxSkew、minDomains 先剥离 YAML 外层引号再按整数校验；非整数文本中断。
     - topologyKey 语法非法时由 base.labelKey 中断，失败消息携带本模板名与字段路径。
     - labelSelector 解析失败或不是 map 时中断；解析后为空 map 视为未提供，既不输出也不满足 matchLabelKeys 的依赖。
@@ -98,16 +98,20 @@
     {{- end }}
   {{- end }}
 
-  {{- /* nodeAffinityPolicy（string, 可选）: 归一后非空时按 Honor、Ignore 枚举校验并以带引号标量输出。 */ -}}
+  {{- /* nodeAffinityPolicy（string, 可选）: 归一后非空时大小写不敏感匹配 Honor、Ignore 并以带引号标量输出官方值。 */ -}}
   {{- $nodeAffinityPolicy := include "base.string.normalize" (include "base.get" (list . "nodeAffinityPolicy")) | trim }}
   {{- if $nodeAffinityPolicy }}
-    {{- include "base.field" (list "nodeAffinityPolicy" $nodeAffinityPolicy "quote" (list "Honor" "Ignore")) }}
+    {{- $allows := list "Honor" "Ignore" }}
+    {{- $nodeAffinityPolicy = include "base.string.enum" (list $nodeAffinityPolicy $allows) }}
+    {{- include "base.field" (list "nodeAffinityPolicy" $nodeAffinityPolicy "quote" $allows) }}
   {{- end }}
 
-  {{- /* nodeTaintsPolicy（string, 可选）: 归一后非空时按 Honor、Ignore 枚举校验并以带引号标量输出。 */ -}}
+  {{- /* nodeTaintsPolicy（string, 可选）: 归一后非空时大小写不敏感匹配 Honor、Ignore 并以带引号标量输出官方值。 */ -}}
   {{- $nodeTaintsPolicy := include "base.string.normalize" (include "base.get" (list . "nodeTaintsPolicy")) | trim }}
   {{- if $nodeTaintsPolicy }}
-    {{- include "base.field" (list "nodeTaintsPolicy" $nodeTaintsPolicy "quote" (list "Honor" "Ignore")) }}
+    {{- $allows := list "Honor" "Ignore" }}
+    {{- $nodeTaintsPolicy = include "base.string.enum" (list $nodeTaintsPolicy $allows) }}
+    {{- include "base.field" (list "nodeTaintsPolicy" $nodeTaintsPolicy "quote" $allows) }}
   {{- end }}
 
   {{- /* topologyKey（string, 必填）: 必填取值并解码，归一后为空时中断，非空时按标签键语法校验并以带引号标量输出。 */ -}}
@@ -117,10 +121,12 @@
   {{- end }}
   {{- include "base.field" (list "topologyKey" (quote (include "base.labelKey" (list $topologyKey "definitions.topologySpreadConstraint" "topologyKey"))) "base.rawString") }}
 
-  {{- /* whenUnsatisfiable（string, 必填）: 必填取值并解码，归一后为空时中断，非空时按 DoNotSchedule、ScheduleAnyway 枚举校验并以带引号标量输出。 */ -}}
+  {{- /* whenUnsatisfiable（string, 必填）: 必填取值并解码，为空时中断，非空时大小写不敏感匹配 DoNotSchedule、ScheduleAnyway 并以带引号标量输出官方值。 */ -}}
   {{- $whenUnsatisfiable := include "base.string.normalize" (include "base.get" (list . "whenUnsatisfiable" "" "" true)) | trim }}
   {{- if not $whenUnsatisfiable }}
     {{- fail "[definitions.topologySpreadConstraint] whenUnsatisfiable: required field is missing or empty" }}
   {{- end }}
-  {{- include "base.field" (list "whenUnsatisfiable" $whenUnsatisfiable "quote" (list "DoNotSchedule" "ScheduleAnyway")) }}
+  {{- $allows := list "DoNotSchedule" "ScheduleAnyway" }}
+  {{- $whenUnsatisfiable = include "base.string.enum" (list $whenUnsatisfiable $allows) }}
+  {{- include "base.field" (list "whenUnsatisfiable" $whenUnsatisfiable "quote" $allows) }}
 {{- end }}

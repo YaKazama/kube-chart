@@ -77,10 +77,12 @@
     {{- include "base.field" (list "fsGroup" $_fsGroupRaw "base.int") }}
   {{- end }}
 
-  {{- /* fsGroupChangePolicy（string, 可选）: 归一后非空时按 Always、OnRootMismatch 校验并输出。 */ -}}
+  {{- /* fsGroupChangePolicy（string, 可选）: 归一后非空时大小写不敏感匹配 Always、OnRootMismatch 并输出官方值。 */ -}}
   {{- $fsGroupChangePolicy := include "base.string.normalize" (include "base.get" (list . "fsGroupChangePolicy")) | trim }}
   {{- if $fsGroupChangePolicy }}
-    {{- include "base.field" (list "fsGroupChangePolicy" $fsGroupChangePolicy "base.string" (list "Always" "OnRootMismatch")) }}
+    {{- $allows := list "Always" "OnRootMismatch" }}
+    {{- $fsGroupChangePolicy = include "base.string.enum" (list $fsGroupChangePolicy $allows) }}
+    {{- include "base.field" (list "fsGroupChangePolicy" $fsGroupChangePolicy "base.string" $allows) }}
   {{- end }}
 
   {{- /* runAsGroup（integer, 可选）: 同 fsGroup。 */ -}}
@@ -101,10 +103,12 @@
     {{- include "base.field" (list "runAsUser" $_runAsUserRaw "base.int") }}
   {{- end }}
 
-  {{- /* seLinuxChangePolicy（string, 可选）: 归一后非空时按 MountOption、Recursive 校验并输出。 */ -}}
+  {{- /* seLinuxChangePolicy（string, 可选）: 归一后非空时大小写不敏感匹配 MountOption、Recursive 并输出官方值。 */ -}}
   {{- $seLinuxChangePolicy := include "base.string.normalize" (include "base.get" (list . "seLinuxChangePolicy")) | trim }}
   {{- if $seLinuxChangePolicy }}
-    {{- include "base.field" (list "seLinuxChangePolicy" $seLinuxChangePolicy "base.string" (list "MountOption" "Recursive")) }}
+    {{- $allows := list "MountOption" "Recursive" }}
+    {{- $seLinuxChangePolicy = include "base.string.enum" (list $seLinuxChangePolicy $allows) }}
+    {{- include "base.field" (list "seLinuxChangePolicy" $seLinuxChangePolicy "base.string" $allows) }}
   {{- end }}
 
   {{- /* seLinuxOptions（SELinuxOptions, 可选）: 原始输出非空时委托 definitions.seLinuxOptions。 */ -}}
@@ -137,10 +141,12 @@
     {{- include "base.field" (list "supplementalGroups" $supplementalGroups "base.slice") }}
   {{- end }}
 
-  {{- /* supplementalGroupsPolicy（string, 可选）: 归一后非空时按 Merge、Strict 校验并输出。 */ -}}
+  {{- /* supplementalGroupsPolicy（string, 可选）: 归一后非空时大小写不敏感匹配 Merge、Strict 并输出官方值。 */ -}}
   {{- $supplementalGroupsPolicy := include "base.string.normalize" (include "base.get" (list . "supplementalGroupsPolicy")) | trim }}
   {{- if $supplementalGroupsPolicy }}
-    {{- include "base.field" (list "supplementalGroupsPolicy" $supplementalGroupsPolicy "base.string" (list "Merge" "Strict")) }}
+    {{- $allows := list "Merge" "Strict" }}
+    {{- $supplementalGroupsPolicy = include "base.string.enum" (list $supplementalGroupsPolicy $allows) }}
+    {{- include "base.field" (list "supplementalGroupsPolicy" $supplementalGroupsPolicy "base.string" $allows) }}
   {{- end }}
 
   {{- /* sysctls（Sysctl array, 可选）: 逐条只取 name 与 value 并归一为 string，去空去重后委托 definitions.sysctl。 */ -}}
