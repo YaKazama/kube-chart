@@ -79,10 +79,10 @@
           {{- if not (mustRegexMatch $const.K8S.SELECTOR.NODE_TERM_FOR_APPS $_text) }}
             {{- fail (printf "[definitions.nodeSelectorTerm] %s[%d]: unsupported selector '%s'" $name $index $_text) }}
           {{- end }}
-          {{- $_bang := mustRegexReplaceAll $const.K8S.SELECTOR.NODE_TERM_FOR_APPS $_text "${1}" | trim }}
-          {{- $key = mustRegexReplaceAll $const.K8S.SELECTOR.NODE_TERM_FOR_APPS $_text "${2}" | trim }}
-          {{- $_operatorToken := mustRegexReplaceAll $const.K8S.SELECTOR.NODE_TERM_FOR_APPS $_text "${3}" | trim | lower }}
-          {{- $_valueText := mustRegexReplaceAll $const.K8S.SELECTOR.NODE_TERM_FOR_APPS $_text "${4}" | trim }}
+          {{- $_bang := mustRegexReplaceAll $const.K8S.SELECTOR.NODE_TERM_FOR_APPS $_text "$1" | trim }}
+          {{- $key = mustRegexReplaceAll $const.K8S.SELECTOR.NODE_TERM_FOR_APPS $_text "$2" | trim }}
+          {{- $_operatorToken := mustRegexReplaceAll $const.K8S.SELECTOR.NODE_TERM_FOR_APPS $_text "$3" | trim | lower }}
+          {{- $_valueText := mustRegexReplaceAll $const.K8S.SELECTOR.NODE_TERM_FOR_APPS $_text "$4" | trim }}
           {{- if and $_bang $_operatorToken }}
             {{- fail (printf "[definitions.nodeSelectorTerm] %s[%d]: '!' must not be combined with an operator" $name $index) }}
           {{- end }}

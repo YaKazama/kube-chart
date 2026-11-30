@@ -20,6 +20,8 @@
     {{- include "definitions.tcpSocketAction" (dict "host" "example.com" "port" 8080) }}
 */ -}}
 {{- define "definitions.tcpSocketAction" -}}
+  {{- $const := include "base.env" "" | fromYaml }}
+
   {{- /* host（string, 可选）: 非空时按域名、IPv4 或 IPv6 校验，并以带引号标量输出。 */ -}}
   {{- $host := include "base.string.normalize" (include "base.get" (list . "host")) | trim }}
   {{- if $host }}
@@ -52,7 +54,6 @@
     {{- if not $portName }}
       {{- fail "[definitions.tcpSocketAction] port: required field is missing or empty" }}
     {{- end }}
-    {{- $const := include "base.env" "" | fromYaml }}
 
     {{- if mustRegexMatch $const.TYPES.POSITIVE_INT $portName }}
       {{- include "base.field" (list "port" (include "base.port" $portName) "base.int") }}
