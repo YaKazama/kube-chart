@@ -3,7 +3,7 @@
 
   行为:
     - 接受单一上下文，或 list [context, mode]。
-    - context 为字典时，按 fullname > name > 自动生成默认值的优先级取值；
+    - context 为字典时，按 fullname > name 的优先级取值；两者均缺失或为空时立即失败，不生成默认值。
       取值经 base.string.normalize 按 YAML 标量语义解码，避免把 base.get 输出的引号带入名称。
     - 名称解析结果统一转小写、去除空白、去除尾部连字符。
     - context 为字符串时，按同样规则标准化后直接校验。
@@ -16,7 +16,7 @@
 
   入参: map 或 string；也可传 list [上下文, 模式]，模式为 name、rbac 或 apiservice。
 
-  边界: 仅生成和校验名称；不处理对象间的名称唯一性或引用关系。
+  边界: 仅生成和校验名称；不处理对象间的名称唯一性或引用关系。输出始终确定，名称缺失时中断渲染。
 
   返回值: 校验通过的标准化名称字符串；非法入参中断渲染。
 
@@ -25,6 +25,7 @@
     {{- include "base.name" (list (dict "name" "role:admin") "rbac") }}          // role:admin
     {{- include "base.name" (list "v1beta1.metrics.k8s.io" "apiservice") }}      // v1beta1.metrics.k8s.io
     {{- include "base.name" (dict "name" "bad_name") }}                         // [base.name] 'bad_name' does not match RFC1035 (...)
+    {{- include "base.name" (dict) }}                                           // [base.name] name/fullname: required field is missing or empty
 */ -}}
 {{- define "base.name" -}}
   {{- /* 区分单一入参与 list [context, mode] */ -}}
@@ -46,9 +47,13 @@
   {{- $name := "" }}
   {{- $ctxType := kindOf $ctx }}
   {{- if eq $ctxType "map" }}
-    {{- $_fullname := include "base.string.normalize" (include "base.get" (list $ctx "fullname" "toString")) }}
-    {{- $_name := include "base.string.normalize" (include "base.get" (list $ctx "name" "toString")) }}
-    {{- $raw := coalesce $_fullname $_name (printf "helm4-name-%s" (randAlpha 8)) }}
+    {{- /* 纯空白视为缺失：trim 只参与空值判定与 name 回退，最终输出仍由 nospace 统一去空白。 */ -}}
+    {{- $_fullname := include "base.string.normalize" (include "base.get" (list $ctx "fullname" "toString")) | trim }}
+    {{- $_name := include "base.string.normalize" (include "base.get" (list $ctx "name" "toString")) | trim }}
+    {{- $raw := coalesce $_fullname $_name }}
+    {{- if not $raw }}
+      {{- fail "[base.name] name/fullname: required field is missing or empty" }}
+    {{- end }}
     {{- if eq $mode "rbac" }}
       {{- $name = $raw | nospace }}
     {{- else }}
