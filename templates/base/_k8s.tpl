@@ -815,3 +815,63 @@
   {{- end }}
   {{- toYamlPretty $_termRendered }}
 {{- end }}
+
+
+{{- /*
+  处理单个委托对象字段的数据。
+
+  行为:
+    - raw 经 trim 后为空时返回空字符串；非空时按 YAML map 解析，解析错误时以 [<owner>] <key>: <typeError> 中断。
+    - 空 map 视为未设置，不调用子模板，返回空字符串。
+    - extra 非空时先 mustDeepCopy 再以 mustMerge 合并到解析结果，extra 优先且不修改原 map。
+    - 合并结果作为上下文委托 define；子模板输出未通过 YAML 解析保护时以 [<owner>] <key>: invalid YAML output from <define> 中断。
+    - 子模板输出非空时返回该 map 的 YAML 文本，否则返回空字符串。
+
+  入参: dict，包含以下键:
+    - owner     (string, 必填) 失败消息前缀与字段归属模板名
+    - key       (string, 必填) 输出字段名
+    - define    (string, 必填) 子模板名
+    - raw       (string, 可选) 对象字段的原始 YAML 字符串
+    - extra     (map, 可选)    合并到解析结果的覆盖层，extra 优先
+    - typeError (string, 可选) raw 解析失败原因，缺省 must be map type
+
+  边界:
+    - 只处理数据，不调用 base.field、不输出字段；字段生效判断与渲染由调用方负责。
+    - 不负责取值来源选择与别名识别；FileRefs 与内联字段的优先级由调用方决定。
+    - 子模板失败消息保留其自身前缀。
+
+  返回值: 子模板输出数据的 YAML map 文本；无有效内容时为空字符串。
+
+  示例:
+    {{- include "base.structField" (dict "owner" "definitions.container" "key" "lifecycle" "define" "definitions.lifecycle" "raw" (include "base.get" (list . "lifecycle")) "extra" (dict "os" (dict "name" "linux"))) }}
+*/ -}}
+{{- define "base.structField" -}}
+  {{- $owner := .owner }}
+  {{- $key := .key }}
+  {{- $define := .define }}
+  {{- $typeError := default "must be map type" .typeError }}
+  {{- $extra := .extra | default dict }}
+  {{- $_raw := .raw | trim }}
+
+  {{- if $_raw }}
+    {{- $_parsed := $_raw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_parsed) "true" }}
+      {{- fail (printf "[%s] %s: %s" $owner $key $typeError) }}
+    {{- end }}
+
+    {{- /* 空 map 表示该结构未设置，不调用子模板也不返回数据。 */ -}}
+    {{- if $_parsed }}
+      {{- $_context := $_parsed }}
+      {{- if $extra }}
+        {{- $_context = mustMerge (mustDeepCopy $extra) $_parsed }}
+      {{- end }}
+      {{- $_rendered := include $define $_context | fromYaml }}
+      {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+        {{- fail (printf "[%s] %s: invalid YAML output from %s" $owner $key $define) }}
+      {{- end }}
+      {{- if $_rendered }}
+        {{- toYamlPretty $_rendered }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}

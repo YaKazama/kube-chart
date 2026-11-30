@@ -366,14 +366,13 @@
   渲染 Container 的对象字段。
 
   行为:
-    - 原始输出为空时跳过；非空时按 YAML map 解析，解析错误或非 map 时中断。
-    - 空 map 视为未设置，不调用子模板也不输出字段。
-    - 解析结果先与可选 extra map 合并，extra 优先且不修改原 map；合并结果作为上下文调用指定子模板，回收非空结果；结果非法 YAML 时中断，非空时以 base.field 与 base.map 输出。
+    - 委托 base.structField 完成原始输出解析、空 map 跳过、可选 extra 合并、子模板委托与非空数据判定；固定 owner 为 definitions.container、类型错误文案为 must be object type，并原样转发 key、define、raw、extra。
+    - 返回数据非空时以 base.field 与 base.map 输出该字段。
 
   边界:
     - 只处理单个对象字段，不负责取值来源选择与别名识别；FileRefs 与内联字段的优先级由调用方决定。
     - extra 只用于调用方明确要求注入的上下文，不改变字段取值来源或字段生效判断。
-    - 失败消息使用 [definitions.container] 前缀并携带字段名，子模板失败消息保留其自身前缀。
+    - 失败消息来自 base.structField，使用 [definitions.container] 前缀并携带字段名，子模板失败消息保留其自身前缀。
 
   入参: 上下文 map，恒含以下字段:
     - key    (string, 必填) 输出字段名
@@ -387,30 +386,8 @@
     {{- include "definitions.container.struct" (dict "key" "lifecycle" "define" "definitions.lifecycle" "raw" (include "base.get" (list . "lifecycle")) "extra" (dict "os" (dict "name" "linux"))) }}
 */ -}}
 {{- define "definitions.container.struct" -}}
-  {{- $key := .key }}
-  {{- $define := .define }}
-  {{- $extra := .extra | default dict }}
-  {{- $_raw := .raw | trim }}
-
-  {{- if $_raw }}
-    {{- $_parsed := $_raw | fromYaml }}
-    {{- if eq (include "base.isFromYamlError" $_parsed) "true" }}
-      {{- fail (printf "[definitions.container] %s: must be object type" $key) }}
-    {{- end }}
-
-    {{- /* 空 map 表示该结构未设置，不调用子模板也不输出字段。 */ -}}
-    {{- if $_parsed }}
-      {{- $_context := $_parsed }}
-      {{- if $extra }}
-        {{- $_context = mustMerge (mustDeepCopy $extra) $_parsed }}
-      {{- end }}
-      {{- $_rendered := include $define $_context | fromYaml }}
-      {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
-        {{- fail (printf "[definitions.container] %s: invalid YAML output from %s" $key $define) }}
-      {{- end }}
-      {{- if $_rendered }}
-        {{- include "base.field" (list $key $_rendered "base.map") }}
-      {{- end }}
-    {{- end }}
+  {{- $_rendered := include "base.structField" (dict "owner" "definitions.container" "key" .key "define" .define "raw" .raw "extra" .extra "typeError" "must be object type") | fromYaml }}
+  {{- if $_rendered }}
+    {{- include "base.field" (list .key $_rendered "base.map") }}
   {{- end }}
 {{- end }}
