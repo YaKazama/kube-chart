@@ -9,8 +9,9 @@
   边界:
     - 只输出当前出现的引用字段与可选 prefix，不包含 envFrom 父键或数组包装；父键与数组由调用方负责。
     - configMapRef 与 secretRef 必须恰好出现一个；两个并存时中断并列出实际字段名，都未出现时中断并指明必须提供其中一个。
-    - 引用值为 map 时不做校验、补全或改写；为 string 时以空白或逗号切分，首段为 name、次段为 optional，多余段忽略，无有效段时不输出该字段。
+    - 引用值为 map 时不做校验、补全或改写；为 string 时以空白或逗号切分，首段为 name、次段为 optional，多余段忽略，无有效段时中断。
     - 引用值既不是 map 也不是 string 时中断，失败消息包含字段名。
+    - 引用值为空字符串或只含空白时中断，避免输出只有 prefix 的非法 EnvFromSource 对象。
     - prefix 缺失、为 null 或为空字符串时不输出该键；不是 string 时由 base.string.normalize 中断。
     - definitions.configMapEnvSource 与 definitions.secretEnvSource 当前未实现，其可用性由后续变更提供。
 
@@ -45,17 +46,16 @@
   {{- $refDefine := ternary "definitions.configMapEnvSource" "definitions.secretEnvSource" $hasConfigMapRef }}
   {{- $_raw := get . $refKey }}
 
-  {{- /* 引用值归一: string 按 name、optional 位次组装；map 原样透传；其余类型中断。 */ -}}
+  {{- /* 引用值归一: string 按 name、optional 位次组装，无有效段时中断；map 原样透传；其余类型中断。 */ -}}
   {{- $ref := dict }}
-  {{- $hasRef := true }}
   {{- if kindIs "string" $_raw }}
     {{- $_parts := mustWithout (mustRegexSplit $const.SPLIT.SPACE_COMMA (trim $_raw) -1) "" }}
-    {{- $hasRef = gt (len $_parts) 0 }}
-    {{- if $hasRef }}
-      {{- $_ := set $ref "name" (index $_parts 0) }}
-      {{- if ge (len $_parts) 2 }}
-        {{- $_ := set $ref "optional" (index $_parts 1) }}
-      {{- end }}
+    {{- if eq (len $_parts) 0 }}
+      {{- fail (printf "[definitions.envFromSource] %s.name: required field is missing or empty" $refKey) }}
+    {{- end }}
+    {{- $_ := set $ref "name" (index $_parts 0) }}
+    {{- if ge (len $_parts) 2 }}
+      {{- $_ := set $ref "optional" (index $_parts 1) }}
     {{- end }}
 
   {{- else if kindIs "map" $_raw }}
@@ -67,14 +67,12 @@
 
   {{- /* 委托引用子模板: 结果非法 YAML 时中断，非空时以 base.field 与 base.map 渲染为片段。 */ -}}
   {{- $refFragment := "" }}
-  {{- if $hasRef }}
-    {{- $_rendered := include $refDefine $ref | fromYaml }}
-    {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
-      {{- fail (printf "[definitions.envFromSource] %s: invalid YAML output from %s" $refKey $refDefine) }}
-    {{- end }}
-    {{- if $_rendered }}
-      {{- $refFragment = include "base.field" (list $refKey $_rendered "base.map") }}
-    {{- end }}
+  {{- $_rendered := include $refDefine $ref | fromYaml }}
+  {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+    {{- fail (printf "[definitions.envFromSource] %s: invalid YAML output from %s" $refKey $refDefine) }}
+  {{- end }}
+  {{- if $_rendered }}
+    {{- $refFragment = include "base.field" (list $refKey $_rendered "base.map") }}
   {{- end }}
 
   {{- /* prefix（string, 可选）: 经 base.get 与 YAML 标量解码取值，非空时原样以带引号标量输出为片段。 */ -}}
