@@ -47,11 +47,6 @@
   {{- $sources := list "configMap" "csi" "downwardAPI" "emptyDir" "ephemeral" "fc" "hostPath" "image" "iscsi" "nfs" "persistentVolumeClaim" "projected" "secret" }}
   {{- $_ := "" }}
 
-  {{- /* 入参类型: 只接受 map，其他类型中断。 */ -}}
-  {{- if not (kindIs "map" .) }}
-    {{- fail (printf "[definitions.volume] input: must be object type, got '%s'" (kindOf .)) }}
-  {{- end }}
-
   {{- /* name（string, 必填）: 小写后按 RFC1123 Label 校验。 */ -}}
   {{- $name := include "base.string.normalize" (include "base.get" (list . "name")) | trim | lower }}
   {{- if not $name }}
