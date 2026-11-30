@@ -13,7 +13,7 @@
     - 抽象 exec 必须是 string array；抽象 sleep 必须是整数；抽象 httpGet 与 tcpSocket 必须是 string。
     - 抽象 httpGet 按 schema、host、port、path、headers 的位置顺序解析；未匹配位置为空字符串，headers 缺失时不设置 httpHeaders。
     - headers 括号内容先按逗号分组，再在每组内按空格分词；每两个 token 组成一个 name value 字符串，任意组分词数为奇数时中断。
-    - 原生 map 的额外字段原样向下传递；四个动作子模板当前未实现，由外部提供，本模板只按名称调用。
+    - 原生 map 的额外字段原样向下传递；四个动作子模板均已实现，本模板只按名称调用。
     - 子模板结果非法 YAML 时中断；非空 map 以动作键输出。
 
   入参: 上下文 map，可包含 exec、httpGet、sleep、tcpSocket 之一，值为原生 map 或抽象简写。

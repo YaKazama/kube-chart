@@ -8,7 +8,7 @@
   边界:
     - 只读取 defaultMode 与 sources，其他字段静默忽略；按 API 顺序输出已生效字段。
     - sources 不是数组、条目不是 map 或子模板输出非法 YAML 时中断。
-    - definitions.volumeProjection 当前不可用且不在本 change 创建，只保留调用占位；其输出为空时跳过该条目。
+    - definitions.volumeProjection 已实现；其输出为空时跳过该条目。
 
   入参: map，形如 `{defaultMode: "0644", sources: [{secret: {name: "app"}}]}`。
 

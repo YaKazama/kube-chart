@@ -11,7 +11,7 @@
     - metadata 与 spec 均先恢复并检查解析错误；可解析为 map 的字符串按 map 处理。
     - 原地设置 metadata 的 _kind 为 PersistentVolumeClaimTemplate；_pkind 不设置、不覆盖、不读取，随 metadata 原样透传。
     - definitions.objectMeta 已实现，以设置 _kind 后的 metadata map 调用；metadata 的字段范围、默认值与失败由该模板决定。
-    - core.persistentVolumeClaimSpec 当前不可用且不在本 change 创建；调用契约已固定，真实渲染需该子模板或隔离 fixture 提供定义。
+    - core.persistentVolumeClaimSpec 已实现；调用契约固定，由其负责真实渲染。
     - 本模板自身产生的失败消息使用 [definitions.persistentVolumeClaimTemplate] 前缀；委托子模板时保留其自身前缀。
 
   入参: 上下文 map，可包含以下字段:

@@ -13,7 +13,6 @@
     - valueFrom 字符串只切分关键字与剩余原文两段，第二层字段拆分、校验与缺省由 definitions.envVarSource 负责。
     - 关键字不匹配或不足两段时跳过 valueFrom，仅输出 name，不中断渲染。
     - 两种来源的委托结果为空时不输出 valueFrom 字段。
-    - definitions.envVarSource 当前未实现，其可用性由后续变更提供。
 
   入参: 上下文 map，可包含以下字段:
     - name      (string, 必填)       环境变量名

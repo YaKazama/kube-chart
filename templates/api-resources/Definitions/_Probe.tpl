@@ -20,7 +20,6 @@
     - exec 简写必须是 string array；grpc、httpGet、tcpSocket 简写必须是 string。
     - httpGet 简化按 scheme、host、port、path、headers 的位置顺序解析，headers 括号内容按逗号分组、组内按空格分词后每两个 token 组成一个 name value。
     - integer 字段只接受 int、int64 与无小数 float64；字符串、bool、带小数 float64、map 与 slice 中断。
-    - definitions.grpcAction 当前未实现，由外部提供，本模板只按名称调用。
     - 子模板输出非法 YAML 时中断；子模板无输出时不产生对应字段。
 
   入参: 上下文 map，可包含以下字段:
