@@ -18,7 +18,7 @@
     - exec、grpc、httpGet、tcpSocket 按键是否存在判定互斥，最多一个；多个时中断。
     - 生效动作的值为 null 或空 map 时中断；类型既非 map 又非约定简写时中断。
     - exec 简写必须是 string array；grpc、httpGet、tcpSocket 简写必须是 string。
-    - httpGet 简化按 scheme、host、port、path、headers 的位置顺序解析，headers 括号内容作为单个原始字符串放入 httpHeaders，由 definitions.httpGetAction 拆分与校验。
+    - httpGet/tcpSocket 简化由 definitions.httpGetAction.fromString / definitions.tcpSocketAction.fromString 解析；httpGet 的 headers 括号内容作为单个原始字符串放入 httpHeaders，由 definitions.httpGetAction 拆分与校验。
     - integer 字段接受 int、int64、无小数 float64 与整数字符串；bool、带小数 float64、非整数文本、map 与 slice 中断。
     - 子模板输出非法 YAML 时中断；子模板无输出时不产生对应字段。
 
@@ -92,37 +92,18 @@
       {{- $context = dict "service" $_service "port" $_port }}
 
     {{- else if eq $action "httpGet" }}
-      {{- $const := include "base.env" "" | fromYaml }}
-      {{- if not (kindIs "string" $raw) }}
-        {{- fail (printf "[definitions.probe] httpGet: must be object or string, got '%s'" (kindOf $raw)) }}
+      {{- $_httpGetContext := include "definitions.httpGetAction.fromString" (list $raw "definitions.probe") | fromYaml }}
+      {{- if eq (include "base.isFromYamlError" $_httpGetContext) "true" }}
+        {{- fail "[definitions.probe] httpGet: definitions.httpGetAction.fromString returned invalid YAML" }}
       {{- end }}
-      {{- $_httpGet := trim $raw }}
-      {{- if not (mustRegexMatch $const.K8S.LIFECYCLE_HANDLER.HTTP_GET $_httpGet) }}
-        {{- fail "[definitions.probe] httpGet: string does not match the supported format" }}
-      {{- end }}
-      {{- $_scheme := mustRegexReplaceAll $const.K8S.LIFECYCLE_HANDLER.HTTP_GET $_httpGet "$1" | trim }}
-      {{- $_host := mustRegexReplaceAll $const.K8S.LIFECYCLE_HANDLER.HTTP_GET $_httpGet "$2" | trim }}
-      {{- $_port := mustRegexReplaceAll $const.K8S.LIFECYCLE_HANDLER.HTTP_GET $_httpGet "$3" | trim }}
-      {{- $_path := mustRegexReplaceAll $const.K8S.LIFECYCLE_HANDLER.HTTP_GET $_httpGet "$4" | trim }}
-      {{- $_headers := mustRegexReplaceAll $const.K8S.LIFECYCLE_HANDLER.HTTP_GET $_httpGet "$5" | trim }}
-      {{- $context = dict "host" $_host "path" $_path "port" $_port "scheme" $_scheme }}
-
-      {{- if $_headers }}
-        {{- $_ := set $context "httpHeaders" (list $_headers) }}
-      {{- end }}
+      {{- $context = $_httpGetContext }}
 
     {{- else }}
-      {{- $const := include "base.env" "" | fromYaml }}
-      {{- if not (kindIs "string" $raw) }}
-        {{- fail (printf "[definitions.probe] tcpSocket: must be object or string, got '%s'" (kindOf $raw)) }}
+      {{- $_tcpSocketContext := include "definitions.tcpSocketAction.fromString" (list $raw "definitions.probe") | fromYaml }}
+      {{- if eq (include "base.isFromYamlError" $_tcpSocketContext) "true" }}
+        {{- fail "[definitions.probe] tcpSocket: definitions.tcpSocketAction.fromString returned invalid YAML" }}
       {{- end }}
-      {{- $_tcpSocket := trim $raw }}
-      {{- if not (mustRegexMatch $const.K8S.LIFECYCLE_HANDLER.TCP_SOCKET $_tcpSocket) }}
-        {{- fail "[definitions.probe] tcpSocket: string does not match the supported format" }}
-      {{- end }}
-      {{- $_host := mustRegexReplaceAll $const.K8S.LIFECYCLE_HANDLER.TCP_SOCKET $_tcpSocket "$1" | trim }}
-      {{- $_port := mustRegexReplaceAll $const.K8S.LIFECYCLE_HANDLER.TCP_SOCKET $_tcpSocket "$2" | trim }}
-      {{- $context = dict "host" $_host "port" $_port }}
+      {{- $context = $_tcpSocketContext }}
     {{- end }}
   {{- end }}
 
