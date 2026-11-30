@@ -65,7 +65,7 @@ frontmatter 和正文归属统一遵循 [`rules/change-documents.md`](rules/chan
 - `/opsx:spec` 不得修改 `draft.md`；`/opsx:sync` 执行即授权回写，但不得修改正式代码或用户文档。
 - `/opsx:sync` 只用于按代码与测试事实校正制品漂移，不作为其他动作的强制收尾或默认下一步。
 - `/opsx:docs` 以正式代码、values、Schema 和稳定样例的当前事实为主体，`openspec/changes` 只用于确认意图、范围和命名。
-- `/opsx:verify` 只在新建临时 Chart 中实际渲染；`/opsx:ck:publish` 不能复用局部验证、归档摘要或会话结论替代真实命令。
+- `/opsx:verify` 只在新建临时 Chart 中实际渲染，唯一允许的制品写入是 `tasks.md` 中具有实际渲染证据的验证 checkbox；发现问题时必须中断并把 `tasks.md` 回滚到执行前状态，按缺口性质提示 `/opsx:sync` 或 `/opsx:explore` 回写。`/opsx:ck:publish` 不能复用局部验证、归档摘要或会话结论替代真实命令。
 
 ## 下一步提示
 
@@ -83,7 +83,7 @@ frontmatter 和正文归属统一遵循 [`rules/change-documents.md`](rules/chan
 | `/opsx:spec` | 闭包成立 → `/opsx:code <change-id>`；未闭包 → 只报告缺口与修复动作 |
 | `/opsx:code` | 存在未勾选的验证 task 或待验证模板 → `/opsx:verify <change-id>`；否则 `/opsx:archive <change-id>` |
 | `/opsx:sync` | 实施未完成 → `/opsx:code <change-id>`；存在未勾选的验证 task 或未验证模板 → `/opsx:verify <change-id>`；否则 `/opsx:archive <change-id>` |
-| `/opsx:verify` | 场景全部通过且 tasks 已全部勾选 → `/opsx:archive <change-id>`；否则只报告缺口 |
+| `/opsx:verify` | 场景全部通过且 tasks 已全部勾选 → `/opsx:archive <change-id>`；否则中断回滚，并按缺口性质提示 `/opsx:sync <change-id>` 或 `/opsx:explore <change-id>` |
 | `/opsx:archive` | 归档成功 → `/opsx:docs`（不带 change-id） |
 | `/opsx:docs` | 带 change-id 且闭包成立、tasks 已全部勾选 → `/opsx:archive <change-id>`；带 change-id 未闭包或 tasks 未完成 → 只报告缺口；不带 change-id → `/opsx:ck:publish` |
 | `/opsx:ck:publish` | 无下一步 |
