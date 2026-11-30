@@ -41,9 +41,6 @@
     {{- if eq (include "base.isFromYamlError" $_labelSelector) "true" }}
       {{- fail "[definitions.podAffinityTerm] labelSelector: must be map type" }}
     {{- end }}
-    {{- if not (kindIs "map" $_labelSelector) }}
-      {{- fail (printf "[definitions.podAffinityTerm] labelSelector: must be map type, got '%s'" (kindOf $_labelSelector)) }}
-    {{- end }}
     {{- if $_labelSelector }}
       {{- $_rendered := include "definitions.labelSelector" $_labelSelector | fromYaml }}
       {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
@@ -95,9 +92,6 @@
     {{- $_namespaceSelector := fromYaml $_namespaceSelectorRaw }}
     {{- if eq (include "base.isFromYamlError" $_namespaceSelector) "true" }}
       {{- fail "[definitions.podAffinityTerm] namespaceSelector: must be map type" }}
-    {{- end }}
-    {{- if not (kindIs "map" $_namespaceSelector) }}
-      {{- fail (printf "[definitions.podAffinityTerm] namespaceSelector: must be map type, got '%s'" (kindOf $_namespaceSelector)) }}
     {{- end }}
     {{- if $_namespaceSelector }}
       {{- $_rendered := include "definitions.labelSelector" $_namespaceSelector | fromYaml }}

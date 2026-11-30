@@ -35,9 +35,6 @@
   {{- if eq (include "base.isFromYamlError" $_preference) "true" }}
     {{- fail "[definitions.preferredSchedulingTerm] preference: must be map type" }}
   {{- end }}
-  {{- if not (kindIs "map" $_preference) }}
-    {{- fail (printf "[definitions.preferredSchedulingTerm] preference: must be map type, got '%s'" (kindOf $_preference)) }}
-  {{- end }}
   {{- $_preferenceRendered := include "definitions.nodeSelectorTerm" $_preference | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $_preferenceRendered) "true" }}
     {{- fail "[definitions.preferredSchedulingTerm] preference: definitions.nodeSelectorTerm returned invalid YAML" }}

@@ -121,7 +121,7 @@
         {{- $_strategyRollingUpdateRaw := include "base.get" (list $_strategyParsed "rollingUpdate") | trim }}
         {{- if $_strategyRollingUpdateRaw }}
           {{- $strategyRollingUpdate := $_strategyRollingUpdateRaw | fromYaml }}
-          {{- if or (eq (include "base.isFromYamlError" $strategyRollingUpdate) "true") (not (kindIs "map" $strategyRollingUpdate)) }}
+          {{- if eq (include "base.isFromYamlError" $strategyRollingUpdate) "true" }}
             {{- fail "[apps.deploymentSpec] strategy: rollingUpdate must be map type" }}
           {{- end }}
           {{- if $strategyRollingUpdate }}

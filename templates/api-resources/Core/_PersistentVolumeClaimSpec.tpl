@@ -67,9 +67,6 @@
     {{- if eq (include "base.isFromYamlError" $_dataSource) "true" }}
       {{- fail "[core.persistentVolumeClaimSpec] dataSource: must be map type" }}
     {{- end }}
-    {{- if not (kindIs "map" $_dataSource) }}
-      {{- fail "[core.persistentVolumeClaimSpec] dataSource: must be map type" }}
-    {{- end }}
     {{- if $_dataSource }}
       {{- $_dataSourceRendered := include "definitions.typedLocalObjectReference" $_dataSource | fromYaml }}
       {{- if eq (include "base.isFromYamlError" $_dataSourceRendered) "true" }}
@@ -86,9 +83,6 @@
   {{- if $_dataSourceRefRaw }}
     {{- $_dataSourceRef := $_dataSourceRefRaw | fromYaml }}
     {{- if eq (include "base.isFromYamlError" $_dataSourceRef) "true" }}
-      {{- fail "[core.persistentVolumeClaimSpec] dataSourceRef: must be map type" }}
-    {{- end }}
-    {{- if not (kindIs "map" $_dataSourceRef) }}
       {{- fail "[core.persistentVolumeClaimSpec] dataSourceRef: must be map type" }}
     {{- end }}
     {{- if $_dataSourceRef }}
@@ -109,9 +103,6 @@
     {{- if eq (include "base.isFromYamlError" $_resources) "true" }}
       {{- fail "[core.persistentVolumeClaimSpec] resources: must be map type" }}
     {{- end }}
-    {{- if not (kindIs "map" $_resources) }}
-      {{- fail "[core.persistentVolumeClaimSpec] resources: must be map type" }}
-    {{- end }}
     {{- if $_resources }}
       {{- $_resourcesRendered := include "definitions.volumeResourceRequirements" $_resources | fromYaml }}
       {{- if eq (include "base.isFromYamlError" $_resourcesRendered) "true" }}
@@ -128,9 +119,6 @@
   {{- if $_selectorRaw }}
     {{- $_selector := $_selectorRaw | fromYaml }}
     {{- if eq (include "base.isFromYamlError" $_selector) "true" }}
-      {{- fail "[core.persistentVolumeClaimSpec] selector: must be map type" }}
-    {{- end }}
-    {{- if not (kindIs "map" $_selector) }}
       {{- fail "[core.persistentVolumeClaimSpec] selector: must be map type" }}
     {{- end }}
     {{- if $_selector }}

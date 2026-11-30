@@ -79,9 +79,6 @@
     {{- if eq (include "base.isFromYamlError" $_labelsParsed) "true" }}
       {{- fail "[definitions.objectMeta] labels: base.get returned invalid YAML" }}
     {{- end }}
-    {{- if not (kindIs "map" $_labelsParsed) }}
-      {{- fail (printf "[definitions.objectMeta] labels: expected map type, got '%s'" (kindOf $_labelsParsed)) }}
-    {{- end }}
     {{- $labels = $_labelsParsed }}
   {{- else }}
     {{- $labels = include "base.labels" . | fromYaml }}

@@ -77,9 +77,6 @@
         {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
           {{- fail "[definitions.httpGetAction] httpHeaders: invalid YAML output from definitions.httpHeader" }}
         {{- end }}
-        {{- if not (kindIs "map" $_rendered) }}
-          {{- fail "[definitions.httpGetAction] httpHeaders: definitions.httpHeader output must be map type" }}
-        {{- end }}
         {{- if $_rendered }}
           {{- $httpHeaders = mustAppend $httpHeaders $_rendered }}
         {{- end }}

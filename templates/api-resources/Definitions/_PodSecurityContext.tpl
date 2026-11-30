@@ -239,9 +239,6 @@
     {{- if eq (include "base.isFromYamlError" $_parsed) "true" }}
       {{- fail (printf "[definitions.podSecurityContext] %s: must be map type" $key) }}
     {{- end }}
-    {{- if not (kindIs "map" $_parsed) }}
-      {{- fail (printf "[definitions.podSecurityContext] %s: must be map type" $key) }}
-    {{- end }}
 
     {{- /* 空 map 表示该结构未设置，不调用子模板也不输出字段。 */ -}}
     {{- if $_parsed }}
