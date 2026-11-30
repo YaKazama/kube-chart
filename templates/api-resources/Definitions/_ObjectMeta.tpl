@@ -5,7 +5,7 @@
     - annotations (object, 可选): 按资源身份选择 annotations、podAnnotations、jobAnnotations 或 pvcAnnotations，并校验值为 string 类型；PersistentVolumeClaimTemplate 使用 annotations。
     - generateName (string, 可选): 仅在非 PersistentVolumeClaimTemplate、name 为空且 generateName 非空时，按 YAML 标量语义解码后委托 base.rfc 按 RFC1035 校验，并以带引号标量渲染。
     - labels (object, 可选): 默认委托 base.labels 渲染并固定输出；PersistentVolumeClaimTemplate 只渲染显式 labels，不补充 Helm 标签或 name 兜底。
-    - name (string, 可选): generateName 未生效且资源不是嵌套模板或 PersistentVolumeClaimTemplate 时，按资源身份委托 base.name 渲染，并以带引号标量输出。
+    - name (string, 可选): generateName 未生效且资源不是嵌套模板或 PersistentVolumeClaimTemplate 时，按资源身份委托 base.name 渲染，并以带引号标量输出；name 与 fullname 均缺失或为空时由 base.name 中断渲染。
     - namespace (string, 可选): 除嵌套模板、PersistentVolumeClaimTemplate、PersistentVolumeClaim 与集群级资源外，委托 base.namespace 渲染，并以带引号标量输出。
 
   边界:
