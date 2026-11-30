@@ -194,9 +194,6 @@
     {{- if eq (include "base.isFromYamlError" $_parsed) "true" }}
       {{- fail (printf "[definitions.podAffinity.weightedTerm] %s[%d].podAffinityTerm: must be map type" $kind $index) }}
     {{- end }}
-    {{- if not (kindIs "map" $_parsed) }}
-      {{- fail (printf "[definitions.podAffinity.weightedTerm] %s[%d].podAffinityTerm: must be map type, got '%s'" $kind $index (kindOf $_parsed)) }}
-    {{- end }}
     {{- $podTerm = $_parsed }}
   {{- end }}
 

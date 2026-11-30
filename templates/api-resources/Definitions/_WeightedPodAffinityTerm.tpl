@@ -29,9 +29,6 @@
   {{- if eq (include "base.isFromYamlError" $podTerm) "true" }}
     {{- fail "[definitions.weightedPodAffinityTerm] podAffinityTerm: must be map type" }}
   {{- end }}
-  {{- if not (kindIs "map" $podTerm) }}
-    {{- fail (printf "[definitions.weightedPodAffinityTerm] podAffinityTerm: must be map type, got '%s'" (kindOf $podTerm)) }}
-  {{- end }}
   {{- $_podTermRendered := include "definitions.podAffinityTerm" $podTerm | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $_podTermRendered) "true" }}
     {{- fail "[definitions.weightedPodAffinityTerm] podAffinityTerm: definitions.podAffinityTerm returned invalid YAML" }}

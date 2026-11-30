@@ -29,10 +29,8 @@
         {{- fail "[core.podSpec] os: must be string or map type" }}
       {{- end }}
       {{- $os = dict "name" $_osName }}
-    {{- else if kindIs "map" $_osParsed }}
-      {{- $os = mustDeepCopy $_osParsed }}
     {{- else }}
-      {{- fail "[core.podSpec] os: must be string or map type" }}
+      {{- $os = mustDeepCopy $_osParsed }}
     {{- end }}
   {{- end }}
 
