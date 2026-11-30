@@ -4,7 +4,8 @@
   行为:
     - 按 Kubernetes API 字段顺序输出本模板列出的字段。
     - 统一通过 base.get 取值，兼容同级 <字段名>Alias；多类型输入先归一化后委托 definitions.*。
-    - containers 为必填字段；数组委托结果为空、无效 YAML 或非对象时剔除，最终为空则失败。
+    - containers 为必填字段；containers 与 initContainers 的数组委托结果为空、无效 YAML 或非对象时剔除，最终为空则失败。
+    - 其余字段的子模板返回非法 YAML 时立即中断；空输出按字段未设置处理，不输出该字段。
     - 未列出的 PodSpec 字段忽略；本模板只输出当前层字段，不输出 spec 父键。
 
   入参: 父级 include 透传的上下文 map，可包含 PodSpec 字段以及 Files、Values、Context。
@@ -108,7 +109,10 @@
   {{- $_ := mustMerge $affinity $affinitySiblings }}
   {{- if $affinity }}
     {{- $_affinityRendered := include "definitions.affinity" $affinity | fromYaml }}
-    {{- if and (ne (include "base.isFromYamlError" $_affinityRendered) "true") $_affinityRendered }}
+    {{- if eq (include "base.isFromYamlError" $_affinityRendered) "true" }}
+      {{- fail "[core.podSpec] affinity: invalid YAML output from definitions.affinity" }}
+    {{- end }}
+    {{- if $_affinityRendered }}
       {{- include "base.field" (list "affinity" $_affinityRendered "base.map") }}
     {{- end }}
   {{- end }}
@@ -185,7 +189,10 @@
         {{- fail "[core.podSpec] hostAliases: each item must be string or object type" }}
       {{- end }}
       {{- $_rendered := include "definitions.hostAlias" $_hostAlias | fromYaml }}
-      {{- if and (ne (include "base.isFromYamlError" $_rendered) "true") $_rendered }}
+      {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+        {{- fail "[core.podSpec] hostAliases: invalid YAML output from definitions.hostAlias" }}
+      {{- end }}
+      {{- if $_rendered }}
         {{- $hostAliases = mustAppend $hostAliases $_rendered }}
       {{- end }}
     {{- end }}
@@ -244,7 +251,10 @@
         {{- fail "[core.podSpec] imagePullSecrets: each item must be string or object type" }}
       {{- end }}
       {{- $_rendered := include "definitions.localObjectReference" $_reference | fromYaml }}
-      {{- if and (ne (include "base.isFromYamlError" $_rendered) "true") $_rendered }}
+      {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+        {{- fail "[core.podSpec] imagePullSecrets: invalid YAML output from definitions.localObjectReference" }}
+      {{- end }}
+      {{- if $_rendered }}
         {{- $imagePullSecrets = mustAppend $imagePullSecrets $_rendered }}
       {{- end }}
     {{- end }}
@@ -303,7 +313,10 @@
   {{- /* os（PodOS, 可选）: 委托归一化对象。 */ -}}
   {{- if $os }}
     {{- $_osRendered := include "definitions.podOS" $os | fromYaml }}
-    {{- if and (ne (include "base.isFromYamlError" $_osRendered) "true") $_osRendered }}
+    {{- if eq (include "base.isFromYamlError" $_osRendered) "true" }}
+      {{- fail "[core.podSpec] os: invalid YAML output from definitions.podOS" }}
+    {{- end }}
+    {{- if $_osRendered }}
       {{- include "base.field" (list "os" $_osRendered "base.map") }}
     {{- end }}
   {{- end }}
@@ -340,7 +353,10 @@
         {{- fail "[core.podSpec] readinessGates: each item must be string or object type" }}
       {{- end }}
       {{- $_rendered := include "definitions.podReadinessGate" $_gate | fromYaml }}
-      {{- if and (ne (include "base.isFromYamlError" $_rendered) "true") $_rendered }}
+      {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+        {{- fail "[core.podSpec] readinessGates: invalid YAML output from definitions.podReadinessGate" }}
+      {{- end }}
+      {{- if $_rendered }}
         {{- $readinessGates = mustAppend $readinessGates $_rendered }}
       {{- end }}
     {{- end }}
@@ -378,7 +394,10 @@
         {{- fail "[core.podSpec] resourceClaims: each item must be string or object type" }}
       {{- end }}
       {{- $_rendered := include "definitions.podResourceClaim" $_claim | fromYaml }}
-      {{- if and (ne (include "base.isFromYamlError" $_rendered) "true") $_rendered }}
+      {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+        {{- fail "[core.podSpec] resourceClaims: invalid YAML output from definitions.podResourceClaim" }}
+      {{- end }}
+      {{- if $_rendered }}
         {{- $resourceClaims = mustAppend $resourceClaims $_rendered }}
       {{- end }}
     {{- end }}
@@ -411,7 +430,10 @@
   {{- end }}
   {{- if $_resourcesParsed }}
     {{- $_rendered := include "definitions.resourceRequirements" (mustMerge (dict "_kind" "PodSpec") $_resourcesParsed) | fromYaml }}
-    {{- if and (ne (include "base.isFromYamlError" $_rendered) "true") $_rendered }}
+    {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+      {{- fail "[core.podSpec] resources: invalid YAML output from definitions.resourceRequirements" }}
+    {{- end }}
+    {{- if $_rendered }}
       {{- include "base.field" (list "resources" $_rendered "base.map") }}
     {{- end }}
   {{- end }}
@@ -447,7 +469,10 @@
       {{- $securityContext := mustDeepCopy $_securityContextParsed }}
       {{- $_ = set $securityContext "os" $os }}
       {{- $_rendered := include "definitions.podSecurityContext" $securityContext | fromYaml }}
-      {{- if and (ne (include "base.isFromYamlError" $_rendered) "true") $_rendered }}
+      {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+        {{- fail "[core.podSpec] securityContext: invalid YAML output from definitions.podSecurityContext" }}
+      {{- end }}
+      {{- if $_rendered }}
         {{- include "base.field" (list "securityContext" $_rendered "base.map") }}
       {{- end }}
     {{- end }}
@@ -494,7 +519,10 @@
         {{- fail "[core.podSpec] tolerations: each item must be object type" }}
       {{- end }}
       {{- $_rendered := include "definitions.toleration" $_entry | fromYaml }}
-      {{- if and (ne (include "base.isFromYamlError" $_rendered) "true") $_rendered }}
+      {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+        {{- fail "[core.podSpec] tolerations: invalid YAML output from definitions.toleration" }}
+      {{- end }}
+      {{- if $_rendered }}
         {{- $tolerations = mustAppend $tolerations $_rendered }}
       {{- end }}
     {{- end }}
@@ -517,7 +545,10 @@
         {{- fail "[core.podSpec] topologySpreadConstraints: each item must be object type" }}
       {{- end }}
       {{- $_rendered := include "definitions.topologySpreadConstraint" $_entry | fromYaml }}
-      {{- if and (ne (include "base.isFromYamlError" $_rendered) "true") $_rendered }}
+      {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+        {{- fail "[core.podSpec] topologySpreadConstraints: invalid YAML output from definitions.topologySpreadConstraint" }}
+      {{- end }}
+      {{- if $_rendered }}
         {{- $topologySpreadConstraints = mustAppend $topologySpreadConstraints $_rendered }}
       {{- end }}
     {{- end }}
@@ -579,7 +610,10 @@
         {{- fail "[core.podSpec] volumes: each item must be string or object type" }}
       {{- end }}
       {{- $_rendered := include "definitions.volume" $volume | fromYaml }}
-      {{- if and (ne (include "base.isFromYamlError" $_rendered) "true") $_rendered }}
+      {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+        {{- fail "[core.podSpec] volumes: invalid YAML output from definitions.volume" }}
+      {{- end }}
+      {{- if $_rendered }}
         {{- $volumes = mustAppend $volumes $_rendered }}
       {{- end }}
     {{- end }}
