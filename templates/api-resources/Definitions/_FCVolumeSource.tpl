@@ -46,34 +46,27 @@
     {{- include "base.field" (list "fsType" $fsType "base.string" $allows) }}
   {{- end }}
 
-  {{- /* targetWWNs（string array, 可选）: 优先取值并恢复为 list，排除解析错误后逐元素执行 string 门禁；非空时选择本分支，输出在本模板末尾按 API 顺序完成。 */ -}}
-  {{- $targetWWNs := list }}
-  {{- $_targetWWNsRaw := include "base.get" (list . "targetWWNs") | trim }}
-  {{- if $_targetWWNsRaw }}
-    {{- $targetWWNs = fromYamlArray $_targetWWNsRaw }}
-    {{- if eq (include "base.isFromYamlArrayError" $targetWWNs) "true" }}
-      {{- fail "[definitions.fcVolumeSource] targetWWNs: must be string array type" }}
-    {{- end }}
-    {{- range $_target := $targetWWNs }}
-      {{- if not (kindIs "string" $_target) }}
-        {{- fail (printf "[definitions.fcVolumeSource] targetWWNs: elements must be strings, got '%v' (%s)" $_target (kindOf $_target)) }}
-      {{- end }}
+  {{- /* targetWWNs（string array, 可选）: 取值后直接恢复为 list，排除解析错误后逐元素执行 string 门禁；非空时选择本分支，输出在本模板末尾按 API 顺序完成。 */ -}}
+  {{- $targetWWNs := include "base.get" (list . "targetWWNs") | fromYamlArray }}
+  {{- if eq (include "base.isFromYamlArrayError" $targetWWNs) "true" }}
+    {{- fail "[definitions.fcVolumeSource] targetWWNs: must be string array type" }}
+  {{- end }}
+  {{- range $_target := $targetWWNs }}
+    {{- if not (kindIs "string" $_target) }}
+      {{- fail (printf "[definitions.fcVolumeSource] targetWWNs: elements must be strings, got '%v' (%s)" $_target (kindOf $_target)) }}
     {{- end }}
   {{- end }}
 
   {{- /* wwids（string array, 可选）: 仅在 targetWWNs 未生效时取值；恢复、解析错误与元素类型处理同 targetWWNs，输出在本模板末尾完成。 */ -}}
   {{- $wwids := list }}
   {{- if not $targetWWNs }}
-    {{- $_wwidsRaw := include "base.get" (list . "wwids") | trim }}
-    {{- if $_wwidsRaw }}
-      {{- $wwids = fromYamlArray $_wwidsRaw }}
-      {{- if eq (include "base.isFromYamlArrayError" $wwids) "true" }}
-        {{- fail "[definitions.fcVolumeSource] wwids: must be string array type" }}
-      {{- end }}
-      {{- range $_wwid := $wwids }}
-        {{- if not (kindIs "string" $_wwid) }}
-          {{- fail (printf "[definitions.fcVolumeSource] wwids: elements must be strings, got '%v' (%s)" $_wwid (kindOf $_wwid)) }}
-        {{- end }}
+    {{- $wwids = include "base.get" (list . "wwids") | fromYamlArray }}
+    {{- if eq (include "base.isFromYamlArrayError" $wwids) "true" }}
+      {{- fail "[definitions.fcVolumeSource] wwids: must be string array type" }}
+    {{- end }}
+    {{- range $_wwid := $wwids }}
+      {{- if not (kindIs "string" $_wwid) }}
+        {{- fail (printf "[definitions.fcVolumeSource] wwids: elements must be strings, got '%v' (%s)" $_wwid (kindOf $_wwid)) }}
       {{- end }}
     {{- end }}
   {{- end }}

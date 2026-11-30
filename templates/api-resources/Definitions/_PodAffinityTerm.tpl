@@ -34,73 +34,52 @@
 {{- define "definitions.podAffinityTerm" -}}
   {{- $const := include "base.env" "" | fromYaml }}
 
-  {{- /* labelSelector（LabelSelector, 可选）: 解析后按 map 恢复，空 map 与子模板空内容均不输出；非 map 或子模板返回非法 YAML 时中断。 */ -}}
-  {{- $_labelSelectorRaw := include "base.get" (list . "labelSelector") | trim }}
-  {{- if $_labelSelectorRaw }}
-    {{- $_labelSelector := fromYaml $_labelSelectorRaw }}
-    {{- if eq (include "base.isFromYamlError" $_labelSelector) "true" }}
-      {{- fail "[definitions.podAffinityTerm] labelSelector: must be map type" }}
+  {{- /* labelSelector（LabelSelector, 可选）: 取值后直接恢复为 map，空 map 与子模板空内容均不输出；非 map 或子模板返回非法 YAML 时中断。 */ -}}
+  {{- $_labelSelector := include "base.get" (list . "labelSelector") | fromYaml }}
+  {{- if eq (include "base.isFromYamlError" $_labelSelector) "true" }}
+    {{- fail "[definitions.podAffinityTerm] labelSelector: must be map type" }}
+  {{- end }}
+  {{- if $_labelSelector }}
+    {{- $_rendered := include "definitions.labelSelector" $_labelSelector | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+      {{- fail "[definitions.podAffinityTerm] labelSelector: definitions.labelSelector returned invalid YAML" }}
     {{- end }}
-    {{- if $_labelSelector }}
-      {{- $_rendered := include "definitions.labelSelector" $_labelSelector | fromYaml }}
-      {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
-        {{- fail "[definitions.podAffinityTerm] labelSelector: definitions.labelSelector returned invalid YAML" }}
-      {{- end }}
-      {{- if $_rendered }}
-        {{- include "base.field" (list "labelSelector" $_rendered "base.map") }}
-      {{- end }}
+    {{- if $_rendered }}
+      {{- include "base.field" (list "labelSelector" $_rendered "base.map") }}
     {{- end }}
   {{- end }}
 
-  {{- /* matchLabelKeys（string array, 可选）: 逐项 trim 后跳过空项，按标签键语法校验并去重；非 array 时中断，去重后为空时不输出。 */ -}}
-  {{- $_matchLabelKeysRaw := include "base.get" (list . "matchLabelKeys") | fromYamlArray }}
-  {{- if eq (include "base.isFromYamlArrayError" $_matchLabelKeysRaw) "true" }}
-    {{- fail "[definitions.podAffinityTerm] matchLabelKeys: must be array type" }}
-  {{- end }}
-  {{- $matchLabelKeys := list }}
-  {{- range $index, $_item := $_matchLabelKeysRaw }}
-    {{- $_key := toString $_item | trim }}
-    {{- if $_key }}
-      {{- $matchLabelKeys = mustAppend $matchLabelKeys (include "base.labelKey" (list $_key "definitions.podAffinityTerm" (printf "matchLabelKeys[%d]" $index))) }}
+  {{- /* matchLabelKeys / mismatchLabelKeys（string array, 可选）: 逐项 trim 后跳过空项，按标签键语法校验并去重；非 array 时中断，去重后为空时不输出。 */ -}}
+  {{- range $_field := list "matchLabelKeys" "mismatchLabelKeys" }}
+    {{- $_items := include "base.get" (list $ $_field) | fromYamlArray }}
+    {{- if eq (include "base.isFromYamlArrayError" $_items) "true" }}
+      {{- fail (printf "[definitions.podAffinityTerm] %s: must be array type" $_field) }}
     {{- end }}
-  {{- end }}
-  {{- $matchLabelKeys = mustUniq $matchLabelKeys }}
-  {{- if $matchLabelKeys }}
-    {{- include "base.field" (list "matchLabelKeys" $matchLabelKeys "base.slice") }}
+    {{- $keys := list }}
+    {{- range $index, $_item := $_items }}
+      {{- $_key := toString $_item | trim }}
+      {{- if $_key }}
+        {{- $keys = mustAppend $keys (include "base.labelKey" (list $_key "definitions.podAffinityTerm" (printf "%s[%d]" $_field $index))) }}
+      {{- end }}
+    {{- end }}
+    {{- $keys = mustUniq $keys }}
+    {{- if $keys }}
+      {{- include "base.field" (list $_field $keys "base.slice") }}
+    {{- end }}
   {{- end }}
 
-  {{- /* mismatchLabelKeys（string array, 可选）: 同 matchLabelKeys。 */ -}}
-  {{- $_mismatchLabelKeysRaw := include "base.get" (list . "mismatchLabelKeys") | fromYamlArray }}
-  {{- if eq (include "base.isFromYamlArrayError" $_mismatchLabelKeysRaw) "true" }}
-    {{- fail "[definitions.podAffinityTerm] mismatchLabelKeys: must be array type" }}
+  {{- /* namespaceSelector（LabelSelector, 可选）: 取值后直接恢复为 map，空 map 与子模板空内容均不输出；非 map 或子模板返回非法 YAML 时中断。 */ -}}
+  {{- $_namespaceSelector := include "base.get" (list . "namespaceSelector") | fromYaml }}
+  {{- if eq (include "base.isFromYamlError" $_namespaceSelector) "true" }}
+    {{- fail "[definitions.podAffinityTerm] namespaceSelector: must be map type" }}
   {{- end }}
-  {{- $mismatchLabelKeys := list }}
-  {{- range $index, $_item := $_mismatchLabelKeysRaw }}
-    {{- $_key := toString $_item | trim }}
-    {{- if $_key }}
-      {{- $mismatchLabelKeys = mustAppend $mismatchLabelKeys (include "base.labelKey" (list $_key "definitions.podAffinityTerm" (printf "mismatchLabelKeys[%d]" $index))) }}
+  {{- if $_namespaceSelector }}
+    {{- $_rendered := include "definitions.labelSelector" $_namespaceSelector | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+      {{- fail "[definitions.podAffinityTerm] namespaceSelector: definitions.labelSelector returned invalid YAML" }}
     {{- end }}
-  {{- end }}
-  {{- $mismatchLabelKeys = mustUniq $mismatchLabelKeys }}
-  {{- if $mismatchLabelKeys }}
-    {{- include "base.field" (list "mismatchLabelKeys" $mismatchLabelKeys "base.slice") }}
-  {{- end }}
-
-  {{- /* namespaceSelector（LabelSelector, 可选）: 同 labelSelector。 */ -}}
-  {{- $_namespaceSelectorRaw := include "base.get" (list . "namespaceSelector") | trim }}
-  {{- if $_namespaceSelectorRaw }}
-    {{- $_namespaceSelector := fromYaml $_namespaceSelectorRaw }}
-    {{- if eq (include "base.isFromYamlError" $_namespaceSelector) "true" }}
-      {{- fail "[definitions.podAffinityTerm] namespaceSelector: must be map type" }}
-    {{- end }}
-    {{- if $_namespaceSelector }}
-      {{- $_rendered := include "definitions.labelSelector" $_namespaceSelector | fromYaml }}
-      {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
-        {{- fail "[definitions.podAffinityTerm] namespaceSelector: definitions.labelSelector returned invalid YAML" }}
-      {{- end }}
-      {{- if $_rendered }}
-        {{- include "base.field" (list "namespaceSelector" $_rendered "base.map") }}
-      {{- end }}
+    {{- if $_rendered }}
+      {{- include "base.field" (list "namespaceSelector" $_rendered "base.map") }}
     {{- end }}
   {{- end }}
 
@@ -109,15 +88,13 @@
   {{- if eq (include "base.isFromYamlArrayError" $_namespacesRaw) "true" }}
     {{- fail "[definitions.podAffinityTerm] namespaces: must be array type" }}
   {{- end }}
-  {{- if $_namespacesRaw }}
-    {{- $namespaces := list }}
-    {{- range $_item := include "base.slice.cleanup" (list $_namespacesRaw $const.SPLIT.SPACE_COMMA) | fromYamlArray }}
-      {{- $namespaces = mustAppend $namespaces (include "base.string.verify" (list (toString $_item) $const.RFC.RFC1123)) }}
-    {{- end }}
-    {{- $namespaces = toStrings ($namespaces | mustUniq) }}
-    {{- if $namespaces }}
-      {{- include "base.field" (list "namespaces" $namespaces "base.slice") }}
-    {{- end }}
+  {{- $namespaces := list }}
+  {{- range $_item := include "base.slice.cleanup" (list $_namespacesRaw $const.SPLIT.SPACE_COMMA) | fromYamlArray }}
+    {{- $namespaces = mustAppend $namespaces (include "base.string.verify" (list (toString $_item) $const.RFC.RFC1123)) }}
+  {{- end }}
+  {{- $namespaces = toStrings ($namespaces | mustUniq) }}
+  {{- if $namespaces }}
+    {{- include "base.field" (list "namespaces" $namespaces "base.slice") }}
   {{- end }}
 
   {{- /* topologyKey（string, 必填）: 必填取值后按 YAML 标量语义解码，再按标签键语法校验并以带引号标量输出；缺失、非 string 或语法非法时中断。 */ -}}

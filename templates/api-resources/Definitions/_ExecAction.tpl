@@ -19,13 +19,9 @@
 {{- define "definitions.execAction" -}}
   {{- /* command（string array, 必填）: 以非 required 模式取得原始 YAML，区分缺失与空 array 后恢复并校验全部元素。 */ -}}
   {{- $_commandRaw := include "base.get" (list . "command" "" "" false) | trim }}
-  {{- if not $_commandRaw }}
-    {{- fail "[definitions.execAction] command: required field is missing" }}
-  {{- end }}
-
   {{- $command := fromYamlArray $_commandRaw }}
-  {{- if eq (include "base.isFromYamlArrayError" $command) "true" }}
-    {{- fail "[definitions.execAction] command: must be array type" }}
+  {{- if or (not $_commandRaw) (eq (include "base.isFromYamlArrayError" $command) "true") }}
+    {{- fail "[definitions.execAction] command: required field is missing or must be array type" }}
   {{- end }}
   {{- range $_command := $command }}
     {{- if not (kindIs "string" $_command) }}
