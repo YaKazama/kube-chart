@@ -18,7 +18,7 @@
     - exec、grpc、httpGet、tcpSocket 按键是否存在判定互斥，最多一个；多个时中断。
     - 生效动作的值为 null 或空 map 时中断；类型既非 map 又非约定简写时中断。
     - exec 简写必须是 string array；grpc、httpGet、tcpSocket 简写必须是 string。
-    - httpGet 简化按 scheme、host、port、path、headers 的位置顺序解析，headers 括号内容按逗号分组、组内按空格分词后每两个 token 组成一个 name value。
+    - httpGet 简化按 scheme、host、port、path、headers 的位置顺序解析，headers 括号内容作为单个原始字符串放入 httpHeaders，由 definitions.httpGetAction 拆分与校验。
     - integer 字段接受 int、int64、无小数 float64 与整数字符串；bool、带小数 float64、非整数文本、map 与 slice 中断。
     - 子模板输出非法 YAML 时中断；子模板无输出时不产生对应字段。
 
@@ -108,21 +108,7 @@
       {{- $context = dict "host" $_host "path" $_path "port" $_port "scheme" $_scheme }}
 
       {{- if $_headers }}
-        {{- $httpHeaders := list }}
-        {{- range $_group := mustWithout (mustRegexSplit $const.SPLIT.COMMA $_headers -1) "" }}
-          {{- $_tokens := mustWithout (mustRegexSplit $const.SPLIT.SPACE_COMMA (trim $_group) -1) "" }}
-          {{- if ne (mod (len $_tokens) 2) 0 }}
-            {{- fail (printf "[definitions.probe] httpGet.headers: '%s' does not contain complete name value pairs" $_group) }}
-          {{- end }}
-          {{- range $i, $_token := $_tokens }}
-            {{- if eq (mod $i 2) 0 }}
-              {{- $httpHeaders = mustAppend $httpHeaders (printf "%s %s" $_token (index $_tokens (add $i 1))) }}
-            {{- end }}
-          {{- end }}
-        {{- end }}
-        {{- if $httpHeaders }}
-          {{- $_ := set $context "httpHeaders" $httpHeaders }}
-        {{- end }}
+        {{- $_ := set $context "httpHeaders" (list $_headers) }}
       {{- end }}
 
     {{- else }}

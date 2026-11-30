@@ -3,7 +3,7 @@
 
   行为 (按 K8s API 规范字段顺序):
     - host (string, 可选): 非空时校验域名、IPv4 或 IPv6 地址并以带引号标量输出。
-    - httpHeaders (HTTPHeader array 或 string array, 可选): 原生 map array 直接委托；string array 按空格拆分为 name/value map 后委托 definitions.httpHeader。
+    - httpHeaders (HTTPHeader array 或 string array, 可选): 原生 map array 直接委托；string array 每个元素可包含一组或多组 name value（空白或逗号分隔），由本模板拆分后委托 definitions.httpHeader。
     - path (string, 可选): 非空时校验并归一化为绝对 URI 路径后以带引号标量输出。
     - port (integer 或 string, 必填): 数值端口校验范围，命名端口按完整 IANA_SVC_NAME 规则校验。
     - scheme (string, 可选): 大小写不敏感识别 HTTP/HTTPS，并以全大写枚举值输出。
@@ -11,7 +11,7 @@
   边界:
     - 只输出 host、httpHeaders、path、port、scheme，不包含 httpGet 父键或 apiVersion/kind。
     - host 缺失或为空时不输出；CIDR、URL 或非法地址中断。
-    - httpHeaders 不是 array、元素形态混用、HTTPHeader map 缺少 name/value 或字符串 token 数不是 2 时中断。
+    - httpHeaders 不是 array、元素形态混用、HTTPHeader map 缺少 name/value 或字符串 token 数为奇数时中断。
     - port 缺失、类型非法、数值越界或命名端口不符合 IANA_SVC_NAME 时中断。
 
   入参: 上下文 map，可包含以下字段:
@@ -53,7 +53,7 @@
       {{- end }}
 
       {{- range $_header := $_httpHeaders }}
-        {{- $headerCtx := $_header }}
+        {{- $headerCtxs := list }}
         {{- if $_mapHeaders }}
           {{- if not (kindIs "map" $_header) }}
             {{- fail "[definitions.httpGetAction] httpHeaders: map and string elements must not be mixed" }}
@@ -61,24 +61,33 @@
           {{- if or (not (hasKey $_header "name")) (not (hasKey $_header "value")) }}
             {{- fail "[definitions.httpGetAction] httpHeaders: each map element must contain name and value" }}
           {{- end }}
+          {{- $headerCtxs = list $_header }}
 
         {{- else }}
           {{- if not (kindIs "string" $_header) }}
             {{- fail "[definitions.httpGetAction] httpHeaders: map and string elements must not be mixed" }}
           {{- end }}
-          {{- $_tokens := mustRegexSplit $const.SPLIT.SPACE (trim $_header) -1 }}
-          {{- if ne (len $_tokens) 2 }}
-            {{- fail (printf "[definitions.httpGetAction] httpHeaders: '%s' must contain exactly two space-separated tokens" $_header) }}
+          {{- range $_group := mustWithout (mustRegexSplit $const.SPLIT.COMMA (trim $_header) -1) "" }}
+            {{- $_tokens := mustWithout (mustRegexSplit $const.SPLIT.SPACE_COMMA (trim $_group) -1) "" }}
+            {{- if ne (mod (len $_tokens) 2) 0 }}
+              {{- fail (printf "[definitions.httpGetAction] httpHeaders: '%s' must contain complete name value pairs" $_group) }}
+            {{- end }}
+            {{- range $i, $_token := $_tokens }}
+              {{- if eq (mod $i 2) 0 }}
+                {{- $headerCtxs = mustAppend $headerCtxs (dict "name" $_token "value" (index $_tokens (add $i 1))) }}
+              {{- end }}
+            {{- end }}
           {{- end }}
-          {{- $headerCtx = dict "name" (index $_tokens 0) "value" (index $_tokens 1) }}
         {{- end }}
 
-        {{- $_rendered := include "definitions.httpHeader" $headerCtx | fromYaml }}
-        {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
-          {{- fail "[definitions.httpGetAction] httpHeaders: invalid YAML output from definitions.httpHeader" }}
-        {{- end }}
-        {{- if $_rendered }}
-          {{- $httpHeaders = mustAppend $httpHeaders $_rendered }}
+        {{- range $_ctx := $headerCtxs }}
+          {{- $_rendered := include "definitions.httpHeader" $_ctx | fromYaml }}
+          {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+            {{- fail "[definitions.httpGetAction] httpHeaders: invalid YAML output from definitions.httpHeader" }}
+          {{- end }}
+          {{- if $_rendered }}
+            {{- $httpHeaders = mustAppend $httpHeaders $_rendered }}
+          {{- end }}
         {{- end }}
       {{- end }}
 
