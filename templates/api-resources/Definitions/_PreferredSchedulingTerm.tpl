@@ -23,24 +23,13 @@
     {{- include "definitions.preferredSchedulingTerm" (dict "weight" 1 "preference" (dict "matchExpressions" (list (dict "key" "a" "operator" "In" "values" (list "b"))))) }}
 */ -}}
 {{- define "definitions.preferredSchedulingTerm" -}}
-  {{- $const := include "base.env" "" | fromYaml }}
+  {{- /* weight（integer, 必填）: base.get 承担必填取值与别名识别，剥离 YAML 标量引号后委托 base.int 校验整数形态，再由 base.int.range 校验 1 - 100 闭区间；本模板以 base.field 输出返回的整数值。 */ -}}
+  {{- include "base.field" (list "weight" (include "base.weightField" .) "base.int") }}
 
-  {{- /* weight（integer, 必填）: base.get 承担必填取值与别名识别，剥离 YAML 标量引号后委托 base.int 校验整数形态，再由 base.int.range 校验闭区间。 */ -}}
-  {{- $_weightRaw := include "base.get" (list . "weight" "" "" true) | trim }}
-  {{- $weight := int64 (include "base.int" (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_weightRaw "$1" | trim)) }}
-  {{- include "base.field" (list "weight" (include "base.int.range" (list $weight 1 100)) "base.int") }}
-
-  {{- /* preference（NodeSelectorTerm, 必填）: base.get 必填取值承担必填校验与别名识别，缺失、null、空字符串与空 map 由其直接中断；解析后按 map 恢复，非 map、子模板返回非法 YAML 或空内容时由本模板中断。 */ -}}
-  {{- $_preference := include "base.get" (list . "preference" "" "" true) | fromYaml }}
+  {{- /* preference（NodeSelectorTerm, 必填）: base.get 必填取值承担必填校验与别名识别；解析后按 map 恢复，非 map、子模板返回非法 YAML 或空内容时中断；本模板以 base.field 输出返回的 YAML map。 */ -}}
+  {{- $_preference := include "base.termField" (dict "context" . "key" "preference" "template" "definitions.nodeSelectorTerm" "owner" "definitions.preferredSchedulingTerm" "requireNonEmpty" true) | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $_preference) "true" }}
-    {{- fail "[definitions.preferredSchedulingTerm] preference: must be map type" }}
+    {{- fail "[definitions.preferredSchedulingTerm] preference: base.termField returned invalid YAML" }}
   {{- end }}
-  {{- $_preferenceRendered := include "definitions.nodeSelectorTerm" $_preference | fromYaml }}
-  {{- if eq (include "base.isFromYamlError" $_preferenceRendered) "true" }}
-    {{- fail "[definitions.preferredSchedulingTerm] preference: definitions.nodeSelectorTerm returned invalid YAML" }}
-  {{- end }}
-  {{- if not $_preferenceRendered }}
-    {{- fail "[definitions.preferredSchedulingTerm] preference: required field is missing or empty" }}
-  {{- end }}
-  {{- include "base.field" (list "preference" $_preferenceRendered "base.map") }}
+  {{- include "base.field" (list "preference" $_preference "base.map") }}
 {{- end }}

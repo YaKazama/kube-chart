@@ -6,7 +6,7 @@
     - requiredDuringSchedulingIgnoredDuringExecution (NodeSelector, 可选): 原生 NodeSelector map 直接委托；NodeSelectorTerm array 包裹为 nodeSelectorTerms 后委托 definitions.nodeSelector。
 
   边界:
-    - 自行识别 preferred、required 短键与对应官方长键，并保留同级 *Alias；同一字段短键与长键同时存在非空取值时中断。
+    - 经 base.schedulingValue 识别 preferred、required 短键与对应官方长键，并保留同级 *Alias；同一字段短键与长键同时存在非空取值时中断。
     - preferred 取值必须是 array，元素必须是 map；preferred 原生容器键 preference 与元素级 matchExpressions、matchFields 同时存在非空取值时中断。
     - 元素级 matchExpressions、matchFields 各自识别同级 *Alias，并在为空时省略；preference 存在非空取值时原样传递，否则由元素级字段构造。
     - required 先按 map 解析并直接委托；失败后按 array 解析，非空 array 包裹为 nodeSelectorTerms 后委托；两种解析都失败时中断。
@@ -26,7 +26,7 @@
 */ -}}
 {{- define "definitions.nodeAffinity" -}}
   {{- /* preferredDuringSchedulingIgnoredDuringExecution（PreferredSchedulingTerm array, 可选）: 元素必须为 map；preference 与元素级匹配字段互斥，归一化后连同 weight 逐项委托 definitions.preferredSchedulingTerm。 */ -}}
-  {{- $_preferredRaw := include "definitions.nodeAffinity.schedulingValue" (list . "preferred" "preferredDuringSchedulingIgnoredDuringExecution") | trim }}
+  {{- $_preferredRaw := include "base.schedulingValue" (dict "context" . "short" "preferred" "long" "preferredDuringSchedulingIgnoredDuringExecution" "owner" "definitions.nodeAffinity") }}
   {{- if $_preferredRaw }}
     {{- $_preferred := fromYamlArray $_preferredRaw }}
     {{- if eq (include "base.isFromYamlArrayError" $_preferred) "true" }}
@@ -89,7 +89,7 @@
   {{- end }}
 
   {{- /* requiredDuringSchedulingIgnoredDuringExecution（NodeSelector 或 NodeSelectorTerm array, 可选）: map 直接委托 definitions.nodeSelector；非空 array 包裹为 nodeSelectorTerms 后整体委托。 */ -}}
-  {{- $_requiredRaw := include "definitions.nodeAffinity.schedulingValue" (list . "required" "requiredDuringSchedulingIgnoredDuringExecution") | trim }}
+  {{- $_requiredRaw := include "base.schedulingValue" (dict "context" . "short" "required" "long" "requiredDuringSchedulingIgnoredDuringExecution" "owner" "definitions.nodeAffinity") }}
   {{- if $_requiredRaw }}
     {{- $requiredContext := dict }}
     {{- $hasRequired := false }}
@@ -119,32 +119,6 @@
       {{- end }}
     {{- end }}
   {{- end }}
-{{- end }}
-
-{{- /*
-  解析 NodeAffinity 的单个调度键。
-
-  行为: 短键与长键各自经 base.get 取值（保留默认别名识别），非空时 trim；两者均非空时中断；否则返回唯一非空值的原始 YAML 字符串。
-
-  入参: list [上下文 map, 短键, 长键]。
-
-  边界: 只做取值、冲突判断与空值折叠；不解析 YAML、不校验 array 或 map 类型，也不判断子结构是否为空。
-
-  返回值: 原始 YAML 字符串；两个键都为空时为空字符串。
-
-  示例:
-    {{- include "definitions.nodeAffinity.schedulingValue" (list . "preferred" "preferredDuringSchedulingIgnoredDuringExecution") }}
-*/ -}}
-{{- define "definitions.nodeAffinity.schedulingValue" -}}
-  {{- $root := index . 0 }}
-  {{- $shortKey := index . 1 }}
-  {{- $longKey := index . 2 }}
-  {{- $_short := include "base.get" (list $root $shortKey) | trim }}
-  {{- $_long := include "base.get" (list $root $longKey) | trim }}
-  {{- if and $_short $_long }}
-    {{- fail (printf "[definitions.nodeAffinity] %s: must not be set together with %s" $shortKey $longKey) }}
-  {{- end }}
-  {{- default $_long $_short }}
 {{- end }}
 
 {{- /*
