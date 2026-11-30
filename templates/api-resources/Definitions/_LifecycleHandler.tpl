@@ -3,15 +3,15 @@
 
   行为 (按 K8s API 规范字段顺序):
     - exec (ExecAction, 四选一): 原生 map 原样委托 definitions.execAction；string array 转为 command 后委托。
-    - httpGet (HTTPGetAction, 四选一): 原生 map 原样委托 definitions.httpGetAction；string 按位置解析后委托，headers 原样作为单个 httpHeaders string 元素。
+    - httpGet (HTTPGetAction, 四选一): 原生 map 原样委托 definitions.httpGetAction；string 由 definitions.httpGetAction.fromString 解析后委托，headers 原样作为单个 httpHeaders string 元素。
     - sleep (SleepAction, 四选一): 原生 map 原样委托 definitions.sleepAction；整数、整数字符串或无小数 float64 转为 seconds 后委托。
-    - tcpSocket (TCPSocketAction, 四选一): 原生 map 原样委托 definitions.tcpSocketAction；string 按位置解析后委托。
+    - tcpSocket (TCPSocketAction, 四选一): 原生 map 原样委托 definitions.tcpSocketAction；string 由 definitions.tcpSocketAction.fromString 解析后委托。
 
   边界:
     - 只输出所选动作键，不包含 postStart、preStop、lifecycle 父键或 apiVersion/kind。
     - exec、httpGet、sleep、tcpSocket 必须恰好出现一个；动作缺失、多个或值类型非法时中断。
     - 抽象 exec 必须是 string array；抽象 sleep 必须是整数或整数字符串；抽象 httpGet 与 tcpSocket 必须是 string。
-    - 抽象 httpGet 按 schema、host、port、path、headers 的位置顺序解析；未匹配位置为空字符串，headers 缺失时不设置 httpHeaders。
+    - 抽象 httpGet/tcpSocket 由对应 fromString helper 解析；未匹配位置为空字符串，headers 缺失时不设置 httpHeaders。
     - headers 括号内容原样交由 definitions.httpGetAction 拆分与校验；本层不拆分 name value 对。
     - 原生 map 的额外字段原样向下传递；四个动作子模板均已实现，本模板只按名称调用。
     - 子模板结果非法 YAML 时中断；非空 map 以动作键输出。
@@ -25,8 +25,6 @@
     {{- include "definitions.lifecycleHandler" (dict "httpGet" "HTTPS example.com 8443 /health headers (X-Foo bar, X-Baz qux)") }}
 */ -}}
 {{- define "definitions.lifecycleHandler" -}}
-  {{- $const := include "base.env" "" | fromYaml }}
-
   {{- /* exec、httpGet、sleep、tcpSocket（四选一）: 先按 key 是否存在收集动作，再中断缺失或多动作。 */ -}}
   {{- $present := list }}
   {{- range $_action := list "exec" "httpGet" "sleep" "tcpSocket" }}
@@ -56,23 +54,11 @@
     {{- $ctx = dict "command" $raw }}
 
   {{- else if eq $action "httpGet" }}
-    {{- if not (kindIs "string" $raw) }}
-      {{- fail (printf "[definitions.lifecycleHandler] httpGet: must be object or string, got '%s'" (kindOf $raw)) }}
+    {{- $_httpGetContext := include "definitions.httpGetAction.fromString" (list $raw "definitions.lifecycleHandler") | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_httpGetContext) "true" }}
+      {{- fail "[definitions.lifecycleHandler] httpGet: definitions.httpGetAction.fromString returned invalid YAML" }}
     {{- end }}
-    {{- $_httpGet := trim $raw }}
-    {{- if not (mustRegexMatch $const.K8S.LIFECYCLE_HANDLER.HTTP_GET $_httpGet) }}
-      {{- fail "[definitions.lifecycleHandler] httpGet: string does not match the supported format" }}
-    {{- end }}
-    {{- $_scheme := mustRegexReplaceAll $const.K8S.LIFECYCLE_HANDLER.HTTP_GET $_httpGet "$1" | trim }}
-    {{- $_host := mustRegexReplaceAll $const.K8S.LIFECYCLE_HANDLER.HTTP_GET $_httpGet "$2" | trim }}
-    {{- $_port := mustRegexReplaceAll $const.K8S.LIFECYCLE_HANDLER.HTTP_GET $_httpGet "$3" | trim }}
-    {{- $_path := mustRegexReplaceAll $const.K8S.LIFECYCLE_HANDLER.HTTP_GET $_httpGet "$4" | trim }}
-    {{- $_headers := mustRegexReplaceAll $const.K8S.LIFECYCLE_HANDLER.HTTP_GET $_httpGet "$5" | trim }}
-    {{- $ctx = dict "host" $_host "path" $_path "port" $_port "scheme" $_scheme }}
-
-    {{- if $_headers }}
-      {{- $_ := set $ctx "httpHeaders" (list $_headers) }}
-    {{- end }}
+    {{- $ctx = $_httpGetContext }}
 
   {{- else if eq $action "sleep" }}
     {{- $_kind := kindOf $raw }}
@@ -82,16 +68,11 @@
     {{- $ctx = dict "seconds" (int64 (include "base.int" $raw)) }}
 
   {{- else }}
-    {{- if not (kindIs "string" $raw) }}
-      {{- fail (printf "[definitions.lifecycleHandler] tcpSocket: must be object or string, got '%s'" (kindOf $raw)) }}
+    {{- $_tcpSocketContext := include "definitions.tcpSocketAction.fromString" (list $raw "definitions.lifecycleHandler") | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_tcpSocketContext) "true" }}
+      {{- fail "[definitions.lifecycleHandler] tcpSocket: definitions.tcpSocketAction.fromString returned invalid YAML" }}
     {{- end }}
-    {{- $_tcpSocket := trim $raw }}
-    {{- if not (mustRegexMatch $const.K8S.LIFECYCLE_HANDLER.TCP_SOCKET $_tcpSocket) }}
-      {{- fail "[definitions.lifecycleHandler] tcpSocket: string does not match the supported format" }}
-    {{- end }}
-    {{- $_host := mustRegexReplaceAll $const.K8S.LIFECYCLE_HANDLER.TCP_SOCKET $_tcpSocket "$1" | trim }}
-    {{- $_port := mustRegexReplaceAll $const.K8S.LIFECYCLE_HANDLER.TCP_SOCKET $_tcpSocket "$2" | trim }}
-    {{- $ctx = dict "host" $_host "port" $_port }}
+    {{- $ctx = $_tcpSocketContext }}
   {{- end }}
 
   {{- /* 子模板委托: 动作名映射到子模板，恢复 YAML 后以同名动作键输出非空 map。 */ -}}

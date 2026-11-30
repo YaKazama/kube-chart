@@ -40,34 +40,22 @@
     {{- end }}
   {{- end }}
 
-  {{- /* items（KeyToPath array, 可选）: map 原样、string 按 `<key> <path> [mode]` 解析；空结果剔除，去重后输出。 */ -}}
+  {{- /* items（KeyToPath array, 可选）: map 原样、string 按 `<key> <path> [mode]` 解析；空白 string 跳过；空结果剔除，去重后输出。 */ -}}
   {{- $_items := fromYamlArray (include "base.get" (list . "items")) }}
   {{- if eq (include "base.isFromYamlArrayError" $_items) "true" }}
     {{- fail "[definitions.secretVolumeSource] items: must be array type" }}
   {{- end }}
   {{- $items := list }}
   {{- range $_element := $_items }}
-    {{- $itemContext := $_element }}
     {{- if kindIs "string" $_element }}
-      {{- $_text := trim $_element }}
-      {{- if not $_text }}
+      {{- if not (trim $_element) }}
         {{- continue }}
       {{- end }}
-      {{- $_pattern := $const.K8S.VOLUME.KEY_TO_PATH_ITEM }}
-      {{- if not (mustRegexMatch $_pattern $_text) }}
-        {{- fail (printf "[definitions.secretVolumeSource] items: '%s' does not match '<key> <path> [mode]'" $_text) }}
-      {{- end }}
-      {{- $itemContext = dict "key" (mustRegexReplaceAll $_pattern $_text "$1" | trim) "path" (mustRegexReplaceAll $_pattern $_text "$2" | trim) }}
-      {{- $_mode := mustRegexReplaceAll $_pattern $_text "$3" | trim }}
-      {{- if $_mode }}
-        {{- $_ = set $itemContext "mode" $_mode }}
-      {{- end }}
-    {{- else if not (kindIs "map" $_element) }}
-      {{- fail (printf "[definitions.secretVolumeSource] items: each item must be object or string type, got '%s'" (kindOf $_element)) }}
     {{- end }}
-    {{- $_parsed := fromYaml (include "definitions.keyToPath" $itemContext) }}
+    {{- $_itemRendered := include "definitions.keyToPath.item" (list $_element "definitions.secretVolumeSource") }}
+    {{- $_parsed := fromYaml $_itemRendered }}
     {{- if eq (include "base.isFromYamlError" $_parsed) "true" }}
-      {{- fail "[definitions.secretVolumeSource] items: definitions.keyToPath rendered invalid YAML" }}
+      {{- fail "[definitions.secretVolumeSource] items: definitions.keyToPath.item returned invalid YAML" }}
     {{- end }}
     {{- if $_parsed }}
       {{- $items = mustAppend $items $_parsed }}

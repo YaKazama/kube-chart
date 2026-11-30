@@ -74,3 +74,34 @@
     {{- fail (printf "[definitions.tcpSocketAction] port: must be integer, numeric string or named port, got '%v' (kind: %s)" $_portValue $_portKind) }}
   {{- end }}
 {{- end }}
+
+
+{{- /*
+  解析 TCPSocketAction 字符串简写。
+
+  行为: 非 string 中断；trim 后按 K8S.LIFECYCLE_HANDLER.TCP_SOCKET 匹配，提取 host 与 port。
+
+  入参: list [字符串值, owner 模板名]。
+
+  边界: 只返回上下文数据，不输出字段；host/port 的合法性由 definitions.tcpSocketAction 负责。
+
+  返回值: 可 fromYaml 解析的 YAML map，含 host 与 port。
+
+  示例:
+    {{- include "definitions.tcpSocketAction.fromString" (list "example.com 8080" "definitions.probe") }}
+*/ -}}
+{{- define "definitions.tcpSocketAction.fromString" -}}
+  {{- $const := include "base.env" "" | fromYaml }}
+  {{- $value := index . 0 }}
+  {{- $owner := index . 1 }}
+  {{- if not (kindIs "string" $value) }}
+    {{- fail (printf "[%s] tcpSocket: must be object or string, got '%s'" $owner (kindOf $value)) }}
+  {{- end }}
+  {{- $_tcpSocket := trim $value }}
+  {{- if not (mustRegexMatch $const.K8S.LIFECYCLE_HANDLER.TCP_SOCKET $_tcpSocket) }}
+    {{- fail (printf "[%s] tcpSocket: string does not match the supported format" $owner) }}
+  {{- end }}
+  {{- $_host := mustRegexReplaceAll $const.K8S.LIFECYCLE_HANDLER.TCP_SOCKET $_tcpSocket "$1" | trim }}
+  {{- $_port := mustRegexReplaceAll $const.K8S.LIFECYCLE_HANDLER.TCP_SOCKET $_tcpSocket "$2" | trim }}
+  {{- toYamlPretty (dict "host" $_host "port" $_port) }}
+{{- end }}

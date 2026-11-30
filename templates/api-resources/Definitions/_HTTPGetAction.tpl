@@ -156,3 +156,41 @@
     {{- include "base.field" (list "scheme" (upper $scheme) "quote" (list "HTTP" "HTTPS")) }}
   {{- end }}
 {{- end }}
+
+
+{{- /*
+  解析 HTTPGetAction 字符串简写。
+
+  行为: 非 string 中断；trim 后按 K8S.LIFECYCLE_HANDLER.HTTP_GET 匹配，依次提取 scheme、host、port、path 与 headers；headers 非空时写入 httpHeaders 列表。
+
+  入参: list [字符串值, owner 模板名]。
+
+  边界: 只返回上下文数据，不输出字段；host/path/port/scheme 的合法性由 definitions.httpGetAction 负责。
+
+  返回值: 可 fromYaml 解析的 YAML map，含 host、path、port、scheme，headers 非空时含 httpHeaders。
+
+  示例:
+    {{- include "definitions.httpGetAction.fromString" (list "HTTPS example.com 8443 /health" "definitions.probe") }}
+*/ -}}
+{{- define "definitions.httpGetAction.fromString" -}}
+  {{- $const := include "base.env" "" | fromYaml }}
+  {{- $value := index . 0 }}
+  {{- $owner := index . 1 }}
+  {{- if not (kindIs "string" $value) }}
+    {{- fail (printf "[%s] httpGet: must be object or string, got '%s'" $owner (kindOf $value)) }}
+  {{- end }}
+  {{- $_httpGet := trim $value }}
+  {{- if not (mustRegexMatch $const.K8S.LIFECYCLE_HANDLER.HTTP_GET $_httpGet) }}
+    {{- fail (printf "[%s] httpGet: string does not match the supported format" $owner) }}
+  {{- end }}
+  {{- $_scheme := mustRegexReplaceAll $const.K8S.LIFECYCLE_HANDLER.HTTP_GET $_httpGet "$1" | trim }}
+  {{- $_host := mustRegexReplaceAll $const.K8S.LIFECYCLE_HANDLER.HTTP_GET $_httpGet "$2" | trim }}
+  {{- $_port := mustRegexReplaceAll $const.K8S.LIFECYCLE_HANDLER.HTTP_GET $_httpGet "$3" | trim }}
+  {{- $_path := mustRegexReplaceAll $const.K8S.LIFECYCLE_HANDLER.HTTP_GET $_httpGet "$4" | trim }}
+  {{- $_headers := mustRegexReplaceAll $const.K8S.LIFECYCLE_HANDLER.HTTP_GET $_httpGet "$5" | trim }}
+  {{- $context := dict "host" $_host "path" $_path "port" $_port "scheme" $_scheme }}
+  {{- if $_headers }}
+    {{- $_ := set $context "httpHeaders" (list $_headers) }}
+  {{- end }}
+  {{- toYamlPretty $context }}
+{{- end }}
