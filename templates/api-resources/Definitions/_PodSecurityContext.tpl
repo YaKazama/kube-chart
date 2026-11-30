@@ -211,13 +211,12 @@
   渲染单个委托结构字段。
 
   行为:
-    - 原始输出为空时跳过；非空时按 YAML 解析，解析错误中断。
-    - 解析结果不是 map 时中断；空 map 不调用子模板，也不输出字段。
-    - 以解析结果作为上下文调用指定子模板，回收非空结果；结果不可解析时中断，非空时以 base.field 与 base.map 输出。
+    - 委托 base.structField 完成原始输出解析、空 map 跳过、子模板委托与非空数据判定；固定 owner 为 definitions.podSecurityContext，类型错误文案使用缺省 must be map type，并原样转发 key、define、raw。
+    - 返回数据非空时以 base.field 与 base.map 输出该字段。
 
   边界:
     - 只处理单个字段，不负责取值、别名识别与 os 适用性判定。
-    - 失败消息使用 [definitions.podSecurityContext] 前缀并携带字段名，子模板失败消息保留其自身前缀。
+    - 失败消息来自 base.structField，使用 [definitions.podSecurityContext] 前缀并携带字段名，子模板失败消息保留其自身前缀。
 
   入参: 上下文 map，恒含以下字段:
     - key    (string, 必填) 输出字段名
@@ -230,25 +229,8 @@
     {{- include "definitions.podSecurityContext.struct" (dict "key" "seLinuxOptions" "define" "definitions.seLinuxOptions" "raw" (include "base.get" (list . "seLinuxOptions"))) }}
 */ -}}
 {{- define "definitions.podSecurityContext.struct" -}}
-  {{- $key := .key }}
-  {{- $define := .define }}
-  {{- $_raw := .raw | trim }}
-
-  {{- if $_raw }}
-    {{- $_parsed := $_raw | fromYaml }}
-    {{- if eq (include "base.isFromYamlError" $_parsed) "true" }}
-      {{- fail (printf "[definitions.podSecurityContext] %s: must be map type" $key) }}
-    {{- end }}
-
-    {{- /* 空 map 表示该结构未设置，不调用子模板也不输出字段。 */ -}}
-    {{- if $_parsed }}
-      {{- $_rendered := include $define $_parsed | fromYaml }}
-      {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
-        {{- fail (printf "[definitions.podSecurityContext] %s: invalid YAML output from %s" $key $define) }}
-      {{- end }}
-      {{- if $_rendered }}
-        {{- include "base.field" (list $key $_rendered "base.map") }}
-      {{- end }}
-    {{- end }}
+  {{- $_rendered := include "base.structField" (dict "owner" "definitions.podSecurityContext" "key" .key "define" .define "raw" .raw) | fromYaml }}
+  {{- if $_rendered }}
+    {{- include "base.field" (list .key $_rendered "base.map") }}
   {{- end }}
 {{- end }}
