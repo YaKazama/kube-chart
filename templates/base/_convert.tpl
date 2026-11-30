@@ -147,21 +147,31 @@
 {{- /*
   判断 fromYamlArray 返回值是否为错误 slice。
 
-  行为: 仅当首个元素转为 string 后包含 "error"（忽略大小写）时返回 "true"。
+  行为: 仅当首个元素为 string，且以 Helm 的 "error unmarshaling JSON" 或 "error converting YAML to JSON" 前缀开头（忽略大小写）时返回 "true"。
 
   入参: `fromYamlArray` 返回值（slice）。
 
-  边界: 只识别 Helm 的 fromYamlArray 错误形态，不解析错误内容；非 slice 输入由 `first` 直接中断渲染。
+  边界:
+    - 只识别 Helm 的 fromYamlArray 错误形态，不解析错误内容；非 slice 输入由 `first` 直接中断渲染。
+    - 首个元素为 map、数字等非 string 类型，或字符串不以完整错误前缀开头时返回 "false"，避免合法数组元素包含 "error" 造成误判。
 
   返回值: 布尔字符串。
 
   示例:
-    {{- include "base.isFromYamlArrayError" (list "error converting YAML to JSON") }}  // true
-    {{- include "base.isFromYamlArrayError" (list "a" "b") }}                        // false
-    {{- include "base.isFromYamlArrayError" (list 3 "a") }}                           // false
+    {{- include "base.isFromYamlArrayError" (list "error converting YAML to JSON") }}                          // true
+    {{- include "base.isFromYamlArrayError" (list "error unmarshaling JSON: while decoding JSON: ...") }}      // true
+    {{- include "base.isFromYamlArrayError" (list "a" "b") }}                                                // false
+    {{- include "base.isFromYamlArrayError" (list "error.example.com") }}                                    // false
+    {{- include "base.isFromYamlArrayError" (list (dict "error" "value")) }}                                 // false
 */ -}}
 {{- define "base.isFromYamlArrayError" -}}
-  {{- contains "error" (first . | toString | lower) }}
+  {{- $first := first . }}
+  {{- if kindIs "string" $first }}
+    {{- $text := lower $first }}
+    {{- or (hasPrefix "error unmarshaling json" $text) (hasPrefix "error converting yaml to json" $text) }}
+  {{- else }}
+    {{- false }}
+  {{- end }}
 {{- end }}
 
 

@@ -7,6 +7,7 @@
 
   边界:
     - 只输出 hostnames 与 ip，不包含父级键；hostAliases 数组的循环、条目级合并与去重由调用方负责。
+    - hostnames 仅接受数组，标量字符串或其他类型由 base.isFromYamlArrayError 识别并中断，不接受隐式包装。
     - hostnames 的拆分、域名正则校验、去空与去重委托 base.slice.cleanup，其失败消息使用该能力自身前缀。
     - 两个字段同时为空时输出空内容，仅其中之一为空时中断。
 
@@ -27,7 +28,7 @@
 
   {{- /* hostnames（string array, 可选）: fromYamlArray 恢复后排除解析错误，再委托 base.slice.cleanup 的字符串模式拆分、校验与去重。 */ -}}
   {{- $_hostnamesRaw := include "base.get" (list . "hostnames") | fromYamlArray }}
-  {{- if and (eq (len $_hostnamesRaw) 1) (hasSuffix "go value of type []interface {}" (lower (first $_hostnamesRaw | toString))) }}
+  {{- if eq (include "base.isFromYamlArrayError" $_hostnamesRaw) "true" }}
     {{- fail "[definitions.hostAlias] hostnames: must be array type" }}
   {{- end }}
   {{- $hostnames := list }}
