@@ -19,7 +19,7 @@
     - 生效动作的值为 null 或空 map 时中断；类型既非 map 又非约定简写时中断。
     - exec 简写必须是 string array；grpc、httpGet、tcpSocket 简写必须是 string。
     - httpGet 简化按 scheme、host、port、path、headers 的位置顺序解析，headers 括号内容按逗号分组、组内按空格分词后每两个 token 组成一个 name value。
-    - integer 字段只接受 int、int64 与无小数 float64；字符串、bool、带小数 float64、map 与 slice 中断。
+    - integer 字段接受 int、int64、无小数 float64 与整数字符串；bool、带小数 float64、非整数文本、map 与 slice 中断。
     - 子模板输出非法 YAML 时中断；子模板无输出时不产生对应字段。
 
   入参: 上下文 map，可包含以下字段:
@@ -216,11 +216,11 @@
 
   行为:
     - 通过 base.get 取值并 trim；缺失或空输出时不渲染。
-    - 回读原生类型，只接受 int、int64 与无小数 float64，最终以十进制整数输出。
+    - 回读原生 YAML 标量，接受 int、int64、无小数 float64 与整数字符串，交由 base.int 归一化并以十进制整数输出。
 
   边界:
     - 只处理单个阈值字段，不负责字段顺序或默认值。
-    - 字符串、bool、带小数 float64、map 与 slice 中断。
+    - bool、带小数 float64、非整数文本、map 与 slice 中断。
 
   入参: 上下文 map，恒含以下字段:
     - context (map, 必填)    字段来源上下文
@@ -241,14 +241,10 @@
 
     {{- $_value := $_parsed.v }}
     {{- $_kind := kindOf $_value }}
-    {{- if not (has $_kind (list "int" "int64" "float64")) }}
+    {{- if not (has $_kind (list "int" "int64" "float64" "string")) }}
       {{- fail (printf "[definitions.probe] %s: must be integer, got '%v' (kind: %s)" .key $_value $_kind) }}
     {{- end }}
 
-    {{- if and (eq $_kind "float64") (ne $_value (floor $_value)) }}
-      {{- fail (printf "[definitions.probe] %s: must be integer, got '%v'" .key $_value) }}
-    {{- end }}
-
-    {{- include "base.field" (list .key $_value "base.int") }}
+    {{- include "base.field" (list .key (include "base.int" $_value) "base.int") }}
   {{- end }}
 {{- end }}

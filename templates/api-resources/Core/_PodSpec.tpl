@@ -63,10 +63,11 @@
     {{- fail "[core.podSpec] hostnameOverride: conflicting with setHostnameAsFQDN" }}
   {{- end }}
 
-  {{- /* activeDeadlineSeconds（integer, 可选）: 只接受原生整数，仅正整数生效，0 不输出。 */ -}}
+  {{- /* activeDeadlineSeconds（integer, 可选）: 接受整数或整数字符串，仅正整数生效，0 不输出。 */ -}}
   {{- $_activeDeadlineSecondsRaw := include "base.get" (list . "activeDeadlineSeconds") }}
   {{- if $_activeDeadlineSecondsRaw }}
-    {{- $_activeDeadlineSecondsValue := int (include "base.int.range" (list (int (include "base.int" $_activeDeadlineSecondsRaw)) 0)) }}
+    {{- $_activeDeadlineSecondsText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_activeDeadlineSecondsRaw "$1" | trim }}
+    {{- $_activeDeadlineSecondsValue := int (include "base.int.range" (list (int (include "base.int" $_activeDeadlineSecondsText)) 0)) }}
     {{- if gt $_activeDeadlineSecondsValue 0 }}
       {{- include "base.field" (list "activeDeadlineSeconds" $_activeDeadlineSecondsValue "base.int") }}
     {{- end }}
@@ -500,10 +501,11 @@
     {{- include "base.field" (list "subdomain" $subdomain "quote") }}
   {{- end }}
 
-  {{- /* terminationGracePeriodSeconds（integer, 可选）: 只接受原生整数，非负整数均输出，显式 0 也输出。 */ -}}
+  {{- /* terminationGracePeriodSeconds（integer, 可选）: 接受整数或整数字符串，非负整数均输出，显式 0 也输出。 */ -}}
   {{- $_terminationGracePeriodSecondsRaw := include "base.get" (list . "terminationGracePeriodSeconds") }}
   {{- if $_terminationGracePeriodSecondsRaw }}
-    {{- include "base.field" (list "terminationGracePeriodSeconds" (int (include "base.int.range" (list (int (include "base.int" $_terminationGracePeriodSecondsRaw)) 0))) "base.int") }}
+    {{- $_terminationGracePeriodSecondsText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_terminationGracePeriodSecondsRaw "$1" | trim }}
+    {{- include "base.field" (list "terminationGracePeriodSeconds" (int (include "base.int.range" (list (int (include "base.int" $_terminationGracePeriodSecondsText)) 0))) "base.int") }}
   {{- end }}
 
   {{- /* tolerations（Toleration array, 可选）: 逐项以自身为上下文委托。 */ -}}

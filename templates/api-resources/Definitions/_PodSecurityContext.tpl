@@ -11,7 +11,7 @@
     - seLinuxChangePolicy (string, 可选): 非空时以 MountOption、Recursive 枚举校验后输出。
     - seLinuxOptions (SELinuxOptions, 可选): 非空 map 时委托 definitions.seLinuxOptions 渲染。
     - seccompProfile (SeccompProfile, 可选): 非空 map 时委托 definitions.seccompProfile 渲染。
-    - supplementalGroups (integer array, 可选): 去空、去重后非空时输出，0 有效；元素经 base.slice.cleanup 的 number 模式转换，非整数中断。
+    - supplementalGroups (integer array, 可选): 去空、去重后非空时输出，0 有效；元素经 base.slice.cleanup 的 number 模式转换并按整数正则校验，整数字符串可用，小数浮点与非整数文本中断。
     - supplementalGroupsPolicy (string, 可选): 非空时以 Merge、Strict 枚举校验后输出。
     - sysctls (Sysctl array, 可选): 逐条清洗、去重后委托 definitions.sysctl 并回收非空结果。
     - windowsOptions (WindowsSecurityContextOptions, 可选): 非空 map 时委托 definitions.windowsSecurityContextOptions 渲染。
@@ -71,10 +71,11 @@
   {{- /* appArmorProfile（AppArmorProfile, 可选）: 原始输出非空时委托 definitions.appArmorProfile。 */ -}}
   {{- include "definitions.podSecurityContext.struct" (dict "key" "appArmorProfile" "define" "definitions.appArmorProfile" "raw" (include "base.get" (list . "appArmorProfile"))) }}
 
-  {{- /* fsGroup（integer, 可选）: 取值非空即生效，显式 0 有效；类型门禁与输出委托 base.int。 */ -}}
+  {{- /* fsGroup（integer, 可选）: 剥离 YAML 引号后非空即生效，显式 0 有效；类型门禁与输出委托 base.int。 */ -}}
   {{- $_fsGroupRaw := include "base.get" (list . "fsGroup") | trim }}
-  {{- if $_fsGroupRaw }}
-    {{- include "base.field" (list "fsGroup" $_fsGroupRaw "base.int") }}
+  {{- $_fsGroupText := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_fsGroupRaw "$1" | trim }}
+  {{- if $_fsGroupText }}
+    {{- include "base.field" (list "fsGroup" $_fsGroupText "base.int") }}
   {{- end }}
 
   {{- /* fsGroupChangePolicy（string, 可选）: 归一后非空时大小写不敏感匹配 Always、OnRootMismatch 并输出官方值。 */ -}}
@@ -87,8 +88,9 @@
 
   {{- /* runAsGroup（integer, 可选）: 同 fsGroup。 */ -}}
   {{- $_runAsGroupRaw := include "base.get" (list . "runAsGroup") | trim }}
-  {{- if $_runAsGroupRaw }}
-    {{- include "base.field" (list "runAsGroup" $_runAsGroupRaw "base.int") }}
+  {{- $_runAsGroupText := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_runAsGroupRaw "$1" | trim }}
+  {{- if $_runAsGroupText }}
+    {{- include "base.field" (list "runAsGroup" $_runAsGroupText "base.int") }}
   {{- end }}
 
   {{- /* runAsNonRoot（boolean, 可选）: 去引号后非空即生效，显式 false 有效；类型门禁与输出委托 base.bool。 */ -}}
@@ -99,8 +101,9 @@
 
   {{- /* runAsUser（integer, 可选）: 同 fsGroup。 */ -}}
   {{- $_runAsUserRaw := include "base.get" (list . "runAsUser") | trim }}
-  {{- if $_runAsUserRaw }}
-    {{- include "base.field" (list "runAsUser" $_runAsUserRaw "base.int") }}
+  {{- $_runAsUserText := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_runAsUserRaw "$1" | trim }}
+  {{- if $_runAsUserText }}
+    {{- include "base.field" (list "runAsUser" $_runAsUserText "base.int") }}
   {{- end }}
 
   {{- /* seLinuxChangePolicy（string, 可选）: 归一后非空时大小写不敏感匹配 MountOption、Recursive 并输出官方值。 */ -}}

@@ -4,13 +4,13 @@
   行为 (按 K8s API 规范字段顺序):
     - exec (ExecAction, 四选一): 原生 map 原样委托 definitions.execAction；string array 转为 command 后委托。
     - httpGet (HTTPGetAction, 四选一): 原生 map 原样委托 definitions.httpGetAction；string 按位置解析后委托，headers 转为 httpHeaders string array。
-    - sleep (SleepAction, 四选一): 原生 map 原样委托 definitions.sleepAction；integer 转为 seconds 后委托。
+    - sleep (SleepAction, 四选一): 原生 map 原样委托 definitions.sleepAction；整数、整数字符串或无小数 float64 转为 seconds 后委托。
     - tcpSocket (TCPSocketAction, 四选一): 原生 map 原样委托 definitions.tcpSocketAction；string 按位置解析后委托。
 
   边界:
     - 只输出所选动作键，不包含 postStart、preStop、lifecycle 父键或 apiVersion/kind。
     - exec、httpGet、sleep、tcpSocket 必须恰好出现一个；动作缺失、多个或值类型非法时中断。
-    - 抽象 exec 必须是 string array；抽象 sleep 必须是整数；抽象 httpGet 与 tcpSocket 必须是 string。
+    - 抽象 exec 必须是 string array；抽象 sleep 必须是整数或整数字符串；抽象 httpGet 与 tcpSocket 必须是 string。
     - 抽象 httpGet 按 schema、host、port、path、headers 的位置顺序解析；未匹配位置为空字符串，headers 缺失时不设置 httpHeaders。
     - headers 括号内容先按逗号分组，再在每组内按空格分词；每两个 token 组成一个 name value 字符串，任意组分词数为奇数时中断。
     - 原生 map 的额外字段原样向下传递；四个动作子模板均已实现，本模板只按名称调用。
@@ -89,14 +89,11 @@
     {{- end }}
 
   {{- else if eq $action "sleep" }}
-    {{- if not (or (kindIs "int" $raw) (kindIs "int64" $raw) (kindIs "float64" $raw)) }}
-      {{- fail (printf "[definitions.lifecycleHandler] sleep: must be object or integer, got '%s'" (kindOf $raw)) }}
+    {{- $_kind := kindOf $raw }}
+    {{- if not (has $_kind (list "int" "int64" "float64" "string")) }}
+      {{- fail (printf "[definitions.lifecycleHandler] sleep: must be object or integer, got '%s'" $_kind) }}
     {{- end }}
-    {{- $seconds := int $raw }}
-    {{- if and (kindIs "float64" $raw) (ne $raw (float64 $seconds)) }}
-      {{- fail "[definitions.lifecycleHandler] sleep: integer value is required" }}
-    {{- end }}
-    {{- $ctx = dict "seconds" $seconds }}
+    {{- $ctx = dict "seconds" (int64 (include "base.int" $raw)) }}
 
   {{- else }}
     {{- if not (kindIs "string" $raw) }}

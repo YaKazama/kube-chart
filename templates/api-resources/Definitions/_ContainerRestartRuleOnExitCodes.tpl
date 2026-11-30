@@ -9,7 +9,7 @@
     - 只输出当前层字段，不输出 exitCodes 父键、apiVersion 或 kind。
     - 上下文按 map 契约读取 operator 与 values，不支持 string 简写，不提供默认值。
     - operatorAlias、valuesAlias 不识别；operator 缺失、为 null、为空或不是 string 时中断，非法枚举由 base.string.enum 中断给出合法范围。
-    - values 缺失、为 null、不是 array 或为空数组时中断；int、int64 原值保留，等于整数的 float64 收敛为整数，其他类型及非整数数值中断。
+    - values 缺失、为 null、不是 array 或为空数组时中断；int、int64、无小数 float64 与整数字符串归一化为整数，带小数 float64、非整数文本与其他类型中断。
     - values 元素数量超过 255 时中断。
     - 本模板主动产生的失败消息使用 [definitions.containerRestartRuleOnExitCodes] 前缀；委托 base.get、base.string.normalize、base.field、base.slice 时保留其自身前缀。
 
@@ -36,7 +36,7 @@
   {{- $operator = include "base.string.enum" (list $operator $allows) }}
   {{- include "base.field" (list "operator" $operator "quote" $allows) }}
 
-  {{- /* values（integer array, 必填）: base.get 关闭别名识别取值，fromYamlArray 恢复后先排除解析错误；空数组或元素超过 255 个时中断，元素逐项校验 int、int64 或整值 float64 并保留显式 0，最终由 base.slice 输出。 */ -}}
+  {{- /* values（integer array, 必填）: base.get 关闭别名识别取值，fromYamlArray 恢复后先排除解析错误；空数组或元素超过 255 个时中断，元素逐项经 base.int 归一化为整数并保留显式 0，最终由 base.slice 输出。 */ -}}
   {{- $_valuesParsed := include "base.get" (list . "values" "" "" false false) | fromYamlArray }}
   {{- if eq (include "base.isFromYamlArrayError" $_valuesParsed) "true" }}
     {{- fail "[definitions.containerRestartRuleOnExitCodes] values: must be integer array type" }}
@@ -47,14 +47,11 @@
 
   {{- $values := list }}
   {{- range $_value := $_valuesParsed }}
-    {{- if or (kindIs "int" $_value) (kindIs "int64" $_value) }}
-      {{- $values = mustAppend $values $_value }}
-    {{- else if and (kindIs "float64" $_value) (eq $_value (floor $_value)) }}
-      {{- $values = mustAppend $values (int64 $_value) }}
-
-    {{- else }}
-      {{- fail (printf "[definitions.containerRestartRuleOnExitCodes] values: item '%v' must be an integer" $_value) }}
+    {{- $_kind := kindOf $_value }}
+    {{- if not (has $_kind (list "int" "int64" "float64" "string")) }}
+      {{- fail (printf "[definitions.containerRestartRuleOnExitCodes] values: item '%v' must be an integer (kind: %s)" $_value $_kind) }}
     {{- end }}
+    {{- $values = mustAppend $values (int64 (include "base.int" $_value)) }}
   {{- end }}
   {{- include "base.field" (list "values" $values "base.slice") }}
 {{- end }}
