@@ -29,10 +29,6 @@
     {{- include "definitions.objectMeta" (dict "_kind" "Deployment" "name" "demo") }}
 */ -}}
 {{- define "definitions.objectMeta" -}}
-  {{- if not (kindIs "map" .) }}
-    {{- fail (printf "[definitions.objectMeta] context: expected map type, got '%v' (kind: %s)" . (kindOf .)) }}
-  {{- end }}
-
   {{- $_pkind := include "base.get" (list . "_pkind") }}
   {{- $_kind := include "base.get" (list . "_kind") }}
   {{- $effectiveKind := coalesce $_pkind $_kind }}

@@ -25,11 +25,6 @@
       // spec: ...
 */ -}}
 {{- define "definitions.persistentVolumeClaimTemplate" -}}
-  {{- /* 入参类型: 只接受 map，其他类型中断。 */ -}}
-  {{- if not (kindIs "map" .) }}
-    {{- fail (printf "[definitions.persistentVolumeClaimTemplate] context: expected map type, got '%v' (kind: %s)" . (kindOf .)) }}
-  {{- end }}
-
   {{- /* metadata（ObjectMeta, 可选）: 恢复为 map，非空时直接委托 definitions.objectMeta 渲染，子模板无有效输出时省略。 */ -}}
   {{- $_metadataRaw := include "base.get" (list . "metadata") }}
   {{- $metadata := $_metadataRaw | fromYaml }}
