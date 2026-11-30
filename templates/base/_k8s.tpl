@@ -666,3 +666,152 @@
     {{- fail (printf "[base.rollingUpdate] value: expected number or string type, got '%v' (kind: %s)" . $type) }}
   {{- end }}
 {{- end }}
+
+
+{{- /*
+  解析调度字段的短键与长键。
+
+  行为: 短键与长键各自经 base.get 取值（保留默认别名识别），非空时 trim；两者均非空时中断；否则返回唯一非空值的原始 YAML 字符串。
+
+  入参: dict，包含 context、short、long、owner 四个键。
+
+  边界: 只做取值、冲突判断与空值折叠；不解析 YAML、不校验 array 或 map 类型，也不判断子结构是否为空。
+
+  返回值: 原始 YAML 字符串；两个键都为空时为空字符串。
+
+  示例:
+    {{- include "base.schedulingValue" (dict "context" . "short" "required" "long" "requiredDuringSchedulingIgnoredDuringExecution" "owner" "definitions.podAffinity") }}
+*/ -}}
+{{- define "base.schedulingValue" -}}
+  {{- $context := .context }}
+  {{- $shortKey := .short }}
+  {{- $longKey := .long }}
+  {{- $owner := .owner }}
+  {{- $_short := include "base.get" (list $context $shortKey) | trim }}
+  {{- $_long := include "base.get" (list $context $longKey) | trim }}
+  {{- if and $_short $_long }}
+    {{- fail (printf "[%s] %s: must not be set together with %s" $owner $shortKey $longKey) }}
+  {{- end }}
+  {{- default $_long $_short }}
+{{- end }}
+
+
+{{- /*
+  处理调度术语数组数据。
+
+  行为: 经 base.schedulingValue 解析短键与长键（冲突时中断）；非空时解析为 array；元素必须为 map，空 map 与 null 跳过，其他类型中断；normalize 非空时先对元素归一化并排除 YAML 解析错误，否则使用元素本体；逐项委托 template，返回值排除 YAML 解析错误后收集；有有效结果时返回已渲染元素的 YAML list 文本。
+
+  入参: dict，包含 context、short、long、template、normalize、owner 六个键；normalize 可为空字符串。
+
+  边界: 只负责取值、类型门禁、元素跳过、可选归一化、逐项委托与数据返回；不输出字段，字段渲染由调用方负责；元素内部字段语义由被委托模板负责。
+
+  返回值: 已渲染元素的 YAML list 文本；字段缺失、无有效元素或解析为空时为空字符串；不输出字段。
+
+  示例:
+    {{- include "base.arrayField" (dict "context" . "short" "required" "long" "requiredDuringSchedulingIgnoredDuringExecution" "template" "definitions.podAffinityTerm" "owner" "definitions.podAffinity") }}
+*/ -}}
+{{- define "base.arrayField" -}}
+  {{- $context := .context }}
+  {{- $shortKey := .short }}
+  {{- $longKey := .long }}
+  {{- $termTemplate := .template }}
+  {{- $normalizeTemplate := default "" .normalize }}
+  {{- $owner := .owner }}
+
+  {{- $_raw := include "base.schedulingValue" (dict "context" $context "short" $shortKey "long" $longKey "owner" $owner) }}
+  {{- if $_raw }}
+    {{- $_terms := fromYamlArray $_raw }}
+    {{- if eq (include "base.isFromYamlArrayError" $_terms) "true" }}
+      {{- fail (printf "[%s] %s: must be array type" $owner $longKey) }}
+    {{- end }}
+
+    {{- $rendered := list }}
+    {{- range $index, $_term := $_terms }}
+      {{- if kindIs "map" $_term }}
+        {{- if $_term }}
+          {{- $_element := $_term }}
+          {{- if $normalizeTemplate }}
+            {{- $_normalized := include $normalizeTemplate (list $_term $longKey $index $owner) | fromYaml }}
+            {{- if eq (include "base.isFromYamlError" $_normalized) "true" }}
+              {{- fail (printf "[%s] %s[%d]: %s returned invalid YAML" $owner $longKey $index $normalizeTemplate) }}
+            {{- end }}
+            {{- $_element = $_normalized }}
+          {{- end }}
+          {{- $_termRendered := include $termTemplate $_element | fromYaml }}
+          {{- if eq (include "base.isFromYamlError" $_termRendered) "true" }}
+            {{- fail (printf "[%s] %s[%d]: %s returned invalid YAML" $owner $longKey $index $termTemplate) }}
+          {{- end }}
+          {{- $rendered = mustAppend $rendered $_termRendered }}
+        {{- end }}
+
+      {{- else if not (kindIs "invalid" $_term) }}
+        {{- fail (printf "[%s] %s[%d]: must be map type, got '%s'" $owner $longKey $index (kindOf $_term)) }}
+      {{- end }}
+    {{- end }}
+
+    {{- if $rendered }}
+      {{- toYamlPretty $rendered }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+
+
+{{- /*
+  归一化调度权重 weight。
+
+  行为: 经 base.get 必填取值并 trim，剥离 YAML 标量引号后交 base.int 归一化为整数，再由 base.int.range 校验 1 - 100 闭区间，返回整数值。
+
+  入参: 上下文 map，包含 weight。
+
+  边界: 只处理 weight 数据；不校验字段间关系，不渲染字段。
+
+  返回值: 1 - 100 的整数值；缺失、非整数或越界时中断；不输出字段。
+
+  示例:
+    {{- include "base.weightField" . }}
+*/ -}}
+{{- define "base.weightField" -}}
+  {{- $const := include "base.env" "" | fromYaml }}
+
+  {{- /* weight（integer, 必填）: base.get 承担必填取值，剥离 YAML 标量引号后交 base.int 归一化，再由 base.int.range 校验 1 - 100 闭区间并返回整数值。 */ -}}
+  {{- $_weightRaw := include "base.get" (list . "weight" "" "" true) | trim }}
+  {{- $weight := int64 (include "base.int" (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_weightRaw "$1" | trim)) }}
+  {{- include "base.int.range" (list $weight 1 100) }}
+{{- end }}
+
+
+{{- /*
+  处理调度术语数据。
+
+  行为: 经 base.get 必填取值，解析为 map，失败时中断；委托 template 渲染并排除 YAML 解析错误；requireNonEmpty 为 true 且子模板输出为空时中断；返回术语结构渲染后的 YAML map 文本。
+
+  入参: dict，包含 context、key、template、owner、requireNonEmpty 五个键。
+
+  边界: 只处理单个术语数据；不渲染字段，字段渲染由调用方负责；术语内部字段由被委托模板负责。
+
+  返回值: 术语结构渲染后的 YAML map 文本；必填缺失、类型非法、子模板返回非法 YAML 或按契约要求非空但为空时中断；不输出字段。
+
+  示例:
+    {{- include "base.termField" (dict "context" . "key" "preference" "template" "definitions.nodeSelectorTerm" "owner" "definitions.preferredSchedulingTerm" "requireNonEmpty" true) }}
+*/ -}}
+{{- define "base.termField" -}}
+  {{- $context := .context }}
+  {{- $key := .key }}
+  {{- $termTemplate := .template }}
+  {{- $owner := .owner }}
+  {{- $requireNonEmpty := .requireNonEmpty }}
+
+  {{- /* 术语数据（<结构>, 必填）: base.get 承担必填取值，解析后委托子模板；非 map、子模板非法 YAML 或按契约要求非空但为空时中断，否则返回渲染后的 YAML map。 */ -}}
+  {{- $_term := include "base.get" (list $context $key "" "" true) | fromYaml }}
+  {{- if eq (include "base.isFromYamlError" $_term) "true" }}
+    {{- fail (printf "[%s] %s: must be map type" $owner $key) }}
+  {{- end }}
+  {{- $_termRendered := include $termTemplate $_term | fromYaml }}
+  {{- if eq (include "base.isFromYamlError" $_termRendered) "true" }}
+    {{- fail (printf "[%s] %s: %s returned invalid YAML" $owner $key $termTemplate) }}
+  {{- end }}
+  {{- if and $requireNonEmpty (not $_termRendered) }}
+    {{- fail (printf "[%s] %s: required field is missing or empty" $owner $key) }}
+  {{- end }}
+  {{- toYamlPretty $_termRendered }}
+{{- end }}
