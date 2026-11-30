@@ -10,7 +10,7 @@
     - 只输出 name、value 与 valueFrom，不包含父级键；env 数组的循环、条目合并与去重由调用方负责。
     - 除 name、value、valueFrom 以外的入参字段静默忽略。
     - value 只接受标量；string 与非 string 标量一律输出为双引号字符串，对象与数组按类型中断。
-    - valueFrom 字符串只切分关键字与剩余原文两段，第二层字段拆分、校验与缺省由 definitions.envVarSource 负责。
+    - valueFrom 字符串只切分关键字与剩余原文两段，第二层字段拆分、校验与缺省由 definitions.envVarSource 及其选择器子模板负责。
     - 关键字不匹配或不足两段时跳过 valueFrom，仅输出 name，不中断渲染。
     - 两种来源的委托结果为空时不输出 valueFrom 字段。
 

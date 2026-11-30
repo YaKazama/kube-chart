@@ -6,16 +6,18 @@
     - mode (integer, 可选): 接受八进制 0000-0777 或十进制 0-511 的数值/字符串，归一化为十进制 int 输出；空值省略。
     - path (string, 必填): 解码后 trim 判空，归一化为相对路径并拒绝绝对路径；归一化结果为 `..` 或以 `../` 开头时中断；以带引号标量输出。
     - resourceFieldRef (ResourceFieldSelector, 与 fieldRef 互斥): 值为 map 时原样透传；为 string 时按 resource、containerName、divisor 位次组装；委托 definitions.resourceFieldSelector。
+    - 输入支持字段 map，或 `<path> [mode] field <fieldPath> [apiVersion]` / `<path> [mode] resource <resource> [containerName] [divisor]` 字符串简写；字符串由本模板解析为字段 map。
 
   边界:
     - 只输出 fieldRef、mode、path、resourceFieldRef，其他字段静默忽略；按上述官方顺序输出已生效字段。
+    - 字符串简写先按 field 形态匹配，未匹配再按 resource 形态匹配；都不匹配时中断。
     - fieldRef 与 resourceFieldRef 必须恰好存在一个且值非空；两个并存、都缺失或唯一存在的值为空 string/空 map 时中断。
     - 引用值为 map 时不校验、补全或改写；为 string 时以空格切分，位次与 DOWNWARD_API_FIELD_ITEM、DOWNWARD_API_RESOURCE_ITEM 的捕获顺序一致，超出位次的段忽略，必需段缺失时中断。
     - 引用值既不是 map 也不是 string 时中断，失败消息包含字段名。
     - path 的 `.` / `..` 段归一化由 base.path 的 rel 模式完成；前导 `..` 由本模板补足拒绝。
     - mode 的归一化由 base.fileMode 完成，与 defaultMode 语义一致。
 
-  入参: map，形如 `{path: "meta/name", fieldRef: "metadata.name v1", mode: "0400"}`。
+  入参: 字段 map，形如 `{path: "meta/name", fieldRef: "metadata.name v1", mode: "0400"}`，或上述字符串简写。
 
   返回值: 可嵌入 DownwardAPIVolumeSource.items 数组元素的 YAML 字段片段。
 
@@ -34,10 +36,43 @@
 */ -}}
 {{- define "definitions.downwardAPIVolumeFile" -}}
   {{- $const := include "base.env" "" | fromYaml }}
+  {{- /* 输入归一: 字段 map 直接使用；字符串按 field/resource item 简写解析为字段 map；其余类型中断。 */ -}}
+  {{- $ctx := . }}
+  {{- if kindIs "string" . }}
+    {{- $_text := trim . }}
+    {{- $_isField := mustRegexMatch $const.K8S.VOLUME.DOWNWARD_API_FIELD_ITEM $_text }}
+    {{- $_pattern := $const.K8S.VOLUME.DOWNWARD_API_FIELD_ITEM }}
+    {{- if not $_isField }}
+      {{- $_pattern = $const.K8S.VOLUME.DOWNWARD_API_RESOURCE_ITEM }}
+      {{- if not (mustRegexMatch $_pattern $_text) }}
+        {{- fail (printf "[definitions.downwardAPIVolumeFile] input: '%s' does not match '<path> [mode] field <fieldPath> [apiVersion]' or '<path> [mode] resource <resource> [containerName] [divisor]'" $_text) }}
+      {{- end }}
+    {{- end }}
+    {{- $ctx = dict "path" (mustRegexReplaceAll $_pattern $_text "$1" | trim) }}
+    {{- $_mode := mustRegexReplaceAll $_pattern $_text "$2" | trim }}
+    {{- if $_mode }}
+      {{- $_ := set $ctx "mode" $_mode }}
+    {{- end }}
+    {{- $selector := dict (ternary "fieldPath" "resource" $_isField) (mustRegexReplaceAll $_pattern $_text "$3" | trim) }}
+    {{- $_slot2 := mustRegexReplaceAll $_pattern $_text "$4" | trim }}
+    {{- if $_slot2 }}
+      {{- $_ := set $selector (ternary "apiVersion" "containerName" $_isField) $_slot2 }}
+    {{- end }}
+    {{- if not $_isField }}
+      {{- $_slot3 := mustRegexReplaceAll $_pattern $_text "$5" | trim }}
+      {{- if $_slot3 }}
+        {{- $_ := set $selector "divisor" $_slot3 }}
+      {{- end }}
+    {{- end }}
+    {{- $_ := set $ctx (ternary "fieldRef" "resourceFieldRef" $_isField) $selector }}
+  {{- else if not (kindIs "map" .) }}
+    {{- fail (printf "[definitions.downwardAPIVolumeFile] input: must be object or string, got '%s'" (kindOf .)) }}
+  {{- end }}
+
 
   {{- /* fieldRef 与 resourceFieldRef（互斥关联字段，必须恰好出现一个）: 先完成互斥校验，再由同一布尔量派生字段名与子模板名。 */ -}}
-  {{- $hasFieldRef := hasKey . "fieldRef" }}
-  {{- $hasResourceFieldRef := hasKey . "resourceFieldRef" }}
+  {{- $hasFieldRef := hasKey $ctx "fieldRef" }}
+  {{- $hasResourceFieldRef := hasKey $ctx "resourceFieldRef" }}
   {{- if eq $hasFieldRef $hasResourceFieldRef }}
     {{- $_present := list }}
     {{- if $hasFieldRef }}
@@ -50,7 +85,7 @@
   {{- end }}
   {{- $refKey := ternary "fieldRef" "resourceFieldRef" $hasFieldRef }}
   {{- $refDefine := ternary "definitions.objectFieldSelector" "definitions.resourceFieldSelector" $hasFieldRef }}
-  {{- $_refRaw := get . $refKey }}
+  {{- $_refRaw := get $ctx $refKey }}
 
   {{- /* 引用值归一: string 按位次组装；map 原样透传；空值与其余类型中断。 */ -}}
   {{- $selector := dict }}
@@ -86,7 +121,7 @@
 
   {{- /* mode（integer, 可选）: 剥离 YAML 引号后归一化为十进制 int，显式 0 有效。 */ -}}
   {{- $modeFragment := "" }}
-  {{- $_modeRaw := include "base.get" (list . "mode") | trim }}
+  {{- $_modeRaw := include "base.get" (list $ctx "mode") | trim }}
   {{- if $_modeRaw }}
     {{- $mode := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_modeRaw "$1" | trim }}
     {{- if $mode }}
@@ -95,7 +130,7 @@
   {{- end }}
 
   {{- /* path（string, 必填）: 解码后 trim 判空，经 rel 模式归一化并拒绝前导 `..`，再以带引号标量输出。 */ -}}
-  {{- $path := include "base.string.normalize" (include "base.get" (list . "path")) | trim }}
+  {{- $path := include "base.string.normalize" (include "base.get" (list $ctx "path")) | trim }}
   {{- if not $path }}
     {{- fail "[definitions.downwardAPIVolumeFile] path: required field is missing or empty" }}
   {{- end }}

@@ -20,7 +20,8 @@
 
   边界:
     - 只输出 name 与唯一 source 键；name 以外零个、多个或名单外键中断。
-    - source 值可为原始 map、string 或 nil；map 原样透传，string 由本模板解析为子模板上下文，nil 按空 map 处理。
+    - source 值可为原始 map、string 或 nil；map 原样透传，string 由本模板或对应子模板解析为子模板上下文，nil 按空 map 处理。
+    - iscsi 字符串简写由 definitions.iscsiVolumeSource 解析并渲染，本层只原样传递，不再重复解析其字段。
     - 子模板不在本模板实现；子模板输出为空、null 或非 map 时输出 `source: {}`；非法 YAML 中断。
     - 字符串 source 的顶层位置段以空白分隔，括号内 array 元素以逗号分隔；关键字与枚举过滤不区分大小写。
     - 由子模板或更下游模板消费的捕获值原样下传；本层只做顶层结构拆分、显式关键字归属和规格列出的校验，不构造 items 元素、fieldRef/resourceFieldRef、nodePublishSecretRef/secretRef 等孙模板 map。
@@ -328,49 +329,9 @@
         {{- $_ = set $context "pullPolicy" (get (dict "always" "Always" "ifnotpresent" "IfNotPresent" "never" "Never") (lower $_pullPolicyRaw)) }}
       {{- end }}
 
-    {{- /* iscsi: <iqn> <lun> <targetPortal> [fsType] [readOnly] [iscsiInterface] [initiatorName] [chap (...)] [portals (...)] [secretRef.name]。 */ -}}
+    {{- /* iscsi: 字符串简写由 definitions.iscsiVolumeSource 解析并渲染，本层只原样传递 source 值。 */ -}}
     {{- else if eq $source "iscsi" }}
-      {{- $_pattern := $const.K8S.VOLUME.ISCSI }}
-      {{- if not (mustRegexMatch $_pattern $sourceValue) }}
-        {{- fail (printf "[definitions.volume] iscsi: '%s' does not match '<iqn> <lun> <targetPortal> [fsType] [readOnly] [iscsiInterface] [initiatorName] [chap (<chapAuthDiscovery>, <chapAuthSession>)] [portals (<ip>, ...)] [secretRef.name]'" $sourceValue) }}
-      {{- end }}
-      {{- $_iqn := mustRegexReplaceAll $_pattern $sourceValue "$1" | trim }}
-      {{- $_lunRaw := mustRegexReplaceAll $_pattern $sourceValue "$2" | trim }}
-      {{- $_targetPortal := mustRegexReplaceAll $_pattern $sourceValue "$3" | trim }}
-      {{- $_fsTypeRaw := mustRegexReplaceAll $_pattern $sourceValue "$4" | trim }}
-      {{- $_readOnlyRaw := mustRegexReplaceAll $_pattern $sourceValue "$5" | trim }}
-      {{- $_iscsiInterfaceRaw := mustRegexReplaceAll $_pattern $sourceValue "$6" | trim }}
-      {{- $_initiatorNameRaw := mustRegexReplaceAll $_pattern $sourceValue "$7" | trim }}
-      {{- $_chapKeyword := mustRegexReplaceAll $_pattern $sourceValue "$8" | trim }}
-      {{- $_chapDiscoveryRaw := mustRegexReplaceAll $_pattern $sourceValue "$9" | trim }}
-      {{- $_chapSessionRaw := mustRegexReplaceAll $_pattern $sourceValue "$10" | trim }}
-      {{- $_portalsKeyword := mustRegexReplaceAll $_pattern $sourceValue "$11" | trim }}
-      {{- $_portalsRaw := mustRegexReplaceAll $_pattern $sourceValue "$12" }}
-      {{- $_secretRefRaw := mustRegexReplaceAll $_pattern $sourceValue "$13" | trim }}
-
-      {{- $context = dict "iqn" $_iqn "lun" $_lunRaw "targetPortal" $_targetPortal }}
-      {{- if $_fsTypeRaw }}
-        {{- $_ = set $context "fsType" $_fsTypeRaw }}
-      {{- end }}
-      {{- if $_readOnlyRaw }}
-        {{- $_ = set $context "readOnly" $_readOnlyRaw }}
-      {{- end }}
-      {{- if $_iscsiInterfaceRaw }}
-        {{- $_ = set $context "iscsiInterface" $_iscsiInterfaceRaw }}
-      {{- end }}
-      {{- if $_initiatorNameRaw }}
-        {{- $_ = set $context "initiatorName" $_initiatorNameRaw }}
-      {{- end }}
-      {{- if $_chapKeyword }}
-        {{- $_ = set $context "chapAuthDiscovery" $_chapDiscoveryRaw }}
-        {{- $_ = set $context "chapAuthSession" $_chapSessionRaw }}
-      {{- end }}
-      {{- if $_portalsKeyword }}
-        {{- $_ = set $context "portals" (trim $_portalsRaw) }}
-      {{- end }}
-      {{- if $_secretRefRaw }}
-        {{- $_ = set $context "secretRef" $_secretRefRaw }}
-      {{- end }}
+      {{- $context = $sourceValue }}
 
     {{- /* nfs: <server> <path> [readOnly]。 */ -}}
     {{- else if eq $source "nfs" }}

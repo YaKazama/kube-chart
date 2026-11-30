@@ -3,7 +3,7 @@
 
   行为 (按 K8s API 规范字段顺序):
     - exec (ExecAction, 四选一): 原生 map 原样委托 definitions.execAction；string array 转为 command 后委托。
-    - httpGet (HTTPGetAction, 四选一): 原生 map 原样委托 definitions.httpGetAction；string 按位置解析后委托，headers 转为 httpHeaders string array。
+    - httpGet (HTTPGetAction, 四选一): 原生 map 原样委托 definitions.httpGetAction；string 按位置解析后委托，headers 原样作为单个 httpHeaders string 元素。
     - sleep (SleepAction, 四选一): 原生 map 原样委托 definitions.sleepAction；整数、整数字符串或无小数 float64 转为 seconds 后委托。
     - tcpSocket (TCPSocketAction, 四选一): 原生 map 原样委托 definitions.tcpSocketAction；string 按位置解析后委托。
 
@@ -12,7 +12,7 @@
     - exec、httpGet、sleep、tcpSocket 必须恰好出现一个；动作缺失、多个或值类型非法时中断。
     - 抽象 exec 必须是 string array；抽象 sleep 必须是整数或整数字符串；抽象 httpGet 与 tcpSocket 必须是 string。
     - 抽象 httpGet 按 schema、host、port、path、headers 的位置顺序解析；未匹配位置为空字符串，headers 缺失时不设置 httpHeaders。
-    - headers 括号内容先按逗号分组，再在每组内按空格分词；每两个 token 组成一个 name value 字符串，任意组分词数为奇数时中断。
+    - headers 括号内容原样交由 definitions.httpGetAction 拆分与校验；本层不拆分 name value 对。
     - 原生 map 的额外字段原样向下传递；四个动作子模板均已实现，本模板只按名称调用。
     - 子模板结果非法 YAML 时中断；非空 map 以动作键输出。
 
@@ -71,21 +71,7 @@
     {{- $ctx = dict "host" $_host "path" $_path "port" $_port "scheme" $_scheme }}
 
     {{- if $_headers }}
-      {{- $httpHeaders := list }}
-      {{- range $_group := mustWithout (mustRegexSplit $const.SPLIT.COMMA $_headers -1) "" }}
-        {{- $_tokens := mustWithout (mustRegexSplit $const.SPLIT.SPACE_COMMA (trim $_group) -1) "" }}
-        {{- if ne (mod (len $_tokens) 2) 0 }}
-          {{- fail (printf "[definitions.lifecycleHandler] httpGet.headers: '%s' does not contain complete name value pairs" $_group) }}
-        {{- end }}
-        {{- range $i, $_token := $_tokens }}
-          {{- if eq (mod $i 2) 0 }}
-            {{- $httpHeaders = mustAppend $httpHeaders (printf "%s %s" $_token (index $_tokens (add $i 1))) }}
-          {{- end }}
-        {{- end }}
-      {{- end }}
-      {{- if $httpHeaders }}
-        {{- $_ := set $ctx "httpHeaders" $httpHeaders }}
-      {{- end }}
+      {{- $_ := set $ctx "httpHeaders" (list $_headers) }}
     {{- end }}
 
   {{- else if eq $action "sleep" }}
