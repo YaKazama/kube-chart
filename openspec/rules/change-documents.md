@@ -58,7 +58,7 @@ updated_at: "<UTC RFC 3339 时间>"
 ## 执行制品归属与回写授权
 
 - `spec.md`、`design.md`、`tasks.md` 位于 change 根目录。`/opsx:spec` 负责创建、校对、更新和闭包，但不得修改 `draft.md`；`/opsx:sync` 可按代码与测试事实同步三者，并在同一动作内维护 `draft.md` 保持意图与行为对齐。
-- `/opsx:code` 只修改正式代码和已真实完成的实施 task checkbox；`/opsx:verify` 只修改已真实通过的验证 task checkbox；二者不得改写 task 文本。
+- `/opsx:code` 只修改正式代码和已真实完成的实施 task checkbox；`/opsx:verify` 只修改 `tasks.md` 中已真实通过的验证 task checkbox，发现问题时回滚本次勾选；二者不得改写 task 文本，也不得修改其他制品或正式代码。
 - `spec.md` frontmatter 只包含 `updated_at`：
 
 ```yaml
