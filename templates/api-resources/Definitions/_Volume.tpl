@@ -3,6 +3,7 @@
 
   行为 (按 K8s API 规范字段顺序):
     - 入参为 `{name, <source>}`：name 必填，name 以外恰好一个受支持的 source 键。
+    - 输出顺序固定为 name 在前、唯一 source 在后。
     - configMap             (object|string): 委托 definitions.configMapVolumeSource。
     - csi                   (object|string): 委托 definitions.csiVolumeSource。
     - downwardAPI           (object|string): 委托 definitions.downwardAPIVolumeSource。
@@ -34,16 +35,16 @@
 
   示例:
     {{- include "definitions.volume" (dict "name" "data" "emptyDir" (dict)) }}
-      // emptyDir: {}
       // name: "data"
+      // emptyDir: {}
     {{- include "definitions.volume" (dict "name" "cfg" "configMap" "cm TRUE 0644 items (key path)") }}
+      // name: "cfg"
       // configMap:
       //   ...
-      // name: "cfg"
 */ -}}
 {{- define "definitions.volume" -}}
   {{- $const := include "base.env" "" | fromYaml }}
-  {{- $fields := list "configMap" "csi" "downwardAPI" "emptyDir" "ephemeral" "fc" "hostPath" "image" "iscsi" "name" "nfs" "persistentVolumeClaim" "projected" "secret" }}
+  {{- $sources := list "configMap" "csi" "downwardAPI" "emptyDir" "ephemeral" "fc" "hostPath" "image" "iscsi" "nfs" "persistentVolumeClaim" "projected" "secret" }}
   {{- $_ := "" }}
 
   {{- /* 入参类型: 只接受 map，其他类型中断。 */ -}}
@@ -63,7 +64,7 @@
   {{- $sourceValue := "" }}
   {{- range $_key, $_value := . }}
     {{- if ne $_key "name" }}
-      {{- if not (has $_key $fields) }}
+      {{- if not (has $_key $sources) }}
         {{- fail (printf "[definitions.volume] input: unsupported volume source '%s'" $_key) }}
       {{- end }}
       {{- if $source }}
@@ -370,21 +371,16 @@
     {{- fail (printf "[definitions.volume] %s: must be object, string, or empty type, got '%s'" $source (kindOf $sourceValue)) }}
   {{- end }}
 
-  {{- /* 字段渲染: 按 API 顺序输出 name 与唯一 source；子模板输出按 map 契约处理。 */ -}}
-  {{- range $_field := $fields }}
-    {{- if eq $_field "name" }}
-      {{- include "base.field" (list "name" $name "quote") }}
-    {{- else if eq $_field $source }}
-      {{- $_rendered := include (printf "definitions.%sVolumeSource" $_field) $context }}
-      {{- $_wrapped := printf "body:\n%s" (indent 2 $_rendered) | fromYaml }}
-      {{- if eq (include "base.isFromYamlError" $_wrapped) "true" }}
-        {{- fail (printf "[definitions.volume] %s: rendered source is not valid YAML" $_field) }}
-      {{- end }}
-      {{- $_body := index $_wrapped "body" }}
-      {{- if not (kindIs "map" $_body) }}
-        {{- $_body = dict }}
-      {{- end }}
-      {{- include "base.field" (list $_field $_body "base.map") }}
-    {{- end }}
+  {{- /* 字段渲染: name 固定首位，随后渲染唯一 source；子模板输出按 map 契约处理。 */ -}}
+  {{- include "base.field" (list "name" $name "quote") }}
+  {{- $_rendered := include (printf "definitions.%sVolumeSource" $source) $context }}
+  {{- $_wrapped := printf "body:\n%s" (indent 2 $_rendered) | fromYaml }}
+  {{- if eq (include "base.isFromYamlError" $_wrapped) "true" }}
+    {{- fail (printf "[definitions.volume] %s: rendered source is not valid YAML" $source) }}
   {{- end }}
+  {{- $_body := index $_wrapped "body" }}
+  {{- if not (kindIs "map" $_body) }}
+    {{- $_body = dict }}
+  {{- end }}
+  {{- include "base.field" (list $source $_body "base.map") }}
 {{- end }}
