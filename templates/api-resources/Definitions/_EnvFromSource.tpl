@@ -13,7 +13,6 @@
     - 引用值既不是 map 也不是 string 时中断，失败消息包含字段名。
     - 引用值为空字符串或只含空白时中断，避免输出只有 prefix 的非法 EnvFromSource 对象。
     - prefix 缺失、为 null 或为空字符串时不输出该键；不是 string 时由 base.string.normalize 中断。
-    - definitions.configMapEnvSource 与 definitions.secretEnvSource 当前未实现，其可用性由后续变更提供。
 
   入参: 上下文 map，即 EnvFromSource 形状，可包含以下字段:
     - configMapRef (ConfigMapEnvSource, 与 secretRef 互斥)

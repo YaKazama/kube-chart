@@ -8,7 +8,7 @@
     - 只读取 volumeClaimTemplate，其他入参字段静默忽略；不输出 ephemeral 父键、apiVersion 或 kind。
     - base.get 默认开启别名识别，volumeClaimTemplateAlias 隐式生效。
     - 取值经 YAML 恢复后检查解析错误与空值；可解析为 map 的字符串按 map 处理。
-    - definitions.persistentVolumeClaimTemplate 当前不可用且不在本 change 创建；调用契约已固定，真实渲染需该子模板或隔离 fixture 提供定义。
+    - definitions.persistentVolumeClaimTemplate 已实现；调用契约固定，由其负责真实渲染。
     - 子模板返回非法 YAML 时中断；返回空内容时不输出 volumeClaimTemplate。
     - 本模板自身产生的失败消息使用 [definitions.ephemeralVolumeSource] 前缀；委托子模板时保留其自身前缀。
 

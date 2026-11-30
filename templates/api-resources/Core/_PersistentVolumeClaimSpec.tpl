@@ -15,7 +15,7 @@
   边界:
     - 所有字段可选；全部无有效输出时本模板输出空内容，不输出 spec 父键、status、apiVersion 或 kind。
     - 只识别上述九个规范键；其他入参字段静默忽略。
-    - definitions.typedLocalObjectReference、definitions.typedObjectReference 与 definitions.volumeResourceRequirements 当前不可用且不在本 change 创建，只保留调用占位。
+    - definitions.typedLocalObjectReference、definitions.typedObjectReference 与 definitions.volumeResourceRequirements 均已实现；其内部字段与校验由对应模板负责。
     - definitions.labelSelector 已存在，其内部字段与校验边界由该模板决定。
     - 本模板自身产生的失败消息使用 [core.persistentVolumeClaimSpec] 前缀；委托 base.* 与子模板时保留其自身前缀。
 

@@ -13,7 +13,6 @@
     - host 缺失或为空时不输出；CIDR、URL 或非法地址中断。
     - httpHeaders 不是 array、元素形态混用、HTTPHeader map 缺少 name/value 或字符串 token 数不是 2 时中断。
     - port 缺失、类型非法、数值越界或命名端口不符合 IANA_SVC_NAME 时中断。
-    - definitions.httpHeader 当前未实现，本模板只固定调用边界，不创建该子模板。
 
   入参: 上下文 map，可包含以下字段:
     - host        (string, 可选)             主机名或 IP 地址
