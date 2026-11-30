@@ -16,6 +16,7 @@
   边界:
     - 只输出上述字段，不包含 livenessProbe、readinessProbe、startupProbe 父键或 apiVersion/kind。
     - exec、grpc、httpGet、tcpSocket 按键是否存在判定互斥，最多一个；多个时中断。
+    - 动作识别与取值经 base.get：同级 `<字段>Alias` 非空时优先于规范键，空别名回退规范键；非空别名与规范键共同参与互斥计数，规范键的 null 仍视为已提供。
     - 生效动作的值为 null 或空 map 时中断；类型既非 map 又非约定简写时中断。
     - exec 简写必须是 string array；grpc、httpGet、tcpSocket 简写必须是 string。
     - httpGet/tcpSocket 简化由 definitions.httpGetAction.fromString / definitions.tcpSocketAction.fromString 解析；httpGet 的 headers 括号内容作为单个原始字符串放入 httpHeaders，由 definitions.httpGetAction 拆分与校验。
@@ -40,11 +41,14 @@
     {{- include "definitions.probe" (dict "httpGet" "HTTPS example.com 8443 /health" "initialDelaySeconds" 5 "periodSeconds" 10) }}
 */ -}}
 {{- define "definitions.probe" -}}
-  {{- /* exec、grpc、httpGet、tcpSocket（四选一）: 先按 key 是否存在收集动作，再中断多动作，保留唯一生效动作。 */ -}}
+  {{- /* exec、grpc、httpGet、tcpSocket（四选一）: 经 base.get 按规范键存在或非空别名收集动作，再中断多动作，保留唯一生效动作。 */ -}}
   {{- $present := list }}
+  {{- $values := dict }}
   {{- range $_action := list "exec" "grpc" "httpGet" "tcpSocket" }}
-    {{- if hasKey $ $_action }}
+    {{- $_rawYaml := include "base.get" (list $ $_action) }}
+    {{- if or (hasKey $ $_action) (ne (trim $_rawYaml) "") }}
       {{- $present = mustAppend $present $_action }}
+      {{- $_ := set $values $_action $_rawYaml }}
     {{- end }}
   {{- end }}
   {{- if gt (len $present) 1 }}
@@ -57,6 +61,13 @@
   {{- if $present }}
     {{- $action = index $present 0 }}
     {{- $raw := get . $action }}
+    {{- if ne (trim (get $values $action)) "" }}
+      {{- $_wrapped := printf "v:\n%s" (indent 2 (get $values $action)) | fromYaml }}
+      {{- if eq (include "base.isFromYamlError" $_wrapped) "true" }}
+        {{- fail (printf "[definitions.probe] %s: base.get returned invalid YAML" $action) }}
+      {{- end }}
+      {{- $raw = index $_wrapped "v" }}
+    {{- end }}
     {{- if kindIs "invalid" $raw }}
       {{- fail (printf "[definitions.probe] %s: must not be null" $action) }}
     {{- end }}

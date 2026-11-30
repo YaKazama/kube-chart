@@ -12,6 +12,7 @@
     - 只输出 fieldRef、mode、path、resourceFieldRef，其他字段静默忽略；按上述官方顺序输出已生效字段。
     - 字符串简写先按 field 形态匹配，未匹配再按 resource 形态匹配；都不匹配时中断。
     - fieldRef 与 resourceFieldRef 必须恰好存在一个且值非空；两个并存、都缺失或唯一存在的值为空 string/空 map 时中断。
+    - 引用字段识别与取值经 base.get：同级 `<字段>Alias` 非空时优先于规范键，空别名回退规范键；别名与规范键共同参与互斥计数，输出键仍为规范字段名。
     - 引用值为 map 时不校验、补全或改写；为 string 时以空格切分，位次与 DOWNWARD_API_FIELD_ITEM、DOWNWARD_API_RESOURCE_ITEM 的捕获顺序一致，超出位次的段忽略，必需段缺失时中断。
     - 引用值既不是 map 也不是 string 时中断，失败消息包含字段名。
     - path 的 `.` / `..` 段归一化由 base.path 的 rel 模式完成；前导 `..` 由本模板补足拒绝。
@@ -70,9 +71,16 @@
   {{- end }}
 
 
-  {{- /* fieldRef 与 resourceFieldRef（互斥关联字段，必须恰好出现一个）: 先完成互斥校验，再由同一布尔量派生字段名与子模板名。 */ -}}
-  {{- $hasFieldRef := hasKey $ctx "fieldRef" }}
-  {{- $hasResourceFieldRef := hasKey $ctx "resourceFieldRef" }}
+  {{- /* fieldRef 与 resourceFieldRef（互斥关联字段，必须恰好出现一个）: 经 base.get 完成互斥校验，再由同一布尔量派生字段名与子模板名。 */ -}}
+  {{- $values := dict }}
+  {{- range $_key := list "fieldRef" "resourceFieldRef" }}
+    {{- $_rawYaml := include "base.get" (list $ctx $_key) }}
+    {{- if or (hasKey $ctx $_key) (ne (trim $_rawYaml) "") }}
+      {{- $_ := set $values $_key $_rawYaml }}
+    {{- end }}
+  {{- end }}
+  {{- $hasFieldRef := hasKey $values "fieldRef" }}
+  {{- $hasResourceFieldRef := hasKey $values "resourceFieldRef" }}
   {{- if eq $hasFieldRef $hasResourceFieldRef }}
     {{- $_present := list }}
     {{- if $hasFieldRef }}
@@ -86,6 +94,13 @@
   {{- $refKey := ternary "fieldRef" "resourceFieldRef" $hasFieldRef }}
   {{- $refDefine := ternary "definitions.objectFieldSelector" "definitions.resourceFieldSelector" $hasFieldRef }}
   {{- $_refRaw := get $ctx $refKey }}
+  {{- if ne (trim (get $values $refKey)) "" }}
+    {{- $_wrapped := printf "v:\n%s" (indent 2 (get $values $refKey)) | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_wrapped) "true" }}
+      {{- fail (printf "[definitions.downwardAPIVolumeFile] %s: base.get returned invalid YAML" $refKey) }}
+    {{- end }}
+    {{- $_refRaw = index $_wrapped "v" }}
+  {{- end }}
 
   {{- /* 引用值归一: string 按位次组装；map 原样透传；空值与其余类型中断。 */ -}}
   {{- $selector := dict }}

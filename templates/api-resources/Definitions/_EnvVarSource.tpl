@@ -11,6 +11,7 @@
   边界:
     - 只输出当前出现的那一个 *Ref 字段，不包含 valueFrom 父键；父键由调用方添加。
     - 五个字段互斥，同时出现两个及以上时中断并列出实际字段名；未出现任何字段时输出空内容。
+    - 字段识别与取值经 base.get：同级 `<字段>Alias` 非空时优先于规范键，空别名回退规范键；别名与规范键共同参与互斥计数，输出键仍为规范字段名。
     - 本模板只做互斥校验、字段选择与委托；map 与字符串简写的字段解析、校验、缺省与空内容判断均由对应选择器子模板负责。
     - 字段值既不是 map 也不是 string 时由本模板中断；字符串段数不足时由选择器返回空内容。
 
@@ -37,11 +38,14 @@
     (dict "key" "secretKeyRef" "define" "definitions.secretKeySelector")
   }}
 
-  {{- /* 互斥校验: 先收集实际出现的字段，多个并存时在任何委托前中断。 */ -}}
+  {{- /* 互斥校验: 经 base.get 收集实际出现的字段，多个并存时在任何委托前中断。 */ -}}
   {{- $present := list }}
+  {{- $values := dict }}
   {{- range $source := $sources }}
-    {{- if hasKey $ $source.key }}
+    {{- $_rawYaml := include "base.get" (list $ $source.key) }}
+    {{- if or (hasKey $ $source.key) (ne (trim $_rawYaml) "") }}
       {{- $present = mustAppend $present $source.key }}
+      {{- $_ := set $values $source.key $_rawYaml }}
     {{- end }}
   {{- end }}
   {{- if gt (len $present) 1 }}
@@ -49,8 +53,15 @@
   {{- end }}
 
   {{- range $source := $sources }}
-    {{- if hasKey $ $source.key }}
+    {{- if hasKey $values $source.key }}
       {{- $raw := get $ $source.key }}
+      {{- if ne (trim (get $values $source.key)) "" }}
+        {{- $_wrapped := printf "v:\n%s" (indent 2 (get $values $source.key)) | fromYaml }}
+        {{- if eq (include "base.isFromYamlError" $_wrapped) "true" }}
+          {{- fail (printf "[definitions.envVarSource] %s: base.get returned invalid YAML" $source.key) }}
+        {{- end }}
+        {{- $raw = index $_wrapped "v" }}
+      {{- end }}
       {{- if not (or (kindIs "map" $raw) (kindIs "string" $raw)) }}
         {{- fail (printf "[definitions.envVarSource] %s: must be object or string, got '%s'" $source.key (kindOf $raw)) }}
       {{- end }}
