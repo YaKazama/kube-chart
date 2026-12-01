@@ -8,11 +8,13 @@
     - replicas (integer, 可选): 接受整数或整数字符串，缺失不输出，允许显式 0，上限 2147483647。
     - revisionHistoryLimit (integer, 可选): 接受整数或整数字符串，缺失与 0 不输出，正值输出，上限 2147483647。
     - selector (LabelSelector, 必填): 合并基础标签后委托 definitions.labelSelector 渲染。
-    - strategy (DeploymentStrategy, 可选): 归一化 map 或字符串简写后委托 apps.deploymentStrategy 渲染。
+    - strategy (DeploymentStrategy, 可选): map 原样委托 apps.deploymentStrategy 渲染；字符串简写按 type、maxSurge、maxUnavailable 三段捕获，归一化时折叠引号后下传，由该模板完成 type 归一化与滚动参数渲染。
     - template (PodTemplateSpec, 必填): 透传原始上下文并委托 core.podTemplateSpec 渲染。
 
   边界:
     - 只输出 DeploymentSpec 当前层字段，不包含 spec 父键；不解析 LabelSelector、DeploymentStrategy 与 PodTemplateSpec 的内部结构。
+    - strategy 的 type 归一化、type 枚举校验与 Recreate 下的 rollingUpdate 抑制由 apps.deploymentStrategy 负责；本模板只做形态分派、字符串简写语法校验、捕获值引号折叠与字段写入。
+    - strategy 子模板返回空输出时省略 strategy 字段，不中断。
     - 四个整数字段均不内置默认值，缺失或为空时不输出，由 Kubernetes API 自身默认值生效；整数字符串可用，小数浮点与其他类型由 base.int 中断。
 
   入参: 上下文 map，可包含上述 DeploymentSpec 字段以及基础标签和 PodTemplateSpec 所需上下文。
@@ -97,75 +99,29 @@
   {{- end }}
   {{- include "base.field" (list "selector" $selectorOutput "base.map") }}
 
-  {{- /* strategy（DeploymentStrategy）: 可选，将 map 或字符串简写归一化后委托 apps.deploymentStrategy 渲染。 */ -}}
+  {{- /* strategy（DeploymentStrategy）: 可选，map 原样委托；字符串简写捕获后折叠引号再委托 apps.deploymentStrategy 渲染。 */ -}}
   {{- $_strategyRaw := include "base.get" (list . "strategy") }}
   {{- if $_strategyRaw }}
-    {{- $_strategyParsed := $_strategyRaw | fromYaml }}
-    {{- $_strategyIsError := eq (include "base.isFromYamlError" $_strategyParsed) "true" }}
-    {{- $strategy := dict }}
+    {{- $strategy := $_strategyRaw | fromYaml }}
 
-    {{- if not $_strategyIsError }}
-      {{- $_strategyTypeRaw := include "base.get" (list $_strategyParsed "type") }}
-      {{- $strategyType := "RollingUpdate" }}
-      {{- if $_strategyTypeRaw }}
-        {{- $strategyType = include "base.string.normalize" $_strategyTypeRaw | trim }}
-        {{- if eq (lower $strategyType) "recreate" }}
-          {{- $strategyType = "Recreate" }}
-        {{- else if eq (lower $strategyType) "rollingupdate" }}
-          {{- $strategyType = "RollingUpdate" }}
-        {{- end }}
-      {{- end }}
-      {{- $_ := set $strategy "type" $strategyType }}
-
-      {{- if ne $strategyType "Recreate" }}
-        {{- $_strategyRollingUpdateRaw := include "base.get" (list $_strategyParsed "rollingUpdate") | trim }}
-        {{- if $_strategyRollingUpdateRaw }}
-          {{- $strategyRollingUpdate := $_strategyRollingUpdateRaw | fromYaml }}
-          {{- if eq (include "base.isFromYamlError" $strategyRollingUpdate) "true" }}
-            {{- fail "[apps.deploymentSpec] strategy: rollingUpdate must be map type" }}
-          {{- end }}
-          {{- if $strategyRollingUpdate }}
-            {{- $_ := set $strategy "rollingUpdate" (mustDeepCopy $strategyRollingUpdate) }}
-          {{- end }}
-        {{- end }}
-      {{- end }}
-
-    {{- else }}
+    {{- if eq (include "base.isFromYamlError" $strategy) "true" }}
       {{- $_strategyString := include "base.string.normalize" $_strategyRaw | trim }}
-      {{- if not (mustRegexMatch $_const.APPS.DEPLOYMENT.STRATEGY $_strategyString) }}
-        {{- fail "[apps.deploymentSpec] strategy: string does not match the supported strategy format" }}
+      {{- $pattern := $_const.APPS.DEPLOYMENT.STRATEGY }}
+      {{- if not (mustRegexMatch $pattern $_strategyString) }}
+        {{- fail (printf "[apps.deploymentSpec] strategy: does not match %s, got '%s'" $pattern $_strategyString) }}
       {{- end }}
-      {{- $_strategyType := trimAll "\"'" (mustRegexReplaceAll $_const.APPS.DEPLOYMENT.STRATEGY $_strategyString "$1") | trim }}
-      {{- $_strategyMaxSurge := trimAll "\"'" (mustRegexReplaceAll $_const.APPS.DEPLOYMENT.STRATEGY $_strategyString "$2") | trim }}
-      {{- $_strategyMaxUnavailable := trimAll "\"'" (mustRegexReplaceAll $_const.APPS.DEPLOYMENT.STRATEGY $_strategyString "$3") | trim }}
-
-      {{- if or $_strategyType $_strategyMaxSurge $_strategyMaxUnavailable }}
-        {{- $_strategyTypeName := ternary "Recreate" "RollingUpdate" (eq "recreate" (lower $_strategyType)) }}
-        {{- $_ := set $strategy "type" $_strategyTypeName }}
-
-        {{- if eq $_strategyTypeName "RollingUpdate" }}
-          {{- $_strategyRollingUpdate := dict }}
-          {{- if $_strategyMaxSurge }}
-            {{- $_ := set $_strategyRollingUpdate "maxSurge" $_strategyMaxSurge }}
-          {{- end }}
-          {{- if $_strategyMaxUnavailable }}
-            {{- $_ := set $_strategyRollingUpdate "maxUnavailable" $_strategyMaxUnavailable }}
-          {{- end }}
-          {{- if $_strategyRollingUpdate }}
-            {{- $_ := set $strategy "rollingUpdate" $_strategyRollingUpdate }}
-          {{- end }}
-        {{- end }}
-      {{- end }}
+      {{- $strategy = dict
+            "type" (trimAll "\"'" (mustRegexReplaceAll $pattern $_strategyString "$1"))
+            "rollingUpdate" (dict
+              "maxSurge" (trimAll "\"'" (mustRegexReplaceAll $pattern $_strategyString "$2"))
+              "maxUnavailable" (trimAll "\"'" (mustRegexReplaceAll $pattern $_strategyString "$3"))) }}
     {{- end }}
 
-    {{- if $strategy }}
-      {{- $strategyOutput := include "apps.deploymentStrategy" $strategy | fromYaml }}
-      {{- if eq (include "base.isFromYamlError" $strategyOutput) "true" }}
-        {{- fail "[apps.deploymentSpec] strategy: apps.deploymentStrategy returned invalid YAML" }}
-      {{- end }}
-      {{- if not $strategyOutput }}
-        {{- fail "[apps.deploymentSpec] strategy: apps.deploymentStrategy returned empty output" }}
-      {{- end }}
+    {{- $strategyOutput := include "apps.deploymentStrategy" $strategy | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $strategyOutput) "true" }}
+      {{- fail "[apps.deploymentSpec] strategy: apps.deploymentStrategy returned invalid YAML" }}
+    {{- end }}
+    {{- if $strategyOutput }}
       {{- include "base.field" (list "strategy" $strategyOutput "base.map") }}
     {{- end }}
   {{- end }}
