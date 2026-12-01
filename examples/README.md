@@ -26,3 +26,23 @@
 - 容器等嵌套结构也会回退到 `.Context`、`.Values` 取值，Pod 级同名字段（如 `securityContext`、`restartPolicy`、`resources`）会成为容器级默认值；不需要继承时请在容器内显式定义。
 - 注释标注了每个键的优先级与枚举值；抽象字符串与字符串数组按公共约定描述写法。
 - 不包含原生 Kubernetes Deployment map，不需要 `apiVersion`、`kind`、`metadata`、`spec`、`template` 外层包装。
+
+## `apps.daemonSet`
+
+[`DaemonSet.yaml`](DaemonSet.yaml) 是 `apps.daemonSet` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.DaemonSet`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.DaemonSet -}}
+{{- include "apps.daemonSet" . -}}
+```
+
+### 注意事项
+
+- 容器等嵌套结构也会回退到 `.Context`、`.Values` 取值，Pod 级同名字段（如 `securityContext`、`restartPolicy`、`resources`）会成为容器级默认值；不需要继承时请在容器内显式定义。
+- 注释标注了每个键的优先级与枚举值；抽象字符串与字符串数组按公共约定描述写法。
+- `updateStrategy` 支持字符串简写与原生对象；`type` 取值为 `RollingUpdate` 或 `OnDelete`，`type` 为 `OnDelete` 时忽略 `rollingUpdate`。
+- 不包含原生 Kubernetes DaemonSet map，不需要 `apiVersion`、`kind`、`metadata`、`spec`、`template` 外层包装。

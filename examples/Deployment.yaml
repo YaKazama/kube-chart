@@ -175,14 +175,33 @@ Deployment:
       - "<string | object>"
 
   # strategy（string|object，可选）：部署策略；字符串为抽象格式，对象为原生结构。
-  # 优先级：同级 strategyAlias > strategy；对象内 type 缺省为 RollingUpdate。
+  # 优先级：同级 strategyAlias > strategy；对象内 type 缺省时不输出，
+  #   由 API 采用 RollingUpdate。
   # 字符串写法：`<type> [<maxSurge>] [<maxUnavailable>]`，如 `RollingUpdate`、
   #   `Recreate`、`RollingUpdate 1 0%`、`RollingUpdate 25% 10%`。
-  # 分隔符：空白或以下任一标点 `: , / | * ^ @ #`；省略的位置写 "" 或 '' 占位。
-  # 枚举：type = Recreate | RollingUpdate；
-  #   maxSurge = 非负整数或百分比；maxUnavailable = 非负整数或 0%..100%。
+  # 分隔符：相邻位置值之间为一个或多个空白或逗号；不可省略（如 `RollingUpdate1` 无效），
+  #   `:`、`/`、`|`、`*`、`^`、`@`、`#` 不视为分隔符；省略的位置写 "" 或 '' 占位。
+  # 枚举：type = Recreate | RollingUpdate（大小写不敏感）；
+  #   maxSurge = 非负整数或非负整数百分比（无上限）；
+  #   maxUnavailable = 非负整数或 0%..100% 的整数百分比。
+  # 校验：maxSurge 与 maxUnavailable 不可同时等价于 0（含 `0` 与 `0%`）；
+  #   type 为 Recreate 时忽略 rollingUpdate。
   # 完整子项：`#deploymentstrategy-v1-apps`、`#rollingupdatedeployment-v1-apps`。
-  strategy: "<string | object>"
+  strategy:
+    # type（string，可选）：策略类型；缺失时不输出，由 API 采用 RollingUpdate。
+    # 优先级：同级 typeAlias > type。枚举：Recreate | RollingUpdate（大小写不敏感）。
+    type: <string>
+    # rollingUpdate（object，可选）：滚动更新参数；type 为 Recreate 时忽略。
+    # 优先级：同级 rollingUpdateAlias > rollingUpdate；空对象不输出。
+    rollingUpdate:
+      # maxSurge（integer|string，可选）：可超出期望副本数的最大数量。
+      # 优先级：同级 maxSurgeAlias > maxSurge。
+      # 校验：非负整数或非负整数百分比；百分比无上限；省略时不补 API 默认值。
+      maxSurge: "<integer | string>"
+      # maxUnavailable（integer|string，可选）：更新期间不可用的最大数量。
+      # 优先级：同级 maxUnavailableAlias > maxUnavailable。
+      # 校验：非负整数或 0%..100% 的整数百分比；省略时不补 API 默认值。
+      maxUnavailable: "<integer | string>"
 
   # -------------------------------------------------------------------------
   # PodTemplateSpec / PodSpec
