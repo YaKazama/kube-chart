@@ -1,0 +1,56 @@
+{{- /*
+  渲染 Kubernetes StatefulSetUpdateStrategy 字段片段。
+
+  行为 (按 K8s API 规范字段顺序):
+    - rollingUpdate (RollingUpdateStatefulSetStrategy, 可选): type 不为 OnDelete 时读取，非 map 中断；空内容省略该字段；非空 map 委托 definitions.rollingUpdateStatefulSetStrategy 渲染，子模板返回空时不输出该字段。
+    - type (string, 可选): 入参为空时不输出该字段，由 Kubernetes API 采用 RollingUpdate；非空时大小写不敏感匹配 OnDelete、RollingUpdate，归一化为官方值后输出，超出范围中断。
+
+  边界:
+    - 入参是父级已传递的策略 map，本模板不解析字符串简写，不为 *Alias 增加专有处理，不校验入参形态。
+    - type 为空时仅按隐式默认值 RollingUpdate 决定 rollingUpdate 是否渲染，不输出任何替代取值。
+    - type 为字面字符串 null 时不再视为未设置，而按枚举校验中断。
+    - type 为 OnDelete 时不读取 rollingUpdate，入参内容与类型均不判定。
+    - rollingUpdate 缺失、null、空字符串与空 map 归并为空内容，不渲染且不中断；标量、list 等其他形态中断。
+    - 不输出 status 或其他字段。
+
+  入参: 上下文 map，可包含以下字段:
+    - rollingUpdate (RollingUpdateStatefulSetStrategy, 可选) 滚动更新参数
+    - type          (string, 可选)                  更新策略类型
+
+  返回值: 可嵌入 spec.updateStrategy 下的 StatefulSetUpdateStrategy YAML 字段片段。
+
+  示例:
+    {{- include "definitions.statefulSetUpdateStrategy" (dict "type" "OnDelete") }}
+*/ -}}
+{{- define "definitions.statefulSetUpdateStrategy" -}}
+  {{- $allows := list "OnDelete" "RollingUpdate" }}
+
+  {{- /* type（string, 可选）: 按 YAML 标量语义解码并大小写不敏感归一化为官方值；缺失、YAML null 与空字符串均归并为空，字面字符串 null 交由枚举校验拒绝。 */ -}}
+  {{- $type := include "base.string.normalize" (include "base.get" (list . "type")) | trim }}
+  {{- if $type }}
+    {{- $type = include "base.string.enum" (list $type $allows) }}
+  {{- end }}
+
+  {{- /* rollingUpdate（RollingUpdateStatefulSetStrategy, 可选）: type 不为 OnDelete 时读取，非 map 中断，空内容省略，非空 map 委托 definitions.rollingUpdateStatefulSetStrategy。 */ -}}
+  {{- if ne $type "OnDelete" }}
+    {{- $rollingUpdate := include "base.get" (list . "rollingUpdate") | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $rollingUpdate) "true" }}
+      {{- fail "[definitions.statefulSetUpdateStrategy] rollingUpdate: must be map type" }}
+    {{- end }}
+
+    {{- if $rollingUpdate }}
+      {{- $_rollingUpdateRendered := include "definitions.rollingUpdateStatefulSetStrategy" $rollingUpdate | fromYaml }}
+      {{- if eq (include "base.isFromYamlError" $_rollingUpdateRendered) "true" }}
+        {{- fail "[definitions.statefulSetUpdateStrategy] rollingUpdate: definitions.rollingUpdateStatefulSetStrategy returned invalid YAML" }}
+      {{- end }}
+      {{- if $_rollingUpdateRendered }}
+        {{- include "base.field" (list "rollingUpdate" $_rollingUpdateRendered "base.map") }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+
+  {{- /* type（string, 可选）: 为空时不输出该字段，非空时按官方枚举校验后渲染。 */ -}}
+  {{- if $type }}
+    {{- include "base.field" (list "type" $type "" $allows) }}
+  {{- end }}
+{{- end }}

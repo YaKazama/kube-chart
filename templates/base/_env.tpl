@@ -147,6 +147,11 @@ APPS:
   ROLLING_UPDATE:
     MAX_SURGE: "^\\d+(?:%)?$"
     MAX_UNAVAILABLE: "^(?:\\d+|0*(?:100|\\d{1,2})%)$"
+  STATEFUL_SET:
+    # StatefulSet 更新策略简写, 依次捕获必填 type、可选 maxUnavailable、可选 partition; 分隔符仅空白与逗号且不可省略, type 大小写不敏感, 可选段可用空引号占位
+    UPDATE_STRATEGY: "^((?i:rollingupdate|ondelete))(?:[\\s,]+(\"\"|''|\\d+%?))?(?:[\\s,]+(\"\"|''|\\d+))?$"
+    # StatefulSet PVC 保留策略简写, 依次捕获可选 whenDeleted 与可选 whenScaled; 分隔符仅空白与逗号且不可省略, 值大小写不敏感, 空引号占位视为未设置
+    PERSISTENT_VOLUME_CLAIM_RETENTION_POLICY: "^((?i:retain|delete)|\"\"|'')?(?:[\\s,]+((?i:retain|delete)|\"\"|''))?$"
 API_GROUP:
   GROUP_VERSION_DISCOVERY: "^(\\S+\\/\\S+) +([a-z0-9][a-z0-9.]*)$"
   SERVER_ADDRESS_BY_CLIENT_CIDR: "^((?:[0-9]{1,3}\\.){3}[0-9]{1,3}(?:/\\d{1,2})?)\\s+(\\S+)$"
