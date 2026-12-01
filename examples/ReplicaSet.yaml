@@ -1,0 +1,751 @@
+# kube-chart / examples / ReplicaSet.yaml
+# `apps.replicaSet` values 数据结构示例（抽象格式，类型声明）。
+#
+# 推荐调用方式：本资源字段放 `.Values.ReplicaSet`，通过 `Context` 注入。
+#   {{- $_ := set . "Context" .Values.ReplicaSet -}}
+#   {{- include "apps.replicaSet" . -}}
+#
+# 取值顺序由 base.get 统一维护：上下文自身 > .Context > .Values > .Values.global；
+# 同一数据源内：非空 `<key>Alias` > `<key>`，空别名回退规范键，别名不跨数据源。
+#
+# 本文件把字段集中在 `.Values.ReplicaSet`；它们都可以原样上提到 `.Values`
+# 或 `.Values.global`（见下方两节），优先级更低，因此 `.Values` 中的字段
+# 天然是跨资源的全局默认值。
+# 嵌套结构（如容器）也会回退到 `.Context`、`.Values` 取值，Pod 级字段会成为
+# 容器级默认值；若不需要这种继承，请在容器内显式定义或避免在 Pod 级提供该键。
+#
+# 文件来源：imageFileRefs、envFileRefs、envFromFileRefs、resourcesFileRefs
+# （Pod 级与容器级各有 resourcesFileRefs）统一写法为
+#   `- filePath: <Chart 内相对路径>`，可选 `fieldPaths: [<点分路径>, ...]`；
+#   filePath 必填且以 Chart 根为基准，fieldPaths 缺省取文件名去掉扩展名。
+# 解析结果按字段要求分别为：imageFileRefs → string；envFileRefs、envFromFileRefs → array；
+# resourcesFileRefs → object。同类 FileRefs 有有效结果时优先于对应内联字段。
+# 本文件不使用原生 Kubernetes ReplicaSet map：ReplicaSet 字段直接位于 `.Values.ReplicaSet`，
+# 不需要 apiVersion、kind、metadata、spec、template 等外层包装。
+# 本文件只声明每个键的可用类型，不写具体取值，因此不能直接作为 values 渲染；
+# 渲染验证使用等价具体值，抽象格式与原生 map 两种输入分别执行 helm template，输出一致。
+#
+# 注释约定：
+#   类型     写在值位置，如 <string>、<integer>、<boolean>、<object>、<array<object>>；
+#   写法     抽象字符串或数组用 `<占位> [可选占位] (<子项>, ...)` 描述；
+#   分隔符   明确写出可用的分隔符；
+#   枚举     列出全部合法取值；
+#   校验     只写结论（如 RFC1035、≤ 63），不写正则表达式。
+#
+# 官方字段定义：Kubernetes API v1.36
+#   https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/
+# 未列全子项的结构用「完整子项：`#<锚点>`」标注，拼接上述 URL 即直达：
+#   core 组形如 `#podspec-v1-core`，apps 组形如 `#replicasetspec-v1-apps`，
+#   meta 组形如 `#objectmeta-v1-meta`。
+# 标注「完整子项」只说明去哪里查官方字段；模板实际支持范围仍以本文件列出的键为准。
+
+# ---------------------------------------------------------------------------
+# .Values.global：跨子 Chart 全局默认值（仅说明，字段统一写在 ReplicaSet 下）
+# ---------------------------------------------------------------------------
+# `ReplicaSet` 下的所有字段都支持原样提级到这里：优先级最低，可被本 Chart
+# 与所有子 Chart 复用；同一字段在多个层级出现时按优先级取值。
+# 示例（整个 ReplicaSet 结构原封不动搬到 global 下）：
+#   global:
+#     name: <string>
+#     replicas: <integer>
+#     labels:
+#       <string>: <string>
+
+# ---------------------------------------------------------------------------
+# .Values：本 Chart 共享默认值（仅说明，字段统一写在 ReplicaSet 下）
+# ---------------------------------------------------------------------------
+# `ReplicaSet` 下的所有字段同样可以原样提级到这里，优先级高于 `.Values.global`、
+# 低于 `.Context`。
+# 示例：
+#   name: <string>
+#   replicas: <integer>
+#   securityContext:
+#     fsGroup: <integer>
+#
+# 提级边界：整层字段、整个嵌套对象与整个数组都可以提级，例如 `securityContext`、
+# `volumes`、`livenessProbe`；数组元素与嵌套对象内部字段在自身 map 内解析，
+# 不单独回退，例如 toleration 的 `key`、volume source 的 `name`、
+# `livenessProbe.httpGet` 必须在所属元素内定义。
+
+# ---------------------------------------------------------------------------
+# .Values.ReplicaSet：本资源字段（通过 Context 注入）
+# ---------------------------------------------------------------------------
+ReplicaSet:
+  # 完整子项：`#replicaset-v1-apps`（本资源）、`#replicasetspec-v1-apps`（spec 字段）、
+  #   `#podspec-v1-core`（Pod 字段）；本文件只列模板支持的键。
+
+  # -------------------------------------------------------------------------
+  # ObjectMeta
+  # -------------------------------------------------------------------------
+  # 完整子项：`#objectmeta-v1-meta`。
+
+  # fullname（string，可选）：资源全名。
+  # 优先级：fullname > name；同级 fullnameAlias > fullname。
+  # 校验：RFC1035 标签，≤ 63；枚举：无。
+  # fullname: <string>
+
+  # name（string，与 fullname 至少提供一个）：ReplicaSet 名称。
+  # 优先级：fullname > name；同级 nameAlias > name。
+  # 校验：RFC1035 标签，≤ 63；枚举：无。
+  name: <string>
+
+  # namespace（string，可选）：命名空间；缺失或为空时使用 default。
+  # 优先级：同级 namespaceAlias > namespace。
+  # 校验：RFC1123 标签，≤ 63；枚举：无。
+  namespace: <string>
+
+  # generateName（string，可选）：name 为空时生成名称。
+  # 优先级：name 非空时忽略；同级 generateNameAlias > generateName。
+  # 校验：RFC1035 标签，≤ 63；枚举：无。
+  # generateName: <string>
+
+  # labels（object<string,string>，可选）：通用标签；为空且未启用 helmLabels 时回退为 name 标签。
+  # 优先级：labels > helmLabels > .Values.global.labels；同级 labelsAlias > labels。
+  # 写法：`<键>: <值>`；键为标签键 `<prefix>/<name>`（prefix 为小写 DNS 子域，
+  #   name ≤ 63 个字母、数字与 - _ .），值为 ≤ 63 个字母、数字与 - _ .；枚举：无。
+  labels:
+    <string>: <string>
+
+  # helmLabels（boolean，可选）：输出 Helm 标准标签；同名键由 labels 覆盖。
+  # 优先级：labels > helmLabels。枚举：true | false。
+  # helmLabels: <boolean>
+
+  # justNameLabel（boolean，可选）：仅输出 name 标签，忽略 labels 与 helmLabels。
+  # 优先级：justNameLabel > labels > helmLabels。枚举：true | false。
+  # justNameLabel: <boolean>
+
+  # annotations（object<string,string>，可选）：ReplicaSet 注解；值必须为 string。
+  # 优先级：同级 annotationsAlias > annotations > .Values.global.annotations。
+  # 写法：`<键>: <值>`；键 ≤ 253 字符，值任意字符串；枚举：无。
+  annotations:
+    <string>: <string>
+
+  # podAnnotations（object<string,string>，可选）：PodTemplateSpec 注解；值必须为 string。
+  # 优先级：同级 podAnnotationsAlias > podAnnotations；PodTemplateSpec 不读取 annotations。
+  # 写法：`<键>: <值>`；枚举：无。
+  podAnnotations:
+    <string>: <string>
+
+  # -------------------------------------------------------------------------
+  # ReplicaSetSpec
+  # -------------------------------------------------------------------------
+
+  # minReadySeconds（integer，可选）：新 Pod 就绪后保持的最小秒数；显式 0 有效，缺失时不输出。
+  # 优先级：同级 minReadySecondsAlias > minReadySeconds。
+  # 校验：整数 0..2147483647；枚举：无。
+  minReadySeconds: <integer>
+
+  # replicas（integer，可选）：期望副本数；显式 0 有效，缺失时由 API 默认值生效。
+  # 优先级：同级 replicasAlias > replicas。
+  # 校验：整数 0..2147483647；枚举：无。
+  replicas: <integer>
+
+  # selector（object，必填）：Pod 标签选择器；matchLabels 会与基础标签合并，用户值优先。
+  # 优先级：同级 selectorAlias > selector；matchLabels > 基础标签（labels/helmLabels/name）。
+  # 完整子项：`#labelselector-v1-meta`（表达式元素为 `#labelselectorrequirement-v1-meta`）。
+  selector:
+    # matchLabels（object<string,string>，最终必填）：精确匹配标签；缺失时由基础标签补齐。
+    # 优先级：matchLabels > 基础标签；同级 matchLabelsAlias > matchLabels。
+    # 写法：`<键>: <值>`，键值规则同 ReplicaSet labels；枚举：无。
+    matchLabels:
+      <string>: <string>
+    # matchExpressions（array<string|object>，可选）：标签表达式；字符串简写或原生对象。
+    # 优先级：同级 matchExpressionsAlias > matchExpressions。
+    # 字符串写法（三选一）：
+    #   相等/不等   `<key> = <value>`、`<key> == <value>`、`<key> != <value>`
+    #   集合        `<key> in (<v1>, <v2>)`、`<key> notin (<v1>, <v2>)`
+    #   存在        `<key>`（Exists）、`!<key>`（DoesNotExist）
+    # 分隔符：key 与运算符之间为空白（`=`、`!=` 两侧可省略空白）；括号内为逗号。
+    # 枚举：operator = In | NotIn | Exists | DoesNotExist。
+    matchExpressions:
+      - "<string | object>"
+
+  # -------------------------------------------------------------------------
+  # PodTemplateSpec / PodSpec
+  # 字段与 ReplicaSetSpec 同级；不需要 template、spec 或 metadata 包装。
+  # -------------------------------------------------------------------------
+
+  # activeDeadlineSeconds（integer，可选）：Pod 运行截止秒数；0 省略。
+  # 优先级：同级 activeDeadlineSecondsAlias > activeDeadlineSeconds。
+  # 校验：正整数；枚举：无。
+  activeDeadlineSeconds: <integer>
+
+  # automountServiceAccountToken（boolean，可选）：仅 true 输出。
+  # 优先级：同级 automountServiceAccountTokenAlias > automountServiceAccountToken。
+  # 枚举：true | false。
+  automountServiceAccountToken: <boolean>
+
+  # dnsPolicy（string，可选）：DNS 策略；大小写不敏感。
+  # 优先级：同级 dnsPolicyAlias > dnsPolicy。
+  # 枚举：ClusterFirstWithHostNet | ClusterFirst | Default | None。
+  dnsPolicy: <string>
+
+  # hostname（string，可选）：Pod 主机名。
+  # 优先级：同级 hostnameAlias > hostname。
+  # 校验：RFC1035 标签，≤ 63；枚举：无。
+  hostname: <string>
+
+  # hostnameOverride（string，可选）：覆盖 Pod 主机名；与 hostNetwork、setHostnameAsFQDN 互斥。
+  # 优先级：同级 hostnameOverrideAlias > hostnameOverride。
+  # 校验：RFC1123 标签，≤ 63；枚举：无。
+  # hostnameOverride: <string>
+
+  # subdomain（string，可选）：Pod 子域名；模板不校验。
+  # 优先级：同级 subdomainAlias > subdomain。枚举：无。
+  subdomain: <string>
+
+  # hostIPC / hostNetwork / hostPID（boolean，可选）：仅 true 输出；
+  # hostPID 与 shareProcessNamespace 不能同时为 true。
+  # 优先级：同级 <key>Alias > <key>。枚举：true | false。
+  # hostIPC: <boolean>
+  # hostNetwork: <boolean>
+  # hostPID: <boolean>
+
+  # hostUsers（boolean，可选）：true 与 false 均输出。
+  # 优先级：同级 hostUsersAlias > hostUsers。枚举：true | false。
+  hostUsers: <boolean>
+
+  # setHostnameAsFQDN（boolean，可选）：仅 true 输出；与 hostnameOverride 互斥。
+  # 优先级：同级 setHostnameAsFQDNAlias > setHostnameAsFQDN。枚举：true | false。
+  setHostnameAsFQDN: <boolean>
+
+  # shareProcessNamespace（boolean，可选）：仅 true 输出；与 hostPID 不能同时为 true。
+  # 优先级：同级 shareProcessNamespaceAlias > shareProcessNamespace。枚举：true | false。
+  shareProcessNamespace: <boolean>
+
+  # hostAliases（array<string|object>，可选）：/etc/hosts 条目；字符串项或原生对象。
+  # 优先级：同级 hostAliasesAlias > hostAliases。
+  # 字符串写法：`<ip> <hostname> [hostname...]`，如 `127.0.0.1 localhost api.local`。
+  # 分隔符：空白或逗号；ip 为 IPv4 或 IPv6；hostname 为 DNS 域名（≤ 253）。
+  # 枚举：无。完整子项：`#hostalias-v1-core`。
+  hostAliases:
+    - ip: <string>
+      hostnames:
+        - <string>
+
+  # imagePullSecrets（array<string|object>，可选）：镜像拉取凭据；字符串项补齐 name。
+  # 优先级：同级 imagePullSecretsAlias > imagePullSecrets > .Values.global.imagePullSecrets。
+  # 字符串写法：直接写 `<name>`，如 `demo-registry`。
+  # 校验：name 为 RFC1035 标签，≤ 63；枚举：无。完整子项：`#localobjectreference-v1-core`。
+  imagePullSecrets:
+    - name: <string>
+
+  # nodeName（string，可选）：直接调度到指定节点；模板不校验。
+  # 优先级：同级 nodeNameAlias > nodeName。枚举：无。
+  nodeName: <string>
+
+  # nodeSelector（object<string,string>，可选）：节点标签选择器；模板不校验键值语法。
+  # 优先级：同级 nodeSelectorAlias > nodeSelector。
+  # 写法：`<标签键>: <标签值>`，键值规则同 ReplicaSet labels；枚举：无。
+  nodeSelector:
+    <string>: <string>
+
+  # os（string|object，可选）：Pod 操作系统；字符串为抽象格式。
+  # 优先级：同级 osAlias > os。枚举：linux | windows（大小写不敏感）。
+  # 完整子项：`#podos-v1-core`。
+  os: "<string | object>"
+
+  # preemptionPolicy（string，可选）：抢占策略；大小写不敏感。
+  # 优先级：同级 preemptionPolicyAlias > preemptionPolicy。
+  # 枚举：Never | PreemptLowerPriority。
+  preemptionPolicy: <string>
+
+  # priorityClassName（string，可选）：优先级类名；模板不校验。
+  # 优先级：同级 priorityClassNameAlias > priorityClassName。枚举：无。
+  priorityClassName: <string>
+
+  # readinessGates（array<string|object>，可选）：就绪门；字符串项补齐 conditionType。
+  # 优先级：同级 readinessGatesAlias > readinessGates。
+  # 字符串写法：直接写 `<conditionType>`，如 `example.com/ready`；模板不校验。
+  # 枚举：无。完整子项：`#podreadinessgate-v1-core`。
+  readinessGates:
+    - conditionType: <string>
+
+  # resourceClaims（array<string|object>，可选）：Pod 级资源声明。
+  # 优先级：同级 resourceClaimsAlias > resourceClaims。
+  # 字符串写法：`<name> [resourceClaimName] [resourceClaimTemplateName]`，1-3 段。
+  # 分隔符：空白或逗号；resourceClaimName 与 resourceClaimTemplateName 必须恰有一个。
+  # 枚举：无。完整子项：`#podresourceclaim-v1-core`。
+  resourceClaims:
+    - name: <string>
+      resourceClaimName: <string>
+      # resourceClaimTemplateName: <string>
+
+  # resourcesFileRefs（array<object>，可选）：从 Chart 内文件读取 Pod 级资源。
+  # 优先级：resourcesFileRefs > resources。
+  # 写法：每项 `filePath` 必填，`fieldPaths` 可选；解析结果必须为 object。
+  # 枚举：无。
+  resourcesFileRefs:
+    - filePath: <string>
+      fieldPaths:
+        - <string>
+
+  # resources（object，可选）：Pod 级资源。
+  # 优先级：resourcesFileRefs > resources；同级 resourcesAlias > resources。
+  # limits/requests 支持 object 或位置字符串：
+  #   `[cpu] [memory] [ephemeral-storage] ([hugepages-size] [hugepages-max])`
+  # 分隔符：空白或逗号；括号内固定两个位置；省略的位置写 ""、'' 或 0 占位。
+  # Pod 级只接受 cpu、memory、hugepages-<size>，忽略 ephemeral-storage 与 claims。
+  # 校验：cpu 为非负整数或最多 3 位小数的核数，或 `<整数>m` 毫核；
+  #   memory 与 ephemeral-storage 为 Kubernetes Quantity；
+  #   hugepages 为整数 + 可选单位 Ki|Mi|Gi|Ti|Pi|Ei，且 max 与 size 同单位、成整数倍。
+  # 示例：`500m 512Mi`、`0 512Mi`、`"" "" "" (2Mi 1024Mi)`；枚举：无。
+  # 完整子项：`#resourcerequirements-v1-core`（claims 元素为 `#resourceclaim-v1-core`）。
+  resources:
+    limits: "<string | object>"
+    requests: "<string | object>"
+
+  # restartPolicy（string，可选）：Pod 重启策略；大小写不敏感。
+  # 优先级：同级 restartPolicyAlias > restartPolicy。
+  # 枚举：Always | OnFailure | Never。
+  restartPolicy: <string>
+
+  # runtimeClassName（string，可选）：运行时类；模板不校验。
+  # 优先级：同级 runtimeClassNameAlias > runtimeClassName。枚举：无。
+  runtimeClassName: <string>
+
+  # schedulerName（string，可选）：调度器名；模板不校验。
+  # 优先级：同级 schedulerNameAlias > schedulerName。枚举：无。
+  schedulerName: <string>
+
+  # securityContext（object，可选）：Pod 安全上下文，同时作为容器安全上下文的默认值。
+  # 优先级：同级 securityContextAlias > securityContext。
+  # 校验：整数字段为非负整数；枚举：
+  #   fsGroupChangePolicy = Always | OnRootMismatch；
+  #   seLinuxChangePolicy = MountOption | Recursive；
+  #   supplementalGroupsPolicy = Merge | Strict；
+  #   seccompProfile.type = Localhost | RuntimeDefault | Unconfined。
+  # 完整子项：`#podsecuritycontext-v1-core`；未展开的子项包括
+  #   appArmorProfile（`#apparmorprofile-v1-core`）、seLinuxOptions（`#selinuxoptions-v1-core`）、
+  #   seLinuxChangePolicy、supplementalGroupsPolicy、sysctls（`#sysctl-v1-core`）、
+  #   windowsOptions（`#windowssecuritycontextoptions-v1-core`）。
+  securityContext:
+    fsGroup: <integer>
+    fsGroupChangePolicy: <string>
+    runAsNonRoot: <boolean>
+    runAsUser: <integer>
+    supplementalGroups:
+      - <integer>
+    seccompProfile:
+      type: <string>
+      # localhostProfile: <string>
+
+  # serviceAccountName（string，可选）：服务账号名；模板不校验。
+  # 优先级：同级 serviceAccountNameAlias > serviceAccountName。枚举：无。
+  serviceAccountName: <string>
+
+  # terminationGracePeriodSeconds（integer，可选）：优雅终止秒数；显式 0 有效。
+  # 优先级：同级 terminationGracePeriodSecondsAlias > terminationGracePeriodSeconds。
+  # 校验：非负整数；枚举：无。
+  terminationGracePeriodSeconds: <integer>
+
+  # tolerations（array<object>，可选）：污点容忍；每项为对象。
+  # 优先级：同级 tolerationsAlias > tolerations。
+  # 写法：`key`、`operator`、`value`、`effect`、`tolerationSeconds`；key 为标签键。
+  # 枚举：effect = NoExecute | NoSchedule | PreferNoSchedule；
+  #   operator = Equal | Exists | Gt | Lt。
+  # 完整子项：`#toleration-v1-core`。
+  tolerations:
+    - key: <string>
+      operator: <string>
+      effect: <string>
+      # tolerationSeconds: <integer>
+      # value: <string>
+
+  # topologySpreadConstraints（array<object>，可选）：拓扑分布约束；每项为对象。
+  # 优先级：同级 topologySpreadConstraintsAlias > topologySpreadConstraints。
+  # 校验：maxSkew、minDomains 为正整数；topologyKey、matchLabelKeys 为标签键；
+  #   matchLabelKeys 为 array<string>，需要 labelSelector 同时存在。
+  # 枚举：whenUnsatisfiable = DoNotSchedule | ScheduleAnyway；
+  #   nodeAffinityPolicy / nodeTaintsPolicy = Honor | Ignore。
+  # 完整子项：`#topologyspreadconstraint-v1-core`。
+  topologySpreadConstraints:
+    - maxSkew: <integer>
+      topologyKey: <string>
+      whenUnsatisfiable: <string>
+      # minDomains: <integer>
+      # nodeAffinityPolicy: <string>
+      # nodeTaintsPolicy: <string>
+      # matchLabelKeys:
+      #   - <string>
+      labelSelector:
+        matchLabels:
+          <string>: <string>
+
+  # affinity（object，可选）：调度亲和性；支持原生长键和 preferred/required 短键。
+  # 优先级：affinity 内字段 > 同级 nodeAffinity/podAffinity/podAntiAffinity；
+  #   短键与长键同时非空时中断；术语级原生容器键与同级字段同时非空时中断。
+  # 枚举：由下层 operator / effect 字段决定。
+  # 完整子项：`#affinity-v1-core`；本文件只展开 podAntiAffinity.preferred，
+  #   nodeAffinity、podAffinity、required 与官方长键写法见 `#nodeaffinity-v1-core`、
+  #   `#podaffinity-v1-core`、`#podantiaffinity-v1-core`。
+  affinity:
+    # podAntiAffinity（object，可选）：Pod 反亲和性。
+    # 优先级：同级 podAntiAffinityAlias > podAntiAffinity。
+    podAntiAffinity:
+      # preferred（array，可选）：软性反亲和；长键为 preferredDuringSchedulingIgnoredDuringExecution。
+      # 优先级：preferred 与长键互斥，不可同时设置。
+      # 完整子项：`#weightedpodaffinityterm-v1-core`（术语字段 `#podaffinityterm-v1-core`）。
+      preferred:
+        # weight（integer，必填）：权重 1..100。
+        # 优先级：weight > weightAlias。枚举：无。
+        - weight: <integer>
+          # topologyKey（string，必填）：拓扑域节点标签键。
+          # 优先级：同级 topologyKeyAlias > topologyKey。枚举：无。
+          topologyKey: <string>
+          # labelSelector（object，可选）：Pod 标签选择器，写法同 ReplicaSet selector。
+          # 优先级：同级 labelSelectorAlias > labelSelector。
+          labelSelector:
+            matchLabels:
+              <string>: <string>
+          # 也可直接在术语级写 podAffinityTerm / namespaces / namespaceSelector /
+          # matchLabelKeys / mismatchLabelKeys，见 definitions.podAntiAffinity 契约。
+      # required（array，可选）：硬性反亲和；长键为 requiredDuringSchedulingIgnoredDuringExecution。
+      # required: "<array<object>>"
+
+  # -------------------------------------------------------------------------
+  # initContainers
+  # -------------------------------------------------------------------------
+
+  # initContainers（array<object>，可选）：初始化容器；容器字段规则与 containers 相同。
+  # 优先级：同级 initContainersAlias > initContainers。枚举：无。
+  # 完整子项：`#container-v1-core`；本文件只示例部分容器字段。
+  initContainers:
+    - name: <string>
+      image: <string>
+      command:
+        - <string>
+      resources:
+        requests: "<string | object>"
+
+  # -------------------------------------------------------------------------
+  # containers
+  # -------------------------------------------------------------------------
+
+  # containers（array<object>，必填）：容器列表；每项字段直接位于容器对象内。
+  # 优先级：同级 containersAlias > containers；容器内字段遵循各自优先级。枚举：无。
+  # 完整子项：`#container-v1-core`；本文件列出模板支持的键，官方其余字段不参与渲染。
+  containers:
+    # name（string，必填）：容器名；规范化为小写。
+    # 优先级：同级 nameAlias > name。校验：RFC1123 标签，≤ 63；枚举：无。
+    - name: <string>
+
+      # imageFileRefs（array<object>，可选）：从 Chart 内文件读取镜像引用。
+      # 优先级：imageFileRefs > image。
+      # 写法：每项 `filePath` 必填，`fieldPaths` 可选；解析结果必须是 string。
+      # 枚举：无。
+      imageFileRefs:
+        - filePath: <string>
+          fieldPaths:
+            - <string>
+
+      # image（string，必填）：镜像引用。
+      # 优先级：imageFileRefs > image；同级 imageAlias > image。枚举：无。
+      image: <string>
+
+      # imagePullPolicy（string，可选）：镜像拉取策略；大小写不敏感。
+      # 优先级：同级 imagePullPolicyAlias > imagePullPolicy。
+      # 枚举：Always | Never | IfNotPresent。
+      imagePullPolicy: <string>
+
+      # command（array<string>，可选）：容器入口命令；按数组原样输出。
+      # 优先级：同级 commandAlias > command。枚举：无。
+      command:
+        - <string>
+
+      # args（array<string>，可选）：容器启动参数；按数组原样输出。
+      # 优先级：同级 argsAlias > args。枚举：无。
+      args:
+        - <string>
+
+      # ports（array<string|object>，可选）：容器端口；字符串为抽象格式。
+      # 优先级：同级 portsAlias > ports。
+      # 字符串写法：[<hostIP>,][<hostPort>,]<containerPort>[/<protocol>][#<name>]
+      #   例：`80`、`8080,80`、`127.0.0.1,8080,80/tcp#http`、`80#http`。
+      # 分隔符：` , ` 与 `/`、`#` 两侧都不留空格。
+      # 校验：端口 1..65535；name 为 IANA 服务名，≤ 15 且至少含一个字母。
+      # 枚举：protocol = SCTP | TCP | UDP。
+      # 完整子项：`#containerport-v1-core`。
+      ports:
+        - containerPort: <integer>
+          # hostIP: <string>
+          # hostPort: <integer>
+          # name: <string>
+          # protocol: <string>
+
+      # envFileRefs（array<object>，可选）：从 Chart 内文件读取 env 数组。
+      # 优先级：envFileRefs > env。
+      # 写法：每项 `filePath` 必填，`fieldPaths` 可选；解析结果必须是 array。
+      # 枚举：无。
+      envFileRefs:
+        - filePath: <string>
+          fieldPaths:
+            - <string>
+
+      # env（array<object>，可选）：环境变量；每项 name 必填，value 与 valueFrom 互斥。
+      # 优先级：envFileRefs > env；同级 envAlias > env。
+      # valueFrom 字符串写法：`<keyword> <其余段>`，第一段为关键字，其余按子格式解析。
+      # 分隔符：关键字与其余段之间为空白或逗号；各子格式内部同为空白或逗号。
+      #   cm|configMap  `<name> <key> [optional]`
+      #   secret        `<name> <key> [optional]`
+      #   field         `<fieldPath> [apiVersion]`，fieldPath 取 metadata.name、
+      #                 metadata.namespace、metadata.uid、metadata.labels['<k>']、
+      #                 metadata.annotations['<k>']、spec.nodeName、
+      #                 spec.serviceAccountName、status.hostIP、status.podIP、status.podIPs
+      #   resource      `<limits|requests>.<cpu|memory|ephemeral-storage> [containerName] [divisor]`
+      #   file          `<volumeName> <path> <key> [optional]`
+      # 枚举：optional = true | false。
+      # 完整子项：`#envvar-v1-core`（valueFrom 为 `#envvarsource-v1-core`）。
+      env:
+        - name: <string>
+          value: <string>
+          # valueFrom: "<string | object>"
+
+      # envFromFileRefs（array<object>，可选）：从 Chart 内文件读取 envFrom 数组。
+      # 优先级：envFromFileRefs > envFrom。
+      # 写法：每项 `filePath` 必填，`fieldPaths` 可选；解析结果必须是 array。
+      # 枚举：无。
+      envFromFileRefs:
+        - filePath: <string>
+          fieldPaths:
+            - <string>
+
+      # envFrom（array<string|object>，可选）：批量环境变量来源；字符串为抽象格式。
+      # 优先级：envFromFileRefs > envFrom；同级 envFromAlias > envFrom。
+      # 字符串写法：`<cm|configMap|secret> <name> [prefix] [optional]`
+      #   例：`cm app-config`、`secret db-creds /db`、`configMap app-config /app true`。
+      # 分隔符：空白或逗号；关键字大小写不敏感。枚举：optional = true | false。
+      # 完整子项：`#envfromsource-v1-core`。
+      envFrom:
+        - configMapRef: "<string | object>"
+          # prefix: <string>
+          # secretRef: "<string | object>"
+
+      # resourcesFileRefs（array<object>，可选）：从 Chart 内文件读取容器资源。
+      # 优先级：resourcesFileRefs > resources。
+      # 写法：每项 `filePath` 必填，`fieldPaths` 可选；解析结果必须为 object。
+      # 枚举：无。
+      resourcesFileRefs:
+        - filePath: <string>
+          fieldPaths:
+            - <string>
+
+      # resources（object，可选）：容器资源请求/限制。
+      # 优先级：resourcesFileRefs > resources；同级 resourcesAlias > resources。
+      # limits/requests 支持 object 或位置字符串：
+      #   `[cpu] [memory] [ephemeral-storage] ([hugepages-size] [hugepages-max])`
+      # 分隔符：空白或逗号；括号内固定两个位置；省略的位置写 ""、'' 或 0 占位。
+      # 校验：cpu 为非负整数或最多 3 位小数的核数，或 `<整数>m` 毫核；
+      #   memory/ephemeral-storage 为 Kubernetes Quantity；
+      #   hugepages 为整数 + 可选单位 Ki|Mi|Gi|Ti|Pi|Ei，且 max 与 size 同单位、成整数倍。
+      # 示例：`250m 256Mi 1Gi (2Mi 1024Mi)`、`100m 128Mi`。
+      # claims（array<string|object>，可选）：资源声明；字符串写法 `<name> [request]`，
+      # 1-2 段，分隔符为空白或逗号，仅容器级有效。枚举：无。
+      # 完整子项：`#resourcerequirements-v1-core`（claims 元素为 `#resourceclaim-v1-core`）。
+      resources:
+        claims:
+          - name: <string>
+            # request: <string>
+        limits: "<string | object>"
+        requests: "<string | object>"
+
+      # livenessProbe（object，可选）：存活探针；exec/grpc/httpGet/tcpSocket 四选一。
+      # 优先级：同级 livenessProbeAlias > livenessProbe。
+      # 字符串写法：
+      #   httpGet    `[scheme] [host] [port] [path] [headers (<name> <value>, ...)]`
+      #   tcpSocket  `[host] <port>`
+      #   grpc       `[service] <port>`
+      #   exec       array<string>，每项为一条命令
+      # 分隔符：空白或逗号；headers 内 name 与 value 之间为空白或逗号，条目之间为逗号。
+      # 枚举：scheme = HTTP | HTTPS。
+      # 完整子项：`#probe-v1-core`；动作分别为 `#execaction-v1-core`、
+      #   `#httpgetaction-v1-core`、`#tcpsocketaction-v1-core`、`#grpcaction-v1-core`，
+      #   响应头为 `#httpheader-v1-core`。
+      livenessProbe:
+        httpGet: "<string | object>"
+        # exec:
+        #   - <string>
+        # grpc: "<string | object>"
+        # tcpSocket: "<string | object>"
+        # initialDelaySeconds / periodSeconds / timeoutSeconds / failureThreshold
+        # 均为 integer，可选；校验：非负整数。
+        initialDelaySeconds: <integer>
+        periodSeconds: <integer>
+        timeoutSeconds: <integer>
+        failureThreshold: <integer>
+        # successThreshold: <integer>
+        # terminationGracePeriodSeconds: <integer>
+
+      # readinessProbe（object，可选）：就绪探针；动作规则同 livenessProbe。
+      # 优先级：同级 readinessProbeAlias > readinessProbe。
+      # 完整子项：`#probe-v1-core`。
+      readinessProbe:
+        tcpSocket: "<string | object>"
+        periodSeconds: <integer>
+
+      # startupProbe（object，可选）：启动探针；动作规则同 livenessProbe。
+      # 优先级：同级 startupProbeAlias > startupProbe。
+      # 完整子项：`#probe-v1-core`。
+      startupProbe:
+        exec:
+          - <string>
+        failureThreshold: <integer>
+
+      # lifecycle（object，可选）：生命周期回调；postStart/preStop 各只能有一个动作。
+      # 优先级：同级 lifecycleAlias > lifecycle。
+      # 写法：exec 为 array<string>；sleep 为整数或整数字符串；
+      #   httpGet / tcpSocket 与探针同名动作写法一致。
+      # 枚举：stopSignal 为 Kubernetes v1.36 信号枚举（如 SIGTERM），且需要 os.name 非空。
+      # 完整子项：`#lifecycle-v1-core`；handler 为 `#lifecyclehandler-v1-core`，
+      #   sleep 为 `#sleepaction-v1-core`。
+      lifecycle:
+        postStart:
+          exec:
+            - <string>
+        preStop:
+          sleep: "<integer | string>"
+        stopSignal: <string>
+
+      # securityContext（object，可选）：容器安全上下文；未定义的键回退到 Pod 级同名键。
+      # 优先级：同级 securityContextAlias > securityContext > Pod 级 securityContext。
+      # 校验：整数字段为非负整数；枚举：
+      #   procMount = Default | Unmasked；
+      #   seccompProfile.type = Localhost | RuntimeDefault | Unconfined。
+      # 完整子项：`#securitycontext-v1-core`；capabilities、seccompProfile、appArmorProfile、
+      #   seLinuxOptions、windowsOptions 分别为 `#capabilities-v1-core`、
+      #   `#seccompprofile-v1-core`、`#apparmorprofile-v1-core`、`#selinuxoptions-v1-core`、
+      #   `#windowssecuritycontextoptions-v1-core`。
+      securityContext:
+        allowPrivilegeEscalation: <boolean>
+        privileged: <boolean>
+        readOnlyRootFilesystem: <boolean>
+        runAsNonRoot: <boolean>
+        runAsUser: <integer>
+        # add/drop（array<string>）：元素可写多个能力，用空白、逗号或分号分隔；
+        # 名称可带 CAP_ 前缀，大小写不敏感，输出统一大写。
+        capabilities:
+          add:
+            - <string>
+          drop:
+            - <string>
+        # procMount: <string>
+        seccompProfile:
+          type: <string>
+
+      # volumeMounts（array<string|object>，可选）：卷挂载；字符串为抽象格式。
+      # 优先级：同级 volumeMountsAlias > volumeMounts。
+      # 字符串写法：`<name> <mountPath> [subPath|subPathExpr] [readOnly] [recursiveReadOnly] [mountPropagation]`
+      #   例：`data /data`、`cfg /etc/app config.yaml true IfPossible None`。
+      # 分隔符：空白或逗号；第 3 段写成 `$(VAR_NAME)` 时按 subPathExpr 处理，否则按 subPath。
+      # 校验：mountPath 非空且不含冒号；recursiveReadOnly 非空时 readOnly 必须为 true。
+      # 枚举：recursiveReadOnly = Disabled | IfPossible | Enabled；
+      #   mountPropagation = Bidirectional | HostToContainer | None。
+      # 完整子项：`#volumemount-v1-core`。
+      volumeMounts:
+        - name: <string>
+          mountPath: <string>
+          # subPath: <string>
+          # subPathExpr: <string>
+          # readOnly: <boolean>
+          # recursiveReadOnly: <string>
+          # mountPropagation: <string>
+
+      # volumeDevices（array<string|object>，可选）：块设备映射；字符串为抽象格式。
+      # 优先级：同级 volumeDevicesAlias > volumeDevices。
+      # 字符串写法：`<name> <devicePath>`，例 `data /dev/xvda`。
+      # 分隔符：空白或逗号。校验：name 为 RFC1123 标签；devicePath 为绝对路径；枚举：无。
+      # 完整子项：`#volumedevice-v1-core`。
+      volumeDevices:
+        - name: <string>
+          devicePath: <string>
+
+      # resizePolicy（array<string|object>，可选）：资源调整策略；字符串为抽象格式。
+      # 优先级：同级 resizePolicyAlias > resizePolicy。
+      # 字符串写法：`<resourceName> [restartPolicy]`，例 `cpu RestartContainer`。
+      # 分隔符：空白或逗号。
+      # 枚举：resourceName = cpu | memory；restartPolicy = NotRequired | RestartContainer。
+      # 完整子项：`#containerresizepolicy-v1-core`。
+      resizePolicy:
+        - resourceName: <string>
+          # restartPolicy: <string>
+
+      # restartPolicyRules（array<string|object>，可选）：重启规则；字符串为抽象格式。
+      # 优先级：同级 restartPolicyRulesAlias > restartPolicyRules。
+      # 字符串写法：`restart <operator> (<int>, <int>, ...)`，例 `restart in (0, 1)`。
+      # 分隔符：关键字与 operator 之间、operator 与括号之间为空白或逗号；括号内为逗号。
+      # 枚举：action = Restart；operator = In | NotIn。
+      # 完整子项：`#containerrestartrule-v1-core`
+      #   （exitCodes 为 `#containerrestartruleonexitcodes-v1-core`）。
+      restartPolicyRules:
+        - action: <string>
+          exitCodes:
+            operator: <string>
+            values:
+              - <integer>
+
+      # restartPolicy（string，可选）：容器重启策略；大小写不敏感。
+      # 优先级：同级 restartPolicyAlias > restartPolicy。
+      # 枚举：Always | OnFailure | Never。
+      restartPolicy: <string>
+
+      # stdin / stdinOnce / tty（boolean，可选）：标准输入与 TTY；显式 false 也输出。
+      # 优先级：同级 <key>Alias > <key>。枚举：true | false。
+      stdin: <boolean>
+      stdinOnce: <boolean>
+      tty: <boolean>
+
+      # terminationMessagePath（string，可选）：终止消息文件路径。
+      # 优先级：同级 terminationMessagePathAlias > terminationMessagePath。枚举：无。
+      terminationMessagePath: <string>
+
+      # terminationMessagePolicy（string，可选）：终止消息策略；大小写不敏感。
+      # 优先级：同级 terminationMessagePolicyAlias > terminationMessagePolicy。
+      # 枚举：File | FallbackToLogsOnError。
+      terminationMessagePolicy: <string>
+
+      # workingDir（string，可选）：工作目录。
+      # 优先级：同级 workingDirAlias > workingDir。枚举：无。
+      workingDir: <string>
+
+  # -------------------------------------------------------------------------
+  # volumes
+  # -------------------------------------------------------------------------
+
+  # volumes（array<string|object>，可选）：卷定义；字符串为抽象格式。
+  # 优先级：同级 volumesAlias > volumes。
+  # 字符串写法：`<type> <name> [<source 简写>]`，如 `emptyDir cache`、
+  #   `cm config app-config`、`secret creds db-creds`、`pvc data demo-data`。
+  # 分隔符：type 与 name 之间、name 与 source 之间为空白（source 内部不允许空格，需用子格式）。
+  # source 简写按 type 解析（`api` 等同 `downwardAPI`），分隔符同为空白或逗号：
+  #   cm|configMap|secret       `<name> [optional] [defaultMode] [items (<key> <path> [mode], ...)]`
+  #                             items 条目以空格分隔字段、以逗号分隔条目
+  #   csi                       `<driver> [nodePublishSecretRef] [fsType] [readOnly] [attr|volumeAttributes (<key> <value>, ...)]`
+  #                             属性条目以冒号或空格分隔 key 与 value，以逗号分隔条目
+  #   downwardAPI               `[defaultMode] [items (<item>, ...)]`，item 二选一：
+  #                             `<path> [mode] field <fieldPath> [apiVersion]`
+  #                             `<path> [mode] resource <resource> [containerName] [divisor]`
+  #   emptyDir                  `[medium] [sizeLimit]`，如 `Memory 1Gi`
+  #   fc                        `[lun] <fsType> [readOnly] [targetWWNs (<v>, ...)] [wwids (<v>, ...)]`
+  #   hostPath                  `<path> [type]`
+  #                             type = ""|DirectoryOrCreate|Directory|FileOrCreate|File|Socket|CharDevice|BlockDevice
+  #   image                     `<reference> [pullPolicy]`，pullPolicy = Always|IfNotPresent|Never
+  #   iscsi                     `<iqn> <lun> <targetPortal> [fsType] [readOnly] [iscsiInterface]`
+  #                             `[initiatorName] [chap (<discovery>, <session>)] [portals (<ip>, ...)] [<secretRef.name>]`
+  #   nfs                       `<server> <path> [readOnly]`，如 `10.0.0.1 /export/data`
+  #   pvc|persistentVolumeClaim `<claimName> [readOnly]`
+  # 枚举：type = cm | configMap | secret | pvc | persistentVolumeClaim | emptyDir |
+  #   hostPath | nfs | image | fc | iscsi | csi | api | downwardAPI。
+  #   ephemeral 与 projected 只接受原生对象，不接受字符串。
+  # 完整子项：`#volume-v1-core`；各 source 为 `#configmapvolumesource-v1-core`、
+  #   `#secretvolumesource-v1-core`、`#emptydirvolumesource-v1-core`、
+  #   `#hostpathvolumesource-v1-core`、`#nfsvolumesource-v1-core`、
+  #   `#iscsivolumesource-v1-core`、`#csivolumesource-v1-core`、
+  #   `#downwardapivolumesource-v1-core`、`#fcvolumesource-v1-core`、
+  #   `#imagevolumesource-v1-core`、`#persistentvolumeclaimvolumesource-v1-core`、
+  #   `#ephemeralvolumesource-v1-core`、`#projectedvolumesource-v1-core`。
+  volumes:
+    - name: <string>
+      # name 以外恰好一个受支持的 source 键，值为 object 或字符串简写：
+      # configMap / csi / downwardAPI / emptyDir / fc / hostPath / image / iscsi /
+      # nfs / persistentVolumeClaim / secret；ephemeral 与 projected 仅 object。
+      configMap: "<string | object>"

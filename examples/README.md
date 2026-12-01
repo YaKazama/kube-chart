@@ -46,3 +46,43 @@
 - 注释标注了每个键的优先级与枚举值；抽象字符串与字符串数组按公共约定描述写法。
 - `updateStrategy` 支持字符串简写与原生对象；`type` 取值为 `RollingUpdate` 或 `OnDelete`，`type` 为 `OnDelete` 时忽略 `rollingUpdate`。
 - 不包含原生 Kubernetes DaemonSet map，不需要 `apiVersion`、`kind`、`metadata`、`spec`、`template` 外层包装。
+
+## `apps.replicaSet`
+
+[`ReplicaSet.yaml`](ReplicaSet.yaml) 是 `apps.replicaSet` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.ReplicaSet`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.ReplicaSet -}}
+{{- include "apps.replicaSet" . -}}
+```
+
+### 注意事项
+
+- 容器等嵌套结构也会回退到 `.Context`、`.Values` 取值，Pod 级同名字段（如 `securityContext`、`restartPolicy`、`resources`）会成为容器级默认值；不需要继承时请在容器内显式定义。
+- `minReadySeconds` 与 `replicas` 的显式 `0` 均保留。
+- 不包含原生 Kubernetes ReplicaSet map，不需要 `apiVersion`、`kind`、`metadata`、`spec`、`template` 外层包装。
+
+## `apps.statefulSet`
+
+[`StatefulSet.yaml`](StatefulSet.yaml) 是 `apps.statefulSet` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.StatefulSet`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.StatefulSet -}}
+{{- include "apps.statefulSet" . -}}
+```
+
+### 注意事项
+
+- 容器等嵌套结构也会回退到 `.Context`、`.Values` 取值，Pod 级同名字段（如 `securityContext`、`restartPolicy`、`resources`）会成为容器级默认值；不需要继承时请在容器内显式定义。
+- `serviceName` 必填；`ordinals` 支持 integer 与 `{start: <integer>}` 两种形态，`start` 不得大于 `replicas`（缺失时按 1）。
+- `persistentVolumeClaimRetentionPolicy` 与 `updateStrategy` 支持字符串简写与原生对象；`updateStrategy.type` 为 `OnDelete` 时忽略 `rollingUpdate`。
+- `volumeClaimTemplates` 当前不可用：非空数组因 `core.persistentVolumeClaim` 未实现而渲染失败；空数组省略。
+- 不包含原生 Kubernetes StatefulSet map，不需要 `apiVersion`、`kind`、`metadata`、`spec`、`template` 外层包装。
