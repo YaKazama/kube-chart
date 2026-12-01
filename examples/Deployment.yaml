@@ -14,8 +14,12 @@
 # 嵌套结构（如容器）也会回退到 `.Context`、`.Values` 取值，Pod 级字段会成为
 # 容器级默认值；若不需要这种继承，请在容器内显式定义或避免在 Pod 级提供该键。
 #
-# 文件来源：imageFileRefs、envFileRefs、envFromFileRefs、resourcesFileRefs 均为
-# array<object>，每项 {filePath, fieldPaths}，优先于对应内联字段；filePath 为 Chart 内相对路径。
+# 文件来源：imageFileRefs、envFileRefs、envFromFileRefs、resourcesFileRefs
+# （Pod 级与容器级各有 resourcesFileRefs）统一写法为
+#   `- filePath: <Chart 内相对路径>`，可选 `fieldPaths: [<点分路径>, ...]`；
+#   filePath 必填且以 Chart 根为基准，fieldPaths 缺省取文件名去掉扩展名。
+# 解析结果按字段要求分别为：imageFileRefs → string；envFileRefs、envFromFileRefs → array；
+# resourcesFileRefs → object。同类 FileRefs 有有效结果时优先于对应内联字段。
 # 本文件不使用原生 Kubernetes Deployment map：Deployment 字段直接位于 `.Values.Deployment`，
 # 不需要 apiVersion、kind、metadata、spec、template 等外层包装。
 # 本文件只声明每个键的可用类型，不写具体取值，因此不能直接作为 values 渲染；
@@ -250,6 +254,10 @@ Deployment:
   imagePullSecrets:
     - name: <string>
 
+  # nodeName（string，可选）：直接调度到指定节点；模板不校验。
+  # 优先级：同级 nodeNameAlias > nodeName。枚举：无。
+  nodeName: <string>
+
   # nodeSelector（object<string,string>，可选）：节点标签选择器；模板不校验键值语法。
   # 优先级：同级 nodeSelectorAlias > nodeSelector。
   # 写法：`<标签键>: <标签值>`，键值规则同 Deployment labels；枚举：无。
@@ -286,6 +294,15 @@ Deployment:
     - name: <string>
       resourceClaimName: <string>
       # resourceClaimTemplateName: <string>
+
+  # resourcesFileRefs（array<object>，可选）：从 Chart 内文件读取 Pod 级资源。
+  # 优先级：resourcesFileRefs > resources。
+  # 写法：每项 `filePath` 必填，`fieldPaths` 可选；解析结果必须为 object。
+  # 枚举：无。
+  resourcesFileRefs:
+    - filePath: <string>
+      fieldPaths:
+        - <string>
 
   # resources（object，可选）：Pod 级资源。
   # 优先级：resourcesFileRefs > resources；同级 resourcesAlias > resources。
@@ -437,6 +454,15 @@ Deployment:
     # 优先级：同级 nameAlias > name。校验：RFC1123 标签，≤ 63；枚举：无。
     - name: <string>
 
+      # imageFileRefs（array<object>，可选）：从 Chart 内文件读取镜像引用。
+      # 优先级：imageFileRefs > image。
+      # 写法：每项 `filePath` 必填，`fieldPaths` 可选；解析结果必须是 string。
+      # 枚举：无。
+      imageFileRefs:
+        - filePath: <string>
+          fieldPaths:
+            - <string>
+
       # image（string，必填）：镜像引用。
       # 优先级：imageFileRefs > image；同级 imageAlias > image。枚举：无。
       image: <string>
@@ -445,6 +471,11 @@ Deployment:
       # 优先级：同级 imagePullPolicyAlias > imagePullPolicy。
       # 枚举：Always | Never | IfNotPresent。
       imagePullPolicy: <string>
+
+      # command（array<string>，可选）：容器入口命令；按数组原样输出。
+      # 优先级：同级 commandAlias > command。枚举：无。
+      command:
+        - <string>
 
       # args（array<string>，可选）：容器启动参数；按数组原样输出。
       # 优先级：同级 argsAlias > args。枚举：无。
@@ -466,6 +497,15 @@ Deployment:
           # name: <string>
           # protocol: <string>
 
+      # envFileRefs（array<object>，可选）：从 Chart 内文件读取 env 数组。
+      # 优先级：envFileRefs > env。
+      # 写法：每项 `filePath` 必填，`fieldPaths` 可选；解析结果必须是 array。
+      # 枚举：无。
+      envFileRefs:
+        - filePath: <string>
+          fieldPaths:
+            - <string>
+
       # env（array<object>，可选）：环境变量；每项 name 必填，value 与 valueFrom 互斥。
       # 优先级：envFileRefs > env；同级 envAlias > env。
       # valueFrom 字符串写法：`<keyword> <其余段>`，第一段为关键字，其余按子格式解析。
@@ -485,6 +525,15 @@ Deployment:
           value: <string>
           # valueFrom: "<string | object>"
 
+      # envFromFileRefs（array<object>，可选）：从 Chart 内文件读取 envFrom 数组。
+      # 优先级：envFromFileRefs > envFrom。
+      # 写法：每项 `filePath` 必填，`fieldPaths` 可选；解析结果必须是 array。
+      # 枚举：无。
+      envFromFileRefs:
+        - filePath: <string>
+          fieldPaths:
+            - <string>
+
       # envFrom（array<string|object>，可选）：批量环境变量来源；字符串为抽象格式。
       # 优先级：envFromFileRefs > envFrom；同级 envFromAlias > envFrom。
       # 字符串写法：`<cm|configMap|secret> <name> [prefix] [optional]`
@@ -495,6 +544,15 @@ Deployment:
         - configMapRef: "<string | object>"
           # prefix: <string>
           # secretRef: "<string | object>"
+
+      # resourcesFileRefs（array<object>，可选）：从 Chart 内文件读取容器资源。
+      # 优先级：resourcesFileRefs > resources。
+      # 写法：每项 `filePath` 必填，`fieldPaths` 可选；解析结果必须为 object。
+      # 枚举：无。
+      resourcesFileRefs:
+        - filePath: <string>
+          fieldPaths:
+            - <string>
 
       # resources（object，可选）：容器资源请求/限制。
       # 优先级：resourcesFileRefs > resources；同级 resourcesAlias > resources。
