@@ -2,7 +2,7 @@
   渲染 Kubernetes StatefulSetSpec 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - minReadySeconds (integer, 可选): 接受整数或整数字符串，缺失与 0 不输出，正值输出，上限 2147483647。
+    - minReadySeconds (integer, 可选): 接受整数或整数字符串，缺失或为空时不输出，显式 0 与正值输出，上限 2147483647。
     - ordinals (StatefulSetOrdinals, 可选): 原生 map 只保留 start；integer 形态等价于 start，为 0 时不输出；map 形态 start: 0 输出；start 大于 replicas（缺失时按 1）时中断；归一化后委托 definitions.statefulSetOrdinals 渲染。
     - persistentVolumeClaimRetentionPolicy (StatefulSetPersistentVolumeClaimRetentionPolicy, 可选): map 原样委托；字符串简写按 whenDeleted、whenScaled 两段捕获，归一化时折叠引号后下传，由该模板完成枚举归一化与渲染。
     - podManagementPolicy (string, 可选): 大小写不敏感匹配 OrderedReady、Parallel，归一化为官方值后输出。
@@ -31,14 +31,11 @@
 {{- define "apps.statefulSetSpec" -}}
   {{- $_const := include "base.env" "" | fromYaml }}
 
-  {{- /* minReadySeconds（integer）: 缺失或为空时不输出，由 API 默认值生效；仅正整数渲染，显式 0 视为 0 值不输出，上限 2147483647。 */ -}}
+  {{- /* minReadySeconds（integer）: 缺失或为空时不输出，由 API 默认值生效；显式 0 与正整数渲染，上限 2147483647。 */ -}}
   {{- $_minReadySecondsRaw := include "base.get" (list . "minReadySeconds") }}
   {{- if $_minReadySecondsRaw }}
     {{- $_minReadySecondsText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_minReadySecondsRaw "$1" | trim }}
-    {{- $_minReadySecondsValue := int (include "base.int.range" (list (int (include "base.int" $_minReadySecondsText)) 0 2147483647)) }}
-    {{- if gt $_minReadySecondsValue 0 }}
-      {{- include "base.field" (list "minReadySeconds" $_minReadySecondsValue "base.int") }}
-    {{- end }}
+    {{- include "base.field" (list "minReadySeconds" (int (include "base.int.range" (list (int (include "base.int" $_minReadySecondsText)) 0 2147483647))) "base.int") }}
   {{- end }}
 
   {{- /* replicas（integer）: 与 ordinals 的 start 上限比较，缺失时以官方默认值 1 参与比较；渲染保留在官方字段位置。 */ -}}
