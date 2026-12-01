@@ -66,6 +66,9 @@ frontmatter 和正文归属统一遵循 [`rules/change-documents.md`](rules/chan
 - `/opsx:sync` 只用于按代码与测试事实校正制品漂移，不作为其他动作的强制收尾或默认下一步。
 - `/opsx:docs` 以正式代码、values、Schema 和稳定样例的当前事实为主体，`openspec/changes` 只用于确认意图、范围和命名。
 - `/opsx:verify` 只在新建临时 Chart 中实际渲染，唯一允许的制品写入是 `tasks.md` 中具有实际渲染证据的验证 checkbox；发现问题时必须中断并把 `tasks.md` 回滚到执行前状态，按缺口性质提示 `/opsx:sync` 或 `/opsx:explore` 回写。`/opsx:ck:publish` 不能复用局部验证、归档摘要或会话结论替代真实命令。
+- 门禁只判定当前动作的授权与行为契约冲突，不要求全部制品预先互相重算对齐。以下情形阻塞：本次动作会使现行 Requirement、Scenario 或非目标为假，需要新增或改变用户可观察行为，目标超出 design write boundary，或依赖契约与代码事实不符。
+- 制品漂移不阻塞实施与验证：draft 已澄清实现细节但 spec、design 或 tasks 尚未重算，task 文本待更新，或 checkbox 与代码事实不一致时，继续执行并在报告中列为同步缺口，由 `/opsx:sync <change-id>` 收尾；`/opsx:archive` 仍要求闭包成立。
+- 阻塞项按性质路由：意图、行为或设计判断缺口提示 `/opsx:explore <change-id>`；已实现事实与契约不一致提示 `/opsx:sync <change-id>`。`/opsx:docs` 是独立文档动作，只按自身门禁处理可确认行为。
 
 ## 下一步提示
 
@@ -73,7 +76,6 @@ frontmatter 和正文归属统一遵循 [`rules/change-documents.md`](rules/chan
 - 收口门禁适用于全部动作，其中 `/opsx:new`、`/opsx:explore`、`/opsx:code`、`/opsx:verify` 和 `/opsx:archive` 必须逐次检查。
 - 下一步只提示一条确定命令；不输出“如需……可用……”等条件性说明、替代命令清单或与完成判据无关的建议。
 - 默认下一步只是建议顺序，不构成命令依赖；命令是否可执行只由各自门禁和当前文件事实决定。
-- `/opsx:spec` 存在未闭包内容时，`/opsx:code`、`/opsx:verify` 和 `/opsx:archive` 不得执行，也不得作为下一步提示；只报告缺口和修复动作，用户决定类缺口提示 `/opsx:explore <change-id>`，代码事实类缺口提示 `/opsx:sync <change-id>`。`/opsx:docs` 是独立文档动作，只按自身门禁处理可确认行为。
 - 默认下一步：
 
 | 当前动作 | 收口后的下一步提示 |
@@ -81,9 +83,9 @@ frontmatter 和正文归属统一遵循 [`rules/change-documents.md`](rules/chan
 | `/opsx:new` | `/opsx:explore <change-id>` |
 | `/opsx:explore` | 未收口 → 继续 `/opsx:explore <change-id>`；收口 → `/opsx:spec <change-id>` |
 | `/opsx:spec` | 闭包成立 → `/opsx:code <change-id>`；未闭包 → 只报告缺口与修复动作 |
-| `/opsx:code` | 存在未勾选的验证 task 或待验证模板 → `/opsx:verify <change-id>`；否则 `/opsx:archive <change-id>` |
+| `/opsx:code` | 存在同步缺口 → `/opsx:sync <change-id>`；存在未勾选的验证 task 或待验证模板 → `/opsx:verify <change-id>`；否则 `/opsx:archive <change-id>` |
 | `/opsx:sync` | 实施未完成 → `/opsx:code <change-id>`；存在未勾选的验证 task 或未验证模板 → `/opsx:verify <change-id>`；否则 `/opsx:archive <change-id>` |
-| `/opsx:verify` | 场景全部通过且 tasks 已全部勾选 → `/opsx:archive <change-id>`；否则中断回滚，并按缺口性质提示 `/opsx:sync <change-id>` 或 `/opsx:explore <change-id>` |
+| `/opsx:verify` | 场景全部通过且 tasks 已全部勾选，无同步缺口 → `/opsx:archive <change-id>`；存在同步缺口 → `/opsx:sync <change-id>`；场景失败或回滚 → 按缺口性质提示 `/opsx:sync <change-id>` 或 `/opsx:explore <change-id>` |
 | `/opsx:archive` | 归档成功 → `/opsx:docs`（不带 change-id） |
 | `/opsx:docs` | 带 change-id 且闭包成立、tasks 已全部勾选 → `/opsx:archive <change-id>`；带 change-id 未闭包或 tasks 未完成 → 只报告缺口；不带 change-id → `/opsx:ck:publish` |
 | `/opsx:ck:publish` | 无下一步 |
