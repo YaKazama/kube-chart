@@ -135,9 +135,9 @@ Deployment:
   # 校验：整数 0..2147483647；枚举：无。
   replicas: <integer>
 
-  # minReadySeconds（integer，可选）：新 Pod 就绪后保持的最小秒数；0 省略。
+  # minReadySeconds（integer，可选）：新 Pod 就绪后保持的最小秒数；显式 0 有效，缺失时不输出。
   # 优先级：同级 minReadySecondsAlias > minReadySeconds。
-  # 校验：整数 1..2147483647；枚举：无。
+  # 校验：整数 0..2147483647；枚举：无。
   minReadySeconds: <integer>
 
   # progressDeadlineSeconds（integer，可选）：部署进度截止秒数；0 省略。
