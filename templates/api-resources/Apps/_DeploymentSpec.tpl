@@ -2,7 +2,7 @@
   渲染 Kubernetes DeploymentSpec 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - minReadySeconds (integer, 可选): 接受整数或整数字符串，缺失与 0 不输出，正值输出，上限 2147483647。
+    - minReadySeconds (integer, 可选): 接受整数或整数字符串，缺失或为空时不输出，显式 0 与正值输出，上限 2147483647。
     - paused (boolean, 可选): 缺失时使用 false，只接受原生 boolean。
     - progressDeadlineSeconds (integer, 可选): 接受整数或整数字符串，缺失与 0 不输出，正值输出，上限 2147483647。
     - replicas (integer, 可选): 接受整数或整数字符串，缺失不输出，允许显式 0，上限 2147483647。
@@ -27,14 +27,11 @@
 {{- define "apps.deploymentSpec" -}}
   {{- $_const := include "base.env" "" | fromYaml }}
 
-  {{- /* minReadySeconds（integer）: 缺失或为空时不输出，由 API 默认值生效；仅正整数渲染，显式 0 视为 0 值不输出，上限 2147483647。 */ -}}
+  {{- /* minReadySeconds（integer）: 缺失或为空时不输出，由 API 默认值生效；显式 0 与正整数渲染，上限 2147483647。 */ -}}
   {{- $_minReadySecondsRaw := include "base.get" (list . "minReadySeconds") }}
   {{- if $_minReadySecondsRaw }}
     {{- $_minReadySecondsText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_minReadySecondsRaw "$1" | trim }}
-    {{- $_minReadySecondsValue := int (include "base.int.range" (list (int (include "base.int" $_minReadySecondsText)) 0 2147483647)) }}
-    {{- if gt $_minReadySecondsValue 0 }}
-      {{- include "base.field" (list "minReadySeconds" $_minReadySecondsValue "base.int") }}
-    {{- end }}
+    {{- include "base.field" (list "minReadySeconds" (int (include "base.int.range" (list (int (include "base.int" $_minReadySecondsText)) 0 2147483647))) "base.int") }}
   {{- end }}
 
   {{- /* paused（boolean）: 缺失时使用 false，只接受原生 boolean。 */ -}}

@@ -2,7 +2,7 @@
   渲染 Kubernetes ReplicaSetSpec 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - minReadySeconds (integer, 可选): 接受整数或整数字符串，缺失、为空或显式 0 时不输出，仅正值输出，上限 2147483647。
+    - minReadySeconds (integer, 可选): 接受整数或整数字符串，缺失或为空时不输出，显式 0 与正值输出，上限 2147483647。
     - replicas (integer, 可选): 接受整数或整数字符串，缺失或为空时不输出，允许显式 0 并渲染 0，上限 2147483647。
     - selector (LabelSelector, 必填): 清洗字段并以用户标签左优合并基础标签后委托 definitions.labelSelector 渲染。
     - template (PodTemplateSpec, 必填): 透传原始上下文并委托 core.podTemplateSpec 渲染。
@@ -10,7 +10,6 @@
   边界:
     - 只输出 ReplicaSetSpec 当前层字段，不包含 spec 父键；其余 ReplicaSetSpec 字段静默忽略。
     - 两个整数字段均不内置默认值，缺失或为空时不输出，由 Kubernetes API 自身默认值生效；负数、越界与其他类型由 base.int 与 base.int.range 中断。
-    - minReadySeconds 显式 0 视为未设置，不输出。
     - selector 缺失或为 null 时中断；恢复为 map 后只保留 matchLabels、matchExpressions 及其同名别名字段。
     - 子模板返回无效 YAML 或空结果时中断，非 map 结果由 base.map 中断。
 
@@ -24,14 +23,11 @@
 {{- define "apps.replicaSetSpec" -}}
   {{- $_const := include "base.env" "" | fromYaml }}
 
-  {{- /* minReadySeconds（integer）: 缺失或为空时不输出，由 API 默认值生效；仅正整数渲染，显式 0 视为 0 值不输出，上限 2147483647。 */ -}}
+  {{- /* minReadySeconds（integer）: 缺失或为空时不输出，由 API 默认值生效；显式 0 与正整数渲染，上限 2147483647。 */ -}}
   {{- $_minReadySecondsRaw := include "base.get" (list . "minReadySeconds") }}
   {{- if $_minReadySecondsRaw }}
     {{- $_minReadySecondsText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_minReadySecondsRaw "$1" | trim }}
-    {{- $_minReadySecondsValue := int (include "base.int.range" (list (int (include "base.int" $_minReadySecondsText)) 0 2147483647)) }}
-    {{- if gt $_minReadySecondsValue 0 }}
-      {{- include "base.field" (list "minReadySeconds" $_minReadySecondsValue "base.int") }}
-    {{- end }}
+    {{- include "base.field" (list "minReadySeconds" (int (include "base.int.range" (list (int (include "base.int" $_minReadySecondsText)) 0 2147483647))) "base.int") }}
   {{- end }}
 
   {{- /* replicas（integer）: 缺失或为空时不输出，由 API 默认值生效；允许显式 0 并渲染 0，上限 2147483647。 */ -}}
