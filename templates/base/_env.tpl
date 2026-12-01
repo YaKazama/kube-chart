@@ -138,8 +138,12 @@ K8S:
     # 标签键前缀段 (点分隔 DNS 标签序列, 每段 1-63 字符, 仅小写字母数字和 -)
     KEY_PREFIX_FOR_APPS: "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)*$"
 APPS:
+  DAEMON_SET:
+    # DaemonSet 更新策略简写, 依次捕获必填 type、可选 maxSurge、可选 maxUnavailable; 分隔符仅空白与逗号且不可省略, type 大小写不敏感
+    UPDATE_STRATEGY: "^((?i:rollingupdate|ondelete))(?:[\\s,]+(\"\"|''|\\d+%?))?(?:[\\s,]+(\"\"|''|\\d+%?))?$"
   DEPLOYMENT:
-    STRATEGY: "^(?:((?i:recreate|rollingupdate)|\"\"|''))?(?:\\s*[\\s:,/|*^@#]+\\s*|\\s*)(\"\"|''|\\d+%?)?(?:\\s*[\\s:,/|*^@#]+\\s*|\\s*)(\"\"|''|\\d+%?)?$"
+    # 部署策略简写, 依次捕获必填 type、可选 maxSurge、可选 maxUnavailable; 分隔符仅空白与逗号且不可省略, type 大小写不敏感
+    STRATEGY: "^((?i:recreate|rollingupdate))(?:[\\s,]+(\"\"|''|\\d+%?))?(?:[\\s,]+(\"\"|''|\\d+%?))?$"
   ROLLING_UPDATE:
     MAX_SURGE: "^\\d+(?:%)?$"
     MAX_UNAVAILABLE: "^(?:\\d+|0*(?:100|\\d{1,2})%)$"
