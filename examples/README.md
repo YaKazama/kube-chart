@@ -1,5 +1,28 @@
 # 稳定样例
 
-本目录只保存已实现、已验证且可独立复现的稳定样例。
+本目录保存已实现、已验证的稳定样例与结构参考。
 
-`apps.deployment` 的父模板契约已实现并通过隔离验证，但它的直接依赖 `definitions.objectMeta` 与 `apps.deploymentSpec` 尚未实现，因此当前不提供伪造子模板的可运行稳定样例。最小调用契约见 [`README.md`](../README.md)。
+## 公共说明
+
+- 取值顺序由 `base.get` 统一维护：上下文自身 > `.Context` > `.Values` > `.Values.global`；同一数据源内，非空 `<key>Alias` 先于 `<key>`，空别名回退规范键，别名不跨数据源。因此任意字段都可放在 `.Values` 或 `.Values.global`，只是优先级更低。
+- 结构参考文件只声明每个键的可用类型（如 `<string>`、`<integer>`、`"<string | object>"`），不写具体取值，因此不能直接作为 values 渲染；渲染验证使用等价的具体取值。
+- 注释按统一约定描述：值位置写类型；抽象字符串或数组用 `<占位> [可选占位]`，并写明分隔符、枚举与示例；校验只写结论（如 RFC1035、≤ 63），不写正则。
+
+## `apps.deployment`
+
+[`Deployment.yaml`](Deployment.yaml) 是 `apps.deployment` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.Deployment`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.Deployment -}}
+{{- include "apps.deployment" . -}}
+```
+
+### 注意事项
+
+- 容器等嵌套结构也会回退到 `.Context`、`.Values` 取值，Pod 级同名字段（如 `securityContext`、`restartPolicy`、`resources`）会成为容器级默认值；不需要继承时请在容器内显式定义。
+- 注释标注了每个键的优先级与枚举值；抽象字符串与字符串数组按公共约定描述写法。
+- 不包含原生 Kubernetes Deployment map，不需要 `apiVersion`、`kind`、`metadata`、`spec`、`template` 外层包装。
