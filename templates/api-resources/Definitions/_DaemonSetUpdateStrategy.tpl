@@ -12,7 +12,7 @@
     - type 为字面字符串 null 时不再视为未设置，而按枚举校验中断。
     - type 为 OnDelete 时不读取 rollingUpdate，入参内容与类型均不判定。
     - rollingUpdate 缺失、null、空字符串与空 map 归并为空内容，不渲染且不中断；标量、list 等其他形态中断。
-    - 双零判据使用 base.get 的别名与空值语义，剥离外层引号后按字符折叠判定 0、00、0% 与 00%，不解析数字。
+    - 双零判据使用 base.get 的别名与空值语义，按 YAML 标量语义归一化后按字符折叠判定 0、00、0% 与 00%，不解析数字。
     - 子模板返回的无效 YAML 由本模板中断；非 map 由 base.map 中断。
     - 不输出 status 或其他字段。
 
@@ -26,7 +26,6 @@
     {{- include "definitions.daemonSetUpdateStrategy" (dict "type" "OnDelete") }}
 */ -}}
 {{- define "definitions.daemonSetUpdateStrategy" -}}
-  {{- $_const := include "base.env" "" | fromYaml }}
 
   {{- /* type（string, 可选）: 按 YAML 标量语义解码并大小写不敏感归一化为官方值；缺失、YAML null 与空字符串均归并为空，字面字符串 null 交由枚举校验拒绝。 */ -}}
   {{- $type := include "base.string.normalize" (include "base.get" (list . "type")) | trim }}
@@ -43,14 +42,14 @@
     {{- end }}
 
     {{- if $rollingUpdate }}
-      {{- /* 双零校验: 与 apps.rollingUpdateDaemonSet 使用同一 base.get 与 YAML 引号剥离语义，按字符折叠判定 0、00、0% 与 00%。 */ -}}
+      {{- /* 双零校验: 与 apps.rollingUpdateDaemonSet 使用同一 base.get 与 YAML 标量归一化语义，按字符折叠判定 0、00、0% 与 00%。 */ -}}
       {{- $_maxSurge := "" }}
       {{- with include "base.get" (list $rollingUpdate "maxSurge") | trim }}
-        {{- $_maxSurge = mustRegexReplaceAll $_const.SYS.YAML_QUOTED . "$1" | trim }}
+        {{- $_maxSurge = include "base.scalar.rollingUpdate" . }}
       {{- end }}
       {{- $_maxUnavailable := "" }}
       {{- with include "base.get" (list $rollingUpdate "maxUnavailable") | trim }}
-        {{- $_maxUnavailable = mustRegexReplaceAll $_const.SYS.YAML_QUOTED . "$1" | trim }}
+        {{- $_maxUnavailable = include "base.scalar.rollingUpdate" . }}
       {{- end }}
       {{- if and $_maxSurge $_maxUnavailable (ne (trimSuffix "%" $_maxSurge) "") (eq (trimAll "0" (trimSuffix "%" $_maxSurge)) "") (ne (trimSuffix "%" $_maxUnavailable) "") (eq (trimAll "0" (trimSuffix "%" $_maxUnavailable)) "") }}
         {{- fail (printf "[definitions.daemonSetUpdateStrategy] rollingUpdate: maxSurge and maxUnavailable must not both be 0, got '%s' and '%s'" $_maxSurge $_maxUnavailable) }}

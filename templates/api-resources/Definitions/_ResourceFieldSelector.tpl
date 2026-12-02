@@ -64,8 +64,8 @@
       {{- fail (printf "[definitions.resourceFieldSelector] resource: '%s' is not a supported resource" $resource) }}
     {{- end }}
 
-    {{- /* divisor（Quantity, 可选）: 剥离 YAML 引号并 trim 后为空时按缺省处理；非空时按 resource 类型选择形态白名单并经 base.quantity 复核，cpu 小数核值换算为整数毫核。 */ -}}
-    {{- $divisor := mustRegexReplaceAll $const.SYS.YAML_QUOTED (include "base.get" (list $ctx "divisor") | trim) "$1" | trim }}
+    {{- /* divisor（Quantity, 可选）: 按 YAML 标量语义归一化并 trim 后为空时按缺省处理；非空时按 resource 类型选择形态白名单并经 base.quantity 复核，cpu 小数核值换算为整数毫核。 */ -}}
+    {{- $divisor := (include "base.scalar" (include "base.get" (list $ctx "divisor") | trim) | fromYaml).value | trim }}
     {{- if $divisor }}
       {{- $isCpu := hasSuffix ".cpu" $resource }}
       {{- if not (mustRegexMatch (ternary $const.K8S.DIVISOR_CPU $const.K8S.DIVISOR_SIZE $isCpu) $divisor) }}

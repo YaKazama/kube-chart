@@ -1,0 +1,75 @@
+# 以 YAML 标量解码替换 SYS.YAML_QUOTED 任务
+
+## 实施
+
+- [x] T1 `templates/base/_scalar.tpl`：新增 `base.scalar`、`base.scalar.bool`、`base.scalar.int`、`base.scalar.rollingUpdate`、`base.normalize.numbers` 及契约注释；对应 `Decision: 统一标量解码入口`、`Decision: 类型化包装与策略参数`、`Decision: 渲染侧数值归一化`。
+- [x] T2 `templates/base/_get.tpl`：更新 basic 分支的整数值 float64 序列化为十进制整数，并同步注释；对应 `Decision: 取值侧数值序列化`。
+- [x] T3 `templates/base/_types.tpl`：让 `base.map` 与 `base.slice` 在序列化前调用 `base.normalize.numbers` 构建归一化副本，不再使用 `mustDeepCopy`，并同步注释；对应 `Decision: 渲染侧数值归一化`。
+- [x] T4 `templates/base/_k8s.tpl`：更新 `base.weightField` 的 `allowQuoted` 参数与 `base.labels` 布尔字段迁移，并同步注释；对应 `Decision: 共享 weightField 参数化`、`Decision: 字段调用点迁移`。
+- [x] T5 `templates/api-resources/Apiregistration/_APIServiceSpec.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；`groupPriorityMinimum`、`versionPriority` 使用标量 int，`insecureSkipTLSVerify` 使用标量 bool，service 捕获使用 `trimAll "\"'"`；对应 `Decision: 字段调用点迁移`。
+- [x] T6 `templates/api-resources/Apps/_DaemonSetSpec.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T7 `templates/api-resources/Apps/_DeploymentSpec.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；其中 `progressDeadlineSeconds`、`revisionHistoryLimit` 使用拒绝带引号策略，`replicas` 与 `minReadySeconds` 使用接受策略；对应 `Decision: 字段调用点迁移`。
+- [x] T8 `templates/api-resources/Apps/_DeploymentStrategy.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T9 `templates/api-resources/Apps/_ReplicaSetSpec.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T10 `templates/api-resources/Apps/_RollingUpdateDaemonSet.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；`maxSurge`、`maxUnavailable` 使用 IntOrString 标量归一化；对应 `Decision: 字段调用点迁移`。
+- [x] T11 `templates/api-resources/Apps/_RollingUpdateDeployment.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；`maxSurge`、`maxUnavailable` 使用 IntOrString 标量归一化；对应 `Decision: 字段调用点迁移`。
+- [x] T12 `templates/api-resources/Apps/_StatefulSetSpec.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T13 `templates/api-resources/Batch/_CronJobSpec.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T14 `templates/api-resources/Batch/_JobSpec.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T15 `templates/api-resources/Core/_PodSpec.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；其中 `activeDeadlineSeconds`、`terminationGracePeriodSeconds` 使用拒绝带引号策略，7 个布尔字段使用标量 bool；对应 `Decision: 字段调用点迁移`。
+- [x] T16 `templates/api-resources/Definitions/_CSIVolumeSource.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；`secretName` 使用字符串解码，`readOnly` 使用标量 bool；`nodePublishSecretRef` 改用 `base.get` 并完成 map/string/其他类型分派；对应 `Decision: 字段调用点迁移`、`Decision: CSI nodePublishSecretRef 取值与类型分派`。
+- [x] T17 `templates/api-resources/Definitions/_ClusterTrustBundleProjection.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T18 `templates/api-resources/Definitions/_ConfigMapEnvSource.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T19 `templates/api-resources/Definitions/_ConfigMapKeySelector.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T20 `templates/api-resources/Definitions/_ConfigMapProjection.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T21 `templates/api-resources/Definitions/_ConfigMapVolumeSource.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T22 `templates/api-resources/Definitions/_Container.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T23 `templates/api-resources/Definitions/_ContainerPort.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；`containerPort`、`hostPort` 使用标量 int 归一化；对应 `Decision: 字段调用点迁移`。
+- [x] T24 `templates/api-resources/Definitions/_DaemonSetUpdateStrategy.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；`maxSurge`、`maxUnavailable` 使用 IntOrString 标量归一化；对应 `Decision: 字段调用点迁移`。
+- [x] T25 `templates/api-resources/Definitions/_DownwardAPIVolumeFile.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T26 `templates/api-resources/Definitions/_DownwardAPIVolumeSource.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T27 `templates/api-resources/Definitions/_EmptyDirVolumeSource.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；`sizeLimit` 使用通用标量解码后交 `base.quantity`；对应 `Decision: 字段调用点迁移`。
+- [x] T28 `templates/api-resources/Definitions/_EnvVar.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；`valueFrom` 使用 `base.string.normalize` 后再拆分；对应 `Decision: 字段调用点迁移`。
+- [x] T29 `templates/api-resources/Definitions/_FCVolumeSource.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T30 `templates/api-resources/Definitions/_FileKeySelector.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T31 `templates/api-resources/Definitions/_ISCSIVolumeSource.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T32 `templates/api-resources/Definitions/_KeyToPath.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T33 `templates/api-resources/Definitions/_NFSVolumeSource.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T34 `templates/api-resources/Definitions/_PersistentVolumeClaimVolumeSource.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T35 `templates/api-resources/Definitions/_PodCertificateProjection.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T36 `templates/api-resources/Definitions/_PodSecurityContext.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；`osName` 使用字符串解码后转小写，其余 int/bool 按类型迁移；对应 `Decision: 字段调用点迁移`。
+- [x] T37 `templates/api-resources/Definitions/_PreferredSchedulingTerm.tpl`：更新 `weight` 的 `base.weightField` 调用传入 `allowQuoted=false`，并同步字段注释；对应 `Decision: 共享 weightField 参数化`。
+- [x] T38 `templates/api-resources/Definitions/_ProjectedVolumeSource.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T39 `templates/api-resources/Definitions/_ResourceFieldSelector.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；`divisor` 使用通用标量解码后交 `base.quantity`；对应 `Decision: 字段调用点迁移`。
+- [x] T40 `templates/api-resources/Definitions/_RollingUpdateStatefulSetStrategy.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；`maxUnavailable` 使用 IntOrString 标量归一化；对应 `Decision: 字段调用点迁移`。
+- [x] T41 `templates/api-resources/Definitions/_SecretEnvSource.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T42 `templates/api-resources/Definitions/_SecretKeySelector.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T43 `templates/api-resources/Definitions/_SecretProjection.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T44 `templates/api-resources/Definitions/_SecretVolumeSource.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T45 `templates/api-resources/Definitions/_SecurityContext.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；`osName` 使用字符串解码后转小写，其余 int/bool 按类型迁移；对应 `Decision: 字段调用点迁移`。
+- [x] T46 `templates/api-resources/Definitions/_ServiceAccountTokenProjection.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T47 `templates/api-resources/Definitions/_StatefulSetOrdinals.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T48 `templates/api-resources/Definitions/_Toleration.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T49 `templates/api-resources/Definitions/_TopologySpreadConstraint.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T50 `templates/api-resources/Definitions/_Volume.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；`sizeLimit` 使用通用标量解码后交 `base.quantity`，`type` 使用字符串解码；对应 `Decision: 字段调用点迁移`。
+- [x] T51 `templates/api-resources/Definitions/_VolumeMount.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；`readOnly` 使用大小写不敏感标量 bool；对应 `Decision: 字段调用点迁移`。
+- [x] T52 `templates/api-resources/Definitions/_WeightedPodAffinityTerm.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；直接 `weight` 保持接受带引号，`normalize` 中的 `weight` 使用拒绝带引号策略；对应 `Decision: 字段调用点迁移`。
+- [x] T53 `templates/api-resources/Definitions/_WindowsSecurityContextOptions.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；对应 `Decision: 字段调用点迁移`。
+- [x] T54 `templates/api-resources/Old/_ServiceReference.tpl`：将文件中全部 `SYS.YAML_QUOTED` 调用按目标类型迁移为标量解码并同步字段注释；`port` 使用标量 int；对应 `Decision: 字段调用点迁移`。
+- [x] T55 `templates/base/_env.tpl`：删除 `SYS.YAML_QUOTED` 常量与相关注释；对应 `Decision: 常量与参考清理`。
+- [x] T56 `openspec/references/template-snippets.md`：更新正则实现规则与多类型字段示例，移除 `SYS.YAML_QUOTED` 用法；对应 `Decision: 常量与参考清理`。
+- [x] T57 `openspec/references/core-capabilities.md`：补充标量解码与数值归一化能力说明，并更新 `base.get` 数值序列化边界；对应 `Decision: 常量与参考清理`。
+
+## 验证
+
+- [x] V1 `/tmp/sd-kube-chart/`：加载真实 `_scalar.tpl`，渲染 `"a\nb"`、`'it''s'`、块标量、`1000000`、`1e+06`、`3.5`、`true`、`"true"` 与 `null`，断言解码结果与类型；再渲染 map 与 list，断言以 `[base.scalar]` 中断。
+- [x] V2 `/tmp/sd-kube-chart/`：用真实 `_scalar.tpl` 与 `base.bool` 渲染布尔字段的原生 `true`/`false`、字符串 `"true"`/`"false"`、大小写不敏感字段的 `"True"` 与普通字段的 `"True"`，断言接受与中断边界。
+- [x] V3 `/tmp/sd-kube-chart/`：渲染整数字段的原生 `3`、`3.0`、`"3"`（接受策略）、`1000000`、`2147483647`，并渲染 `replicas` 的原生 `0`、`"0"`、`"3"`，断言十进制输出且无科学计数法。
+- [x] V4 `/tmp/sd-kube-chart/`：逐项渲染 `progressDeadlineSeconds`、`revisionHistoryLimit`、`activeDeadlineSeconds`、`terminationGracePeriodSeconds`、`definitions.preferredSchedulingTerm.weight`、`definitions.podAffinity` 与 `definitions.podAntiAffinity` preferred 归一化 `weight` 的 `"3"`，断言全部中断。
+- [x] V5 `/tmp/sd-kube-chart/`：渲染 `minReadySeconds` 的 `"0"`、`"3"` 与原生 `0`，断言分别输出 `minReadySeconds: 0`、`3`、`0`。
+- [x] V6 `/tmp/sd-kube-chart/`：渲染 Deployment/DaemonSet 的 `maxSurge`、`maxUnavailable` 与 StatefulSet 的 `maxUnavailable` 的原生整数、`"3"`、`"30%"` 与非法 `"abc"`，断言 IntOrString 输出与中断边界，且非法值由消费模板产生失败前缀。
+- [x] V7 `/tmp/sd-kube-chart/`：渲染字符串字段的 `"a\nb"`、`'it''s'` 与块标量，断言字面值输出；渲染原生 bool、数值与集合，断言中断；渲染 service reference 与 valueFrom 简写中的 `""`/`''` 占位，断言按简写折叠或解码。
+- [x] V8 `/tmp/sd-kube-chart/`：渲染 `replicas: 1000000`、`replicas: "2147483647"` 与含嵌套 map/slice 的父级往返场景，断言 `base.get` 与 `base.map`/`base.slice` 输出十进制整数，不出现 `1e+06` 或 `2.147483647e+09`。
+- [x] V9 `/tmp/sd-kube-chart/`：按受影响模板清单逐一渲染至少一个有效输入，覆盖 bool、int、IntOrString、string、Quantity、端口、文件模式与简写类别；任一模板无法渲染即视为失败。
+- [x] V10 静态检查：`grep -R 'SYS.YAML_QUOTED' templates openspec/references` 无结果；`base.env` 不再定义该常量；受影响文件注释同步；`helm lint` 通过；文件末尾仅一个换行。
+- [x] V11 `/tmp/sd-kube-chart/`：渲染 `definitions.csiVolumeSource` 的 `nodePublishSecretRef` 直接键、同名 Alias、`.Values`、string、map、list、数字与布尔输入，断言 string/map 按形态处理，list 与其他标量以 `[definitions.csiVolumeSource]` 前缀中断。

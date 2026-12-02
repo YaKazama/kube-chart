@@ -4,7 +4,7 @@
   行为 (按 K8s API 规范字段顺序):
     - fsType     (string, 可选):       YAML 标量解码后 trim；空值跳过，大小写不敏感匹配 ext4、xfs、ntfs，归一化为官方小写后输出。
     - lun        (integer, 可选):      仅 targetWWNs 分支生效；缺失时中断，接受整数或整数字符串，非负校验后以 integer 输出，显式 0 生效。
-    - readOnly   (boolean, 可选):      剥离 YAML 引号并 trim；显式 false 生效，其余交 base.bool 校验。
+    - readOnly   (boolean, 可选):      按 YAML 标量语义归一化并 trim；显式 false 生效，其余交 base.bool 校验。
     - targetWWNs (string array, 可选): 与 wwids 互斥且优先；非空时选择本分支，元素必须为 string。
     - wwids      (string array, 可选): targetWWNs 为空时生效；本分支不渲染 lun，元素必须为 string。
 
@@ -36,7 +36,6 @@
       //   - 0x5001
 */ -}}
 {{- define "definitions.fcVolumeSource" -}}
-  {{- $const := include "base.env" "" | fromYaml }}
 
   {{- /* fsType（string, 可选）: base.get 取值后按 YAML 标量解码并 trim；非空时大小写不敏感匹配 ext4、xfs、ntfs，归一化为官方小写后输出。 */ -}}
   {{- $fsType := include "base.string.normalize" (include "base.get" (list . "fsType")) | trim }}
@@ -71,13 +70,13 @@
     {{- end }}
   {{- end }}
 
-  {{- /* lun（integer, 可选）: 仅在 targetWWNs 分支生效；targetWWNs 非空而 lun 缺失时中断，剥离 YAML 引号后由 base.int.positive 完成非负整数校验并以 integer 输出，显式 0 保留；wwids 分支忽略本字段。 */ -}}
+  {{- /* lun（integer, 可选）: 仅在 targetWWNs 分支生效；targetWWNs 非空而 lun 缺失时中断，按 YAML 标量语义归一化后由 base.int.positive 完成非负整数校验并以 integer 输出，显式 0 保留；wwids 分支忽略本字段。 */ -}}
   {{- if $targetWWNs }}
     {{- $_lunRaw := include "base.get" (list . "lun") | trim }}
     {{- if not $_lunRaw }}
       {{- fail "[definitions.fcVolumeSource] lun: required when targetWWNs is set" }}
     {{- end }}
-    {{- $_lunText := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_lunRaw "$1" | trim }}
+    {{- $_lunText := include "base.scalar.int" (list $_lunRaw true) }}
     {{- $lun := include "base.int.positive" $_lunText }}
     {{- include "base.field" (list "lun" $lun "base.int") }}
 
@@ -85,8 +84,8 @@
     {{- fail "[definitions.fcVolumeSource] targetWWNs/wwids: at least one is required" }}
   {{- end }}
 
-  {{- /* readOnly（boolean, 可选）: 剥离 YAML 引号并 trim 后非空则交 base.bool 校验并输出，显式 false 生效；空值跳过。 */ -}}
-  {{- $_readOnly := mustRegexReplaceAll $const.SYS.YAML_QUOTED (include "base.get" (list . "readOnly") | trim) "$1" | trim }}
+  {{- /* readOnly（boolean, 可选）: 按 YAML 标量语义归一化并 trim 后非空则交 base.bool 校验并输出，显式 false 生效；空值跳过。 */ -}}
+  {{- $_readOnly := include "base.scalar.bool" (include "base.get" (list . "readOnly") | trim) }}
   {{- if $_readOnly }}
     {{- include "base.field" (list "readOnly" $_readOnly "base.bool") }}
   {{- end }}

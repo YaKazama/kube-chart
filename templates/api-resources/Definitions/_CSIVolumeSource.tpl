@@ -4,14 +4,14 @@
   行为 (按 K8s API 规范字段顺序):
     - driver               (string, 必填): 经 base.get 取值并按 YAML 标量语义解码，trim 后判空；非空时以带引号标量输出。
     - fsType               (string, 可选): 空值跳过；非空时大小写不敏感匹配 ext4、xfs、ntfs，归一化为官方小写后输出。
-    - nodePublishSecretRef (LocalObjectReference 或 string, 可选): string 形态表示 secret 名称，剥离 YAML 引号并 trim 后为空则跳过，非空时组装为 name 上下文；map 形态原样透传；委托 definitions.localObjectReference 渲染，结果为空时跳过。
-    - readOnly             (boolean, 可选): 剥离 YAML 引号并 trim 后为空则跳过，其余交 base.bool 校验并输出，显式 false 生效。
+    - nodePublishSecretRef (LocalObjectReference 或 string, 可选): string 形态表示 secret 名称，按 YAML 标量语义解码并 trim 后为空则跳过，非空时组装为 name 上下文；map 形态原样透传；委托 definitions.localObjectReference 渲染，结果为空时跳过。
+    - readOnly             (boolean, 可选): 按 YAML 标量语义归一化并 trim 后为空则跳过，其余交 base.bool 校验并输出，显式 false 生效。
     - volumeAttributes     (object, 可选): 非空 map 输出，值必须为 string。
 
   边界:
     - 只输出当前层字段，不输出 csi 父键、apiVersion 或 kind；无有效内容时为空内容。
-    - nodePublishSecretRef 直接从上下文同名键读取以区分 string 与 map，因此不参与 base.get 的 *Alias 识别；其余字段经 base.get 取值，同级 <字段>Alias 隐式生效。
-    - nodePublishSecretRef 的 string 形态只剥离 YAML 引号与 trim，不按 YAML 标量解码，因此 true、false 等名称可作为 secret 名称原样下传。
+    - nodePublishSecretRef 经 base.get 取值，支持同级 <字段>Alias 与数据源优先级；string 形态按 YAML 标量语义解码，map 形态原样透传，其他类型中断。
+    - nodePublishSecretRef 的 string 形态解码结果必须为 string，因此 true、false 等名称作为字符串下传。
     - 可选字段为 nil、空字符串或空 map 时不输出对应键；除上述字段以外的入参字段静默忽略；不输出 status。
     - 本模板自身产生的失败消息使用 [definitions.csiVolumeSource] 前缀并带字段名；委托 base.* 与 definitions.localObjectReference 时保留其自身前缀。
     - 委托子模板输出不是合法 YAML 时中断。
@@ -38,7 +38,6 @@
       //   mode: "0777"
 */ -}}
 {{- define "definitions.csiVolumeSource" -}}
-  {{- $const := include "base.env" "" | fromYaml }}
 
   {{- /* driver（string, 必填）: 经 base.get 与 YAML 标量解码后 trim 判空；非空时以带引号标量输出。 */ -}}
   {{- $driver := include "base.string.normalize" (include "base.get" (list . "driver")) | trim }}
@@ -55,20 +54,31 @@
     {{- include "base.field" (list "fsType" $fsType "base.string" $allows) }}
   {{- end }}
 
-  {{- /* nodePublishSecretRef（LocalObjectReference 或 string, 可选）: string 形态剥离 YAML 引号后作为 name 组装上下文，map 形态原样透传；委托子模板结果为空时跳过。 */ -}}
-  {{- $_secretRefRaw := get . "nodePublishSecretRef" }}
+  {{- /* nodePublishSecretRef（LocalObjectReference 或 string, 可选）: 经 base.get 取值并区分 map 与 string；string 形态按 YAML 标量语义解码并 trim 后作为 name 组装上下文，map 形态原样透传；委托子模板结果为空时跳过。 */ -}}
+  {{- $_secretRefRaw := include "base.get" (list . "nodePublishSecretRef") | trim }}
   {{- $_secretRef := dict }}
-  {{- if kindIs "string" $_secretRefRaw }}
-    {{- $_secretName := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_secretRefRaw "$1" | trim }}
-    {{- if $_secretName }}
-      {{- $_secretRef = dict "name" $_secretName }}
+  {{- if $_secretRefRaw }}
+    {{- $_secretRefMap := $_secretRefRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_secretRefMap) "true" }}
+      {{- $_secretRefArray := $_secretRefRaw | fromYamlArray }}
+      {{- if ne (include "base.isFromYamlArrayError" $_secretRefArray) "true" }}
+        {{- fail "[definitions.csiVolumeSource] nodePublishSecretRef: must be object or string type, got 'slice'" }}
+      {{- end }}
+      {{- $_secretRefScalar := include "base.scalar" $_secretRefRaw | fromYaml }}
+      {{- if ne $_secretRefScalar.kind "string" }}
+        {{- fail (printf "[definitions.csiVolumeSource] nodePublishSecretRef: must be object or string type, got '%s'" $_secretRefScalar.kind) }}
+      {{- end }}
+      {{- $_secretName := trim $_secretRefScalar.value }}
+      {{- if $_secretName }}
+        {{- $_secretRef = dict "name" $_secretName }}
+      {{- end }}
+
+    {{- else if kindIs "map" $_secretRefMap }}
+      {{- $_secretRef = $_secretRefMap }}
+
+    {{- else }}
+      {{- fail (printf "[definitions.csiVolumeSource] nodePublishSecretRef: must be object or string type, got '%s'" (kindOf $_secretRefMap)) }}
     {{- end }}
-
-  {{- else if kindIs "map" $_secretRefRaw }}
-    {{- $_secretRef = $_secretRefRaw }}
-
-  {{- else if not (kindIs "invalid" $_secretRefRaw) }}
-    {{- fail (printf "[definitions.csiVolumeSource] nodePublishSecretRef: must be object or string type, got '%s'" (kindOf $_secretRefRaw)) }}
   {{- end }}
   {{- if $_secretRef }}
     {{- $_secretRefRendered := include "definitions.localObjectReference" $_secretRef | fromYaml }}
@@ -80,8 +90,8 @@
     {{- end }}
   {{- end }}
 
-  {{- /* readOnly（boolean, 可选）: 剥离 YAML 引号并 trim 后为空则跳过，其余交 base.bool 校验并输出，显式 false 生效。 */ -}}
-  {{- $_readOnly := mustRegexReplaceAll $const.SYS.YAML_QUOTED (include "base.get" (list . "readOnly") | trim) "$1" | trim }}
+  {{- /* readOnly（boolean, 可选）: 按 YAML 标量语义归一化并 trim 后为空则跳过，其余交 base.bool 校验并输出，显式 false 生效。 */ -}}
+  {{- $_readOnly := include "base.scalar.bool" (include "base.get" (list . "readOnly") | trim) }}
   {{- if $_readOnly }}
     {{- include "base.field" (list "readOnly" $_readOnly "base.bool") }}
   {{- end }}

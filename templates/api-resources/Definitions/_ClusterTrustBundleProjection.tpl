@@ -4,7 +4,7 @@
   行为 (按 K8s API 规范字段顺序):
     - labelSelector (LabelSelector, 可选): 为空（缺失、null、空字符串或空 map）时省略且不触发伴随约束；非空时必须为 map，仅允许与 signerName 同时使用，整体委托 definitions.labelSelector。
     - name          (string, 与 signerName 二选一): 解码后 trim 判空，以非空判定生效，并以带引号标量输出。
-    - optional      (boolean, 可选): 剥离 YAML 引号后省略空值，其余交给 base.bool，显式 false 也输出。
+    - optional      (boolean, 可选): 按 YAML 标量语义归一化后省略空值，其余交给 base.bool，显式 false 也输出。
     - path          (string, 必填): 解码后 trim 判空，归一化为相对路径并拒绝绝对路径；归一化结果为 `..` 或以 `../` 开头时中断；以带引号标量输出。
     - signerName    (string, 与 name 二选一): 解码后 trim 判空，以非空判定生效，并以带引号标量输出。
 
@@ -30,7 +30,6 @@
       // signerName: "example.com/signer"
 */ -}}
 {{- define "definitions.clusterTrustBundleProjection" -}}
-  {{- $const := include "base.env" "" | fromYaml }}
 
   {{- /* name 与 signerName（string, 互斥且必须恰好出现一个）: 解码后 trim 判空，按非空判定生效；两者都为空或都非空时中断。 */ -}}
   {{- $name := include "base.string.normalize" (include "base.get" (list . "name")) | trim }}
@@ -77,11 +76,11 @@
     {{- end }}
   {{- end }}
 
-  {{- /* optional（boolean, 可选）: 剥离 YAML 引号并 trim 后省略空值，其余交给 base.bool，显式 false 也输出。 */ -}}
+  {{- /* optional（boolean, 可选）: 按 YAML 标量语义归一化并 trim 后省略空值，其余交给 base.bool，显式 false 也输出。 */ -}}
   {{- $optionalFragment := "" }}
   {{- $_optionalRaw := include "base.get" (list . "optional") | trim }}
   {{- if $_optionalRaw }}
-    {{- $optional := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_optionalRaw "$1" | trim }}
+    {{- $optional := include "base.scalar.bool" $_optionalRaw }}
     {{- if $optional }}
       {{- $optionalFragment = include "base.field" (list "optional" $optional "base.bool") }}
     {{- end }}

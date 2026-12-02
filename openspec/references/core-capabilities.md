@@ -13,7 +13,7 @@
 - 同一路径按数据源优先级读取：未显式指定合并模式时，标量取首个非空命中值，object 与 array 沿该顺序合并，低优先级来源不得覆盖高优先级来源。`合并模式` 保留供显式选择：map 的 `left` 保留高优先级值、`right` 由低优先级覆盖；list 的 `concat` 按顺序拼接去重、`replace` 由后命中的非空 list 替换。
 - 调用方确需在同一目标上合并多个来源时，按 [`数据合并`](template-snippets.md#数据合并) 约定显式合并：object 使用 `mustMergeOverwrite`，array 按官方 patch merge key 转 dict 合并后再转回 list，string 与其他基本类型由新值覆盖旧值。
 - 所有集合读取和合并必须基于 `mustDeepCopy`，不得修改输入上下文、`.Values` 或共享集合。
-- 返回值是 YAML 字符串；bool 可直接比较，map/list 按 YAML 解析保护使用 `fromYaml`/`fromYamlArray`。调用方不得对返回字符串精确比较 `"{}"`、`"[]"` 或 `"null"` 判断集合空值；必须先恢复并排除解析错误，再按字段生效条件直接使用集合，或用 `empty`、`len` 判断。单一目标类型和多类型输入的类型处理遵循 YAML 解析保护。
+- 返回值是 YAML 字符串；basic 分支的整数值 float64 以十进制整数文本输出，避免科学计数法；bool 可直接比较，map/list 按 YAML 解析保护使用 `fromYaml`/`fromYamlArray`。调用方不得对返回字符串精确比较 `"{}"`、`"[]"` 或 `"null"` 判断集合空值；必须先恢复并排除解析错误，再按字段生效条件直接使用集合，或用 `empty`、`len` 判断。单一目标类型和多类型输入的类型处理遵循 YAML 解析保护。
 - 非必填路径全部缺失时返回空输出，不得假定会返回目标类型零值；必填路径缺失或按契约为空时必须失败。
 
 ## `base.field`
@@ -25,6 +25,16 @@
 - `base.field` 只接收 key、已归一化 value 和渲染参数，不持有来源、缺失状态或可选性上下文，不推断字段是否生效；调用方须完成来源解析、错误保护和字段生效判断，只有字段生效时才调用。最终 `base.*` 渲染模板负责其目标类型门禁。缺失与 `null` 按被调用模板契约处理；`base.map`/`base.slice` 可将空集合渲染为 `{}`/`[]`，不得误认为通用渲染器会自动省略字段。
 - 必填字段必须在调用 `base.field` 前完成存在性和按规格定义的非空校验，不得用默认值或空渲染掩盖缺失；单一目标类型交由最终 `base.*` 渲染模板校验，多类型输入仍须由调用方先完成分支选择。
 - 不得引用不存在的 `base.int64`、`base.float64` 等渲染模板。数值渲染器必须以当前实际 `define` 和对应能力规格为准。
+- `base.map` 与 `base.slice` 在渲染前对 deep copy 递归归一化整数值 float64，不修改调用方输入。
+
+## YAML 标量归一化
+
+- `base.scalar` 对 `base.get` 原始文本或等价 YAML 标量文本执行一次 YAML 标量解码，返回含 `kind` 与 `value` 的 map；string 保留字面值，bool 输出 `true`/`false`，整数输出十进制，整数值 float64 输出十进制整数；map、list 与非法标量中断。
+- `base.scalar.bool` 接受 raw string 或 `list [raw, insensitive]`，空值输出空字符串，其余输入经解码后交 `base.bool`；`insensitive` 控制字符串大小写。
+- `base.scalar.int` 接受 raw string 或 `list [raw, allowQuoted]`，空值输出空字符串，其余输入经解码后交 `base.int`；`allowQuoted=false` 时带引号整数字符串保持中断。
+- `base.scalar.rollingUpdate` 接受 raw string，空值输出空字符串，其余输入经解码后交 `base.rollingUpdate`。
+- `base.normalize.numbers` 接受 `dict "v" <value>` 并原地更新 `v`，递归把 map/slice 中的整数值 float64 归一化为 int64；不负责字段语义与渲染。
+- 字符串字段优先使用 `base.string.normalize`；bool、int 与 IntOrString 字段使用对应 `base.scalar.*` 能力；Quantity、文件模式与端口等混合类型使用 `base.scalar` 的 `kind`/`value` 后交既有校验器。
 
 ## YAML 解析保护
 

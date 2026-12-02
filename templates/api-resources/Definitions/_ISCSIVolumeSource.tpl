@@ -95,13 +95,13 @@
 
 
   {{- /* chapAuthDiscovery（boolean, 可选）: 空值跳过，非空时按 boolean 校验并输出小写。 */ -}}
-  {{- $_chapDiscoveryRaw := mustRegexReplaceAll $const.SYS.YAML_QUOTED (include "base.get" (list $ctx "chapAuthDiscovery") | trim) "$1" | trim }}
+  {{- $_chapDiscoveryRaw := include "base.scalar.bool" (list (include "base.get" (list $ctx "chapAuthDiscovery") | trim) true) }}
   {{- if $_chapDiscoveryRaw }}
     {{- include "base.field" (list "chapAuthDiscovery" (include "base.bool" (lower $_chapDiscoveryRaw)) "base.bool") }}
   {{- end }}
 
   {{- /* chapAuthSession（boolean, 可选）: 空值跳过，非空时按 boolean 校验并输出小写。 */ -}}
-  {{- $_chapSessionRaw := mustRegexReplaceAll $const.SYS.YAML_QUOTED (include "base.get" (list $ctx "chapAuthSession") | trim) "$1" | trim }}
+  {{- $_chapSessionRaw := include "base.scalar.bool" (list (include "base.get" (list $ctx "chapAuthSession") | trim) true) }}
   {{- if $_chapSessionRaw }}
     {{- include "base.field" (list "chapAuthSession" (include "base.bool" (lower $_chapSessionRaw)) "base.bool") }}
   {{- end }}
@@ -132,7 +132,7 @@
   {{- end }}
 
   {{- /* lun（integer, 必填）: 非负整数，显式 0 输出。 */ -}}
-  {{- $_lunRaw := mustRegexReplaceAll $const.SYS.YAML_QUOTED (include "base.get" (list $ctx "lun") | trim) "$1" | trim }}
+  {{- $_lunRaw := include "base.scalar.int" (list (include "base.get" (list $ctx "lun") | trim) true) }}
   {{- if not $_lunRaw }}
     {{- fail "[definitions.iscsiVolumeSource] lun: required field is missing or empty" }}
   {{- end }}
@@ -160,7 +160,7 @@
   {{- end }}
 
   {{- /* readOnly（boolean, 可选）: 空值跳过，非空时按 boolean 校验并输出小写。 */ -}}
-  {{- $_readOnlyRaw := mustRegexReplaceAll $const.SYS.YAML_QUOTED (include "base.get" (list $ctx "readOnly") | trim) "$1" | trim }}
+  {{- $_readOnlyRaw := include "base.scalar.bool" (list (include "base.get" (list $ctx "readOnly") | trim) true) }}
   {{- if $_readOnlyRaw }}
     {{- include "base.field" (list "readOnly" (include "base.bool" (lower $_readOnlyRaw)) "base.bool") }}
   {{- end }}

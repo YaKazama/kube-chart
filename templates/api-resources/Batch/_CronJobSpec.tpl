@@ -38,7 +38,7 @@
   {{- /* failedJobsHistoryLimit（integer, 可选）: 非负 int32，显式 0 输出。 */ -}}
   {{- $_failedJobsHistoryLimitRaw := include "base.get" (list . "failedJobsHistoryLimit") }}
   {{- if $_failedJobsHistoryLimitRaw }}
-    {{- $_failedJobsHistoryLimitText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_failedJobsHistoryLimitRaw "$1" | trim }}
+    {{- $_failedJobsHistoryLimitText := include "base.scalar.int" (list $_failedJobsHistoryLimitRaw true) }}
     {{- include "base.field" (list "failedJobsHistoryLimit" (int (include "base.int.range" (list (int (include "base.int" $_failedJobsHistoryLimitText)) 0 2147483647))) "base.int") }}
   {{- end }}
 
@@ -65,14 +65,14 @@
   {{- /* startingDeadlineSeconds（integer, 可选）: 非负 int64，显式 0 输出。 */ -}}
   {{- $_startingDeadlineSecondsRaw := include "base.get" (list . "startingDeadlineSeconds") }}
   {{- if $_startingDeadlineSecondsRaw }}
-    {{- $_startingDeadlineSecondsText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_startingDeadlineSecondsRaw "$1" | trim }}
+    {{- $_startingDeadlineSecondsText := include "base.scalar.int" (list $_startingDeadlineSecondsRaw true) }}
     {{- include "base.field" (list "startingDeadlineSeconds" (int (include "base.int.range" (list (int (include "base.int" $_startingDeadlineSecondsText)) 0))) "base.int") }}
   {{- end }}
 
   {{- /* successfulJobsHistoryLimit（integer, 可选）: 非负 int32，显式 0 输出。 */ -}}
   {{- $_successfulJobsHistoryLimitRaw := include "base.get" (list . "successfulJobsHistoryLimit") }}
   {{- if $_successfulJobsHistoryLimitRaw }}
-    {{- $_successfulJobsHistoryLimitText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_successfulJobsHistoryLimitRaw "$1" | trim }}
+    {{- $_successfulJobsHistoryLimitText := include "base.scalar.int" (list $_successfulJobsHistoryLimitRaw true) }}
     {{- include "base.field" (list "successfulJobsHistoryLimit" (int (include "base.int.range" (list (int (include "base.int" $_successfulJobsHistoryLimitText)) 0 2147483647))) "base.int") }}
   {{- end }}
 

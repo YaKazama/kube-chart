@@ -3,7 +3,7 @@
 
   行为 (按 K8s API 规范字段顺序):
     - audience          (string, 可选): 解码后 trim，非空时以带引号标量输出；空值省略。
-    - expirationSeconds (integer, 可选): 剥离 YAML 引号后归一化为整数并校验最小 600；空值省略。
+    - expirationSeconds (integer, 可选): 按 YAML 标量语义归一化后归一化为整数并校验最小 600；空值省略。
     - path              (string, 必填): 解码后 trim 判空，归一化为相对路径并拒绝绝对路径；归一化结果为 `..` 或以 `../` 开头时中断；以带引号标量输出。
 
   边界:
@@ -25,7 +25,6 @@
       // path: "token"
 */ -}}
 {{- define "definitions.serviceAccountTokenProjection" -}}
-  {{- $const := include "base.env" "" | fromYaml }}
 
   {{- /* audience（string, 可选）: 解码后 trim，非空时以带引号标量输出。 */ -}}
   {{- $audience := include "base.string.normalize" (include "base.get" (list . "audience")) | trim }}
@@ -33,10 +32,10 @@
     {{- include "base.field" (list "audience" $audience "quote") }}
   {{- end }}
 
-  {{- /* expirationSeconds（integer, 可选）: 剥离 YAML 引号后归一化为整数并校验最小 600，空值省略。 */ -}}
+  {{- /* expirationSeconds（integer, 可选）: 按 YAML 标量语义归一化后归一化为整数并校验最小 600，空值省略。 */ -}}
   {{- $_expirationSecondsRaw := include "base.get" (list . "expirationSeconds") | trim }}
   {{- if $_expirationSecondsRaw }}
-    {{- $expirationSeconds := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_expirationSecondsRaw "$1" | trim }}
+    {{- $expirationSeconds := include "base.scalar.int" (list $_expirationSecondsRaw true) }}
     {{- if $expirationSeconds }}
       {{- $expirationSeconds = int (include "base.int" $expirationSeconds) }}
       {{- $expirationSeconds = include "base.int.range" (list $expirationSeconds 600) }}

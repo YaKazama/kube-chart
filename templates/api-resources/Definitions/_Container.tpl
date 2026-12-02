@@ -54,7 +54,6 @@
       // name: "app"
 */ -}}
 {{- define "definitions.container" -}}
-  {{- $const := include "base.env" "" | fromYaml }}
 
   {{- /* args（string array, 可选）: 非空数组时按数组输出。 */ -}}
   {{- $_args := include "base.get" (list . "args") | fromYamlArray }}
@@ -203,13 +202,13 @@
   {{- /* stdin（boolean, 可选）: 按布尔输出，显式 false 也输出。 */ -}}
   {{- $_stdinRaw := include "base.get" (list . "stdin") | trim }}
   {{- if $_stdinRaw }}
-    {{- include "base.field" (list "stdin" (include "base.bool" (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_stdinRaw "$1" | trim)) "base.bool") }}
+    {{- include "base.field" (list "stdin" (include "base.scalar.bool" $_stdinRaw) "base.bool") }}
   {{- end }}
 
   {{- /* stdinOnce（boolean, 可选）: 按布尔输出，显式 false 也输出。 */ -}}
   {{- $_stdinOnceRaw := include "base.get" (list . "stdinOnce") | trim }}
   {{- if $_stdinOnceRaw }}
-    {{- include "base.field" (list "stdinOnce" (include "base.bool" (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_stdinOnceRaw "$1" | trim)) "base.bool") }}
+    {{- include "base.field" (list "stdinOnce" (include "base.scalar.bool" $_stdinOnceRaw) "base.bool") }}
   {{- end }}
 
   {{- /* terminationMessagePath（string, 可选）: 非空时以带引号标量输出。 */ -}}
@@ -229,7 +228,7 @@
   {{- /* tty（boolean, 可选）: 按布尔输出，显式 false 也输出。 */ -}}
   {{- $_ttyRaw := include "base.get" (list . "tty") | trim }}
   {{- if $_ttyRaw }}
-    {{- include "base.field" (list "tty" (include "base.bool" (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_ttyRaw "$1" | trim)) "base.bool") }}
+    {{- include "base.field" (list "tty" (include "base.scalar.bool" $_ttyRaw) "base.bool") }}
   {{- end }}
 
   {{- /* volumeDevices（VolumeDevice array, 可选）: 元素可为简写 string 或 map，string 归一化后逐项委托 definitions.volumeDevice；完全重复项去重。 */ -}}

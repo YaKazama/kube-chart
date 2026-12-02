@@ -27,7 +27,6 @@
       // signerName: "example.com/signer"
 */ -}}
 {{- define "definitions.podCertificateProjection" -}}
-  {{- $const := include "base.env" "" | fromYaml }}
 
   {{- /* certificateChainPath、credentialBundlePath、keyPath（string, 可选, 相互关联）: 读取并 trim；keyPath 与 certificateChainPath 必须成对，且至少配置一种文件布局。 */ -}}
   {{- $certificateChainPath := include "base.string.normalize" (include "base.get" (list . "certificateChainPath")) | trim }}
@@ -76,10 +75,10 @@
   {{- $keyType = include "base.string.enum" (list $keyType $allows) }}
   {{- include "base.field" (list "keyType" $keyType "" $allows) }}
 
-  {{- /* maxExpirationSeconds（integer, 可选）: 剥离 YAML 引号后归一化为整数并校验 3600-7862400，空值省略。 */ -}}
+  {{- /* maxExpirationSeconds（integer, 可选）: 按 YAML 标量语义归一化后归一化为整数并校验 3600-7862400，空值省略。 */ -}}
   {{- $_maxExpirationSecondsRaw := include "base.get" (list . "maxExpirationSeconds") | trim }}
   {{- if $_maxExpirationSecondsRaw }}
-    {{- $maxExpirationSeconds := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_maxExpirationSecondsRaw "$1" | trim }}
+    {{- $maxExpirationSeconds := include "base.scalar.int" (list $_maxExpirationSecondsRaw true) }}
     {{- if $maxExpirationSeconds }}
       {{- $maxExpirationSeconds = int (include "base.int" $maxExpirationSeconds) }}
       {{- $maxExpirationSeconds = include "base.int.range" (list $maxExpirationSeconds 3600 7862400) }}

@@ -129,6 +129,7 @@
     {{- include "base.namespace" "bad_ns" }}                   // [base.namespace] namespace: 'bad_ns' does not match RFC1123 (...)
 */ -}}
 {{- define "base.namespace" -}}
+{{- $const := include "base.env" "" | fromYaml }}
   {{- $namespace := "default" }}
   {{- $ctxType := kindOf . }}
   {{- if eq $ctxType "string" }}
@@ -141,7 +142,6 @@
   {{- end }}
 
   {{- /* 加载正则常量并校验 */ -}}
-  {{- $const := include "base.env" "" | fromYaml }}
   {{- if not (mustRegexMatch $const.RFC.RFC1123 $namespace) }}
     {{- fail (printf "[base.namespace] namespace: '%s' does not match RFC1123 (%s)" $namespace $const.RFC.RFC1123) }}
   {{- end }}
@@ -183,6 +183,7 @@
     {{- include "base.rfc" "bad_name" }}                                     // [base.rfc] value: 'bad_name' does not match RFC1035 (...)
 */ -}}
 {{- define "base.rfc" -}}
+{{- $const := include "base.env" "" | fromYaml }}
   {{- $value := . }}
   {{- $mode := "1035" }}
   {{- if kindIs "slice" . }}
@@ -204,7 +205,6 @@
   {{- end }}
 
   {{- /* 加载正则常量并按 mode 选择校验规则与长度限制 */ -}}
-  {{- $const := include "base.env" "" | fromYaml }}
   {{- $regex := "" }}
   {{- $modeLabel := "" }}
   {{- $maxLen := 0 }}
@@ -266,6 +266,7 @@
     {{- include "base.labelKey" (list 42 "definitions.foo" "key") }}                      // [base.labelKey] parameter 0 (key): expected string type, got '42' (kind: int)
 */ -}}
 {{- define "base.labelKey" -}}
+{{- $const := include "base.env" "" | fromYaml }}
   {{- /* 快速失败: 入参必须为长度 3 的 slice，模板名与字段路径必须为非空 string */ -}}
   {{- if not (and (kindIs "slice" .) (eq (len .) 3)) }}
     {{- fail (printf "[base.labelKey] parameter: expected list with 3 elements (key, template, path), got '%v' (kind: %s)" . (kindOf .)) }}
@@ -284,7 +285,6 @@
     {{- fail (printf "[base.labelKey] parameter 0 (key): expected string type, got '%v' (kind: %s)" $key (kindOf $key)) }}
   {{- end }}
 
-  {{- $const := include "base.env" "" | fromYaml }}
   {{- $value := trim $key }}
 
   {{- /* 按单个斜杠拆分; 段数超过 2 立即中断 */ -}}
@@ -388,19 +388,18 @@
     {{- include "base.labels" (dict "labels" (dict "app" "test")) }}  // app: test
 */ -}}
 {{- define "base.labels" -}}
-  {{- $const := include "base.env" "" | fromYaml }}
 
-  {{- /* 布尔字段经 base.get 得到 YAML 标量文本，剥离外层引号后交 base.bool；标签 map 使用 fromYaml 恢复并做错误保护，不使用 YAML 文本比较判断空值。 */ -}}
+  {{- /* 布尔字段经 base.get 得到 YAML 标量文本，按 YAML 标量语义归一化后交 base.bool；标签 map 使用 fromYaml 恢复并做错误保护，不使用 YAML 文本比较判断空值。 */ -}}
   {{- $_hlRaw := include "base.get" (list . "helmLabels") | trim }}
   {{- $isHelmLabels := false }}
   {{- if $_hlRaw }}
-    {{- $isHelmLabels = eq (include "base.bool" (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_hlRaw "$1" | trim)) "true" }}
+    {{- $isHelmLabels = eq (include "base.scalar.bool" $_hlRaw) "true" }}
   {{- end }}
 
   {{- $_jnlRaw := include "base.get" (list . "justNameLabel") | trim }}
   {{- $isJustNameLabel := false }}
   {{- if $_jnlRaw }}
-    {{- $isJustNameLabel = eq (include "base.bool" (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_jnlRaw "$1" | trim)) "true" }}
+    {{- $isJustNameLabel = eq (include "base.scalar.bool" $_jnlRaw) "true" }}
   {{- end }}
 
   {{- $labels := dict }}
@@ -459,7 +458,7 @@
     {{- include "base.quantity" "invalid" }}   // [base.quantity] value: 'invalid' does not match K8S Quantity (...)
 */ -}}
 {{- define "base.quantity" -}}
-  {{- $const := include "base.env" "" | fromYaml }}
+{{- $const := include "base.env" "" | fromYaml }}
 
   {{- if mustRegexMatch $const.K8S.QUANTITY (toString .) }}
     {{- . }}
@@ -492,6 +491,7 @@
     {{- include "base.quantity.ge" (list "500m" "1") }}      // false
 */ -}}
 {{- define "base.quantity.ge" -}}
+{{- $const := include "base.env" "" | fromYaml }}
   {{- if or (not (kindIs "slice" .)) (ne (len .) 2) }}
     {{- fail (printf "[base.quantity.ge] parameter: must be slice with 2 elements, got '%v'" .) }}
   {{- end }}
@@ -507,7 +507,6 @@
   {{- $_left := include "base.quantity" $left }}
   {{- $_right := include "base.quantity" $right }}
 
-  {{- $const := include "base.env" "" | fromYaml }}
   {{- $factors := dict "k" 1000.0 "K" 1000.0 "M" 1000000.0 "G" 1000000000.0 "T" 1000000000000.0 "P" 1000000000000000.0 "E" 1000000000000000000.0 "Ki" 1024.0 "Mi" 1048576.0 "Gi" 1073741824.0 "Ti" 1099511627776.0 "Pi" 1125899906842624.0 "Ei" 1152921504606846976.0 }}
 
   {{- $numbers := list }}
@@ -569,11 +568,11 @@
     {{- include "base.time" "invalid" }}   // [base.time] value: 'invalid' does not match Time (...)
 */ -}}
 {{- define "base.time" -}}
+{{- $const := include "base.env" "" | fromYaml }}
   {{- $type := kindOf . }}
   {{- if or (eq $type "int") (eq $type "int64") (eq $type "float64") }}
     {{- duration (int .) }}
   {{- else if eq $type "string" }}
-    {{- $const := include "base.env" "" | fromYaml }}
     {{- if mustRegexMatch $const.TYPES.INT . }}
       {{- duration (int .) }}
     {{- else if mustRegexMatch $const.K8S.TIME . }}
@@ -609,7 +608,7 @@
     {{- include "base.fieldsV1" "invalid" }}     // [base.fieldsV1] value: 'invalid' does not match FieldsV1 (...)
 */ -}}
 {{- define "base.fieldsV1" -}}
-  {{- $const := include "base.env" "" | fromYaml }}
+{{- $const := include "base.env" "" | fromYaml }}
 
   {{- if mustRegexMatch $const.K8S.FIELDS_V1 (toString .) }}
     {{- . }}
@@ -648,6 +647,7 @@
     {{- include "base.rollingUpdate" "abc" }}  // [base.rollingUpdate] value: 'abc' does not match Percent (^\d+(\%)?$)
 */ -}}
 {{- define "base.rollingUpdate" -}}
+{{- $const := include "base.env" "" | fromYaml }}
   {{- $type := kindOf . }}
   {{- if or (eq $type "int") (eq $type "int64") }}
     {{- int . }}
@@ -661,7 +661,6 @@
     {{- if eq . "" }}
       {{- fail "[base.rollingUpdate] value: empty string is not allowed" }}
     {{- end }}
-    {{- $const := include "base.env" "" | fromYaml }}
     {{- if mustRegexMatch $const.TYPES.PERCENT . }}
       {{- . }}
     {{- else }}
@@ -764,9 +763,9 @@
 {{- /*
   归一化调度权重 weight。
 
-  行为: 经 base.get 必填取值并 trim，剥离 YAML 标量引号后交 base.int 归一化为整数，再由 base.int.range 校验 1 - 100 闭区间，返回整数值。
+  行为: 经 base.get 必填取值并 trim，按 YAML 标量语义归一化后交 base.int 归一化为整数；allowQuoted 控制带引号整数字符串是否接受；再由 base.int.range 校验 1 - 100 闭区间，返回整数值。
 
-  入参: 上下文 map，包含 weight。
+  入参: 上下文 map，或 list [上下文, allowQuoted bool]；裸 map 默认 allowQuoted=true。
 
   边界: 只处理 weight 数据；不校验字段间关系，不渲染字段。
 
@@ -776,11 +775,22 @@
     {{- include "base.weightField" . }}
 */ -}}
 {{- define "base.weightField" -}}
-  {{- $const := include "base.env" "" | fromYaml }}
+  {{- $context := . }}
+  {{- $allowQuoted := true }}
+  {{- if kindIs "slice" . }}
+    {{- if ne (len .) 2 }}
+      {{- fail (printf "[base.weightField] parameter: expected list length 2, got '%d'" (len .)) }}
+    {{- end }}
+    {{- $context = index . 0 }}
+    {{- $allowQuoted = index . 1 }}
+  {{- end }}
+  {{- if not (kindIs "bool" $allowQuoted) }}
+    {{- fail (printf "[base.weightField] allowQuoted: must be bool type, got '%v' (kind: %s)" $allowQuoted (kindOf $allowQuoted)) }}
+  {{- end }}
 
-  {{- /* weight（integer, 必填）: base.get 承担必填取值，剥离 YAML 标量引号后交 base.int 归一化，再由 base.int.range 校验 1 - 100 闭区间并返回整数值。 */ -}}
-  {{- $_weightRaw := include "base.get" (list . "weight" "" "" true) | trim }}
-  {{- $weight := int64 (include "base.int" (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_weightRaw "$1" | trim)) }}
+  {{- /* weight（integer, 必填）: base.get 承担必填取值，按 YAML 标量语义归一化后交 base.int，再由 base.int.range 校验 1 - 100 闭区间并返回整数值。 */ -}}
+  {{- $_weightRaw := include "base.get" (list $context "weight" "" "" true) | trim }}
+  {{- $weight := int64 (include "base.scalar.int" (list $_weightRaw $allowQuoted)) }}
   {{- include "base.int.range" (list $weight 1 100) }}
 {{- end }}
 

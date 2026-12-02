@@ -81,7 +81,7 @@ object 使用 `mustMergeOverwrite`；参数顺序等价、最终仍由高优先�
 - 运行时表达式以 `base.env` 输出经 `fromYaml` 恢复后实际传给正则函数的 string 为准，并与 `_env.tpl` 源码中的 YAML 双引号和反斜杠转义层明确区分。
 - 捕获提取前必须先用 `mustRegexMatch` 确认匹配，再按用途选择 `mustRegexFind`、`mustRegexFindAll` 或 `mustRegexReplaceAll`；纯替换或拆分按规格使用 `mustRegexReplaceAll`、`mustRegexReplaceAllLiteral` 或 `mustRegexSplit`，并显式处理无匹配结果。
 - 独立替换使用 `$n`，仅在需要与相邻文本消歧时使用 `${n}`。每次 `mustRegexReplaceAll` 提取后必须 `trim`。
-- `base.get` 返回的 YAML string 参与多类型分支时，先完成 `fromYaml` 错误与真实类型检查；进入 string 分支后，使用 `SYS.YAML_QUOTED` 剥离 YAML 外层引号并 `trim`，再执行目标正则。map 与 string 的归一化必须互斥，其他类型或不匹配输入按规格立即失败或忽略，不得静默回退到另一类型。
+- `base.get` 返回的 YAML string 参与多类型分支时，先完成 `fromYaml` 错误与真实类型检查；进入 string 分支后，使用 `base.string.normalize` 按 YAML 标量语义解码并 `trim`，再执行目标正则。map 与 string 的归一化必须互斥，其他类型或不匹配输入按规格立即失败或忽略，不得静默回退到另一类型。
 - 示例见下方「多类型字段规整」。
 
 ## 取值与渲染实现
@@ -129,7 +129,7 @@ object 使用 `mustMergeOverwrite`；参数顺序等价、最终仍由高优先�
 
 ### 多类型字段规整
 
-字段允许 map 与字符串简写时，按“有效 map / 其余输入统一按 string 简写全量匹配 / 不匹配即失败”分支。字符串先剥离 YAML 引号，再用单条正则一次性捕获全部位置槽，每个捕获值分别剥离外层引号后使用。
+字段允许 map 与字符串简写时，按“有效 map / 其余输入统一按 string 简写全量匹配 / 不匹配即失败”分支。字符串先用 `base.string.normalize` 按 YAML 标量语义解码，再用单条正则一次性捕获全部位置槽，每个捕获值用 `trimAll "\"'"` 折叠简写引号占位后使用。
 
 ```gotemplate
 {{- $_parsed := $_raw | fromYaml }}
@@ -141,13 +141,13 @@ object 使用 `mustMergeOverwrite`；参数顺序等价、最终仍由高优先�
   {{- $value = $_parsed }}
 
 {{- else }}
-  {{- $_unquoted := mustRegexReplaceAll $_const.SYS.YAML_QUOTED ($_raw | trim) "$1" | trim }}
+  {{- $_unquoted := include "base.string.normalize" ($_raw | trim) | trim }}
   {{- if not (mustRegexMatch $_const.APPS.DEPLOYMENT.STRATEGY $_unquoted) }}
     {{- fail "[example.template] value: string does not match the supported format" }}
   {{- end }}
-  {{- $_type := mustRegexReplaceAll $_const.SYS.YAML_QUOTED (mustRegexReplaceAll $_const.APPS.DEPLOYMENT.STRATEGY $_unquoted "$1") "$1" | trim }}
-  {{- $_maxSurge := mustRegexReplaceAll $_const.SYS.YAML_QUOTED (mustRegexReplaceAll $_const.APPS.DEPLOYMENT.STRATEGY $_unquoted "$2") "$1" | trim }}
-  {{- $_maxUnavailable := mustRegexReplaceAll $_const.SYS.YAML_QUOTED (mustRegexReplaceAll $_const.APPS.DEPLOYMENT.STRATEGY $_unquoted "$3") "$1" | trim }}
+  {{- $_type := trimAll "\"'" (mustRegexReplaceAll $_const.APPS.DEPLOYMENT.STRATEGY $_unquoted "$1") }}
+  {{- $_maxSurge := trimAll "\"'" (mustRegexReplaceAll $_const.APPS.DEPLOYMENT.STRATEGY $_unquoted "$2") }}
+  {{- $_maxUnavailable := trimAll "\"'" (mustRegexReplaceAll $_const.APPS.DEPLOYMENT.STRATEGY $_unquoted "$3") }}
 
   {{- if or $_type $_maxSurge $_maxUnavailable }}
     {{- $_ := set $value "type" (ternary "Recreate" "RollingUpdate" (eq "recreate" (lower $_type))) }}

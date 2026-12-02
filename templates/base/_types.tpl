@@ -2,12 +2,12 @@
   字典类型校验：空字典合法且渲染为 "{}"。
 
   行为:
-    - 字典类型: 使用 toYamlPretty 渲染
+    - 字典类型: 单次遍历构建归一化副本，再使用 toYamlPretty 渲染
     - 非字典类型: 渲染中断
 
   入参: map。
 
-  边界: 仅验证并序列化 map，不递归校验键和值的业务语义。
+  边界: 仅验证并序列化 map，不递归校验键和值的业务语义，不修改调用方输入。
 
   返回值: YAML 字符串；非字典输入时中断渲染。
 
@@ -18,7 +18,9 @@
 */ -}}
 {{- define "base.map" -}}
   {{- if kindIs "map" . }}
-    {{- toYamlPretty . }}
+    {{- $ctx := dict "v" . }}
+    {{- include "base.normalize.numbers" $ctx }}
+    {{- toYamlPretty $ctx.v }}
   {{- else }}
     {{- /* 快速失败: 非字典类型立即中断，避免下游 range 失效或类型假设被破坏 */ -}}
     {{- fail (printf "[base.map] expected map, got '%v' (kind: %s)" . (kindOf .)) }}
@@ -227,12 +229,12 @@
   切片类型校验：空切片合法且渲染为 "[]"。
 
   行为:
-    - 切片类型: 使用 toYamlPretty 渲染
+    - 切片类型: 单次遍历构建归一化副本，再使用 toYamlPretty 渲染
     - 非切片类型: 渲染中断
 
   入参: slice。
 
-  边界: 仅验证并序列化 slice，不递归校验元素的业务语义。
+  边界: 仅验证并序列化 slice，不递归校验元素的业务语义，不修改调用方输入。
 
   返回值: YAML 字符串；非切片输入时中断渲染。
 
@@ -244,7 +246,9 @@
 */ -}}
 {{- define "base.slice" -}}
   {{- if kindIs "slice" . }}
-    {{- toYamlPretty . }}
+    {{- $ctx := dict "v" . }}
+    {{- include "base.normalize.numbers" $ctx }}
+    {{- toYamlPretty $ctx.v }}
   {{- else }}
     {{- /* 快速失败: 非切片类型直接中断，避免下游 range 失效 */ -}}
     {{- fail (printf "[base.slice] expected slice, got '%v' (kind: %s)" . (kindOf .)) }}

@@ -29,14 +29,14 @@
   {{- /* minReadySeconds（integer）: 缺失或为空时不输出，由 API 默认值生效；显式 0 与正整数渲染，上限 2147483647。 */ -}}
   {{- $_minReadySecondsRaw := include "base.get" (list . "minReadySeconds") }}
   {{- if $_minReadySecondsRaw }}
-    {{- $_minReadySecondsText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_minReadySecondsRaw "$1" | trim }}
+    {{- $_minReadySecondsText := include "base.scalar.int" (list $_minReadySecondsRaw true) }}
     {{- include "base.field" (list "minReadySeconds" (int (include "base.int.range" (list (int (include "base.int" $_minReadySecondsText)) 0 2147483647))) "base.int") }}
   {{- end }}
 
   {{- /* revisionHistoryLimit（integer）: 缺失或为空时不输出，由 API 默认值生效；允许显式 0 并渲染 0，上限 2147483647。 */ -}}
   {{- $_revisionHistoryLimitRaw := include "base.get" (list . "revisionHistoryLimit") }}
   {{- if $_revisionHistoryLimitRaw }}
-    {{- $_revisionHistoryLimitText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_revisionHistoryLimitRaw "$1" | trim }}
+    {{- $_revisionHistoryLimitText := include "base.scalar.int" (list $_revisionHistoryLimitRaw true) }}
     {{- include "base.field" (list "revisionHistoryLimit" (int (include "base.int.range" (list (int (include "base.int" $_revisionHistoryLimitText)) 0 2147483647))) "base.int") }}
   {{- end }}
 

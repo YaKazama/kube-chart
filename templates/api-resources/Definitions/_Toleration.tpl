@@ -40,7 +40,6 @@
       // operator: "Exists"
 */ -}}
 {{- define "definitions.toleration" -}}
-  {{- $const := include "base.env" "" | fromYaml }}
 
   {{- /* effect、key、operator、value（string, 可选）: 先行归一并 trim；effect 与 operator 大小写不敏感归一化为官方值，互斥校验与后续逐字段输出共用同一份结果。 */ -}}
   {{- $effect := include "base.string.normalize" (include "base.get" (list . "effect")) | trim }}
@@ -89,9 +88,9 @@
     {{- include "base.field" (list "operator" $operator "quote" $operatorAllows) }}
   {{- end }}
 
-  {{- /* tolerationSeconds（integer, 可选）: 剥离 YAML 引号后非空即生效，类型门禁与输出委托 base.int。 */ -}}
+  {{- /* tolerationSeconds（integer, 可选）: 按 YAML 标量语义归一化后非空即生效，类型门禁与输出委托 base.int。 */ -}}
   {{- $_tolerationSecondsRaw := include "base.get" (list . "tolerationSeconds") | trim }}
-  {{- $_tolerationSecondsText := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_tolerationSecondsRaw "$1" | trim }}
+  {{- $_tolerationSecondsText := include "base.scalar.int" (list $_tolerationSecondsRaw true) }}
   {{- if $_tolerationSecondsText }}
     {{- include "base.field" (list "tolerationSeconds" $_tolerationSecondsText "base.int") }}
   {{- end }}

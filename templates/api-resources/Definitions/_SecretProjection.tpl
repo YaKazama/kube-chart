@@ -4,7 +4,7 @@
   行为 (按 K8s API 规范字段顺序):
     - items    (KeyToPath array, 可选): 原生 map 逐项委托 definitions.keyToPath，空结果剔除，完全相同结果保留首个；空数组或全空结果省略。
     - name     (string, 必填): 解码后 trim 判空，按 RFC1123 Subdomain 校验并以带引号标量输出。
-    - optional (boolean, 可选): 剥离 YAML 引号后省略空值，其余交给 base.bool，显式 false 也输出。
+    - optional (boolean, 可选): 按 YAML 标量语义归一化后省略空值，其余交给 base.bool，显式 false 也输出。
 
   边界:
     - 只读取 items、name、optional，其他字段静默忽略；按 API 顺序输出已生效字段。
@@ -27,7 +27,6 @@
       // optional: false
 */ -}}
 {{- define "definitions.secretProjection" -}}
-  {{- $const := include "base.env" "" | fromYaml }}
 
   {{- /* items（KeyToPath array, 可选）: 原生 map 逐项委托 definitions.keyToPath，空结果剔除并去重；空数组或全空结果省略。 */ -}}
   {{- $_items := fromYamlArray (include "base.get" (list . "items")) }}
@@ -59,10 +58,10 @@
   {{- end }}
   {{- include "base.field" (list "name" (include "base.rfc" (list $name "1123sub")) "quote") }}
 
-  {{- /* optional（boolean, 可选）: 剥离 YAML 引号并 trim 后省略空值，其余交给 base.bool，显式 false 也输出。 */ -}}
+  {{- /* optional（boolean, 可选）: 按 YAML 标量语义归一化并 trim 后省略空值，其余交给 base.bool，显式 false 也输出。 */ -}}
   {{- $_optionalRaw := include "base.get" (list . "optional") | trim }}
   {{- if $_optionalRaw }}
-    {{- $optional := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_optionalRaw "$1" | trim }}
+    {{- $optional := include "base.scalar.bool" $_optionalRaw }}
     {{- if $optional }}
       {{- include "base.field" (list "optional" $optional "base.bool") }}
     {{- end }}

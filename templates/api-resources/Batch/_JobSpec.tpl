@@ -38,21 +38,21 @@
   {{- /* activeDeadlineSeconds（integer）: 正整数 int64，缺失时不输出。 */ -}}
   {{- $_activeDeadlineSecondsRaw := include "base.get" (list . "activeDeadlineSeconds") }}
   {{- if $_activeDeadlineSecondsRaw }}
-    {{- $_activeDeadlineSecondsText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_activeDeadlineSecondsRaw "$1" | trim }}
+    {{- $_activeDeadlineSecondsText := include "base.scalar.int" (list $_activeDeadlineSecondsRaw true) }}
     {{- include "base.field" (list "activeDeadlineSeconds" (int (include "base.int.range" (list (int (include "base.int" $_activeDeadlineSecondsText)) 1))) "base.int") }}
   {{- end }}
 
   {{- /* backoffLimit（integer）: 非负 int32，显式 0 输出。 */ -}}
   {{- $_backoffLimitRaw := include "base.get" (list . "backoffLimit") }}
   {{- if $_backoffLimitRaw }}
-    {{- $_backoffLimitText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_backoffLimitRaw "$1" | trim }}
+    {{- $_backoffLimitText := include "base.scalar.int" (list $_backoffLimitRaw true) }}
     {{- include "base.field" (list "backoffLimit" (int (include "base.int.range" (list (int (include "base.int" $_backoffLimitText)) 0 2147483647))) "base.int") }}
   {{- end }}
 
   {{- /* backoffLimitPerIndex（integer）: 非负 int32，显式 0 输出。 */ -}}
   {{- $_backoffLimitPerIndexRaw := include "base.get" (list . "backoffLimitPerIndex") }}
   {{- if $_backoffLimitPerIndexRaw }}
-    {{- $_backoffLimitPerIndexText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_backoffLimitPerIndexRaw "$1" | trim }}
+    {{- $_backoffLimitPerIndexText := include "base.scalar.int" (list $_backoffLimitPerIndexRaw true) }}
     {{- include "base.field" (list "backoffLimitPerIndex" (int (include "base.int.range" (list (int (include "base.int" $_backoffLimitPerIndexText)) 0 2147483647))) "base.int") }}
   {{- end }}
 
@@ -67,7 +67,7 @@
   {{- /* completions（integer）: 非负 int32，显式 0 输出。 */ -}}
   {{- $_completionsRaw := include "base.get" (list . "completions") }}
   {{- if $_completionsRaw }}
-    {{- $_completionsText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_completionsRaw "$1" | trim }}
+    {{- $_completionsText := include "base.scalar.int" (list $_completionsRaw true) }}
     {{- include "base.field" (list "completions" (int (include "base.int.range" (list (int (include "base.int" $_completionsText)) 0 2147483647))) "base.int") }}
   {{- end }}
 
@@ -95,14 +95,14 @@
   {{- /* maxFailedIndexes（integer）: 非负 int32，显式 0 输出。 */ -}}
   {{- $_maxFailedIndexesRaw := include "base.get" (list . "maxFailedIndexes") }}
   {{- if $_maxFailedIndexesRaw }}
-    {{- $_maxFailedIndexesText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_maxFailedIndexesRaw "$1" | trim }}
+    {{- $_maxFailedIndexesText := include "base.scalar.int" (list $_maxFailedIndexesRaw true) }}
     {{- include "base.field" (list "maxFailedIndexes" (int (include "base.int.range" (list (int (include "base.int" $_maxFailedIndexesText)) 0 2147483647))) "base.int") }}
   {{- end }}
 
   {{- /* parallelism（integer）: 非负 int32，显式 0 输出。 */ -}}
   {{- $_parallelismRaw := include "base.get" (list . "parallelism") }}
   {{- if $_parallelismRaw }}
-    {{- $_parallelismText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_parallelismRaw "$1" | trim }}
+    {{- $_parallelismText := include "base.scalar.int" (list $_parallelismRaw true) }}
     {{- include "base.field" (list "parallelism" (int (include "base.int.range" (list (int (include "base.int" $_parallelismText)) 0 2147483647))) "base.int") }}
   {{- end }}
 
@@ -184,7 +184,7 @@
   {{- /* ttlSecondsAfterFinished（integer）: 非负 int32，显式 0 输出。 */ -}}
   {{- $_ttlSecondsAfterFinishedRaw := include "base.get" (list . "ttlSecondsAfterFinished") }}
   {{- if $_ttlSecondsAfterFinishedRaw }}
-    {{- $_ttlSecondsAfterFinishedText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_ttlSecondsAfterFinishedRaw "$1" | trim }}
+    {{- $_ttlSecondsAfterFinishedText := include "base.scalar.int" (list $_ttlSecondsAfterFinishedRaw true) }}
     {{- include "base.field" (list "ttlSecondsAfterFinished" (int (include "base.int.range" (list (int (include "base.int" $_ttlSecondsAfterFinishedText)) 0 2147483647))) "base.int") }}
   {{- end }}
 {{- end }}

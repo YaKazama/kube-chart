@@ -8,7 +8,7 @@
   边界:
     - 只输出 name、optional 字段片段，不包含 secretRef 父键与 envFrom 数组包装。
     - name 的 RFC1123 Subdomain 与 253 字符上限校验由 base.rfc 收口，失败消息保留其自身前缀。
-    - optional 的 YAML 外层引号由 base.env 的 SYS.YAML_QUOTED 剥离，其他非法值由 base.bool 中断。
+    - optional 按 YAML 标量语义归一化后交 base.bool，其他非法值由 base.bool 中断。
     - 不校验 name 指向的 Secret 是否存在。
 
   入参: 上下文 map，可包含以下字段:
@@ -22,7 +22,6 @@
     {{- include "definitions.secretEnvSource" (dict "name" "app-secret" "optional" false) }}
 */ -}}
 {{- define "definitions.secretEnvSource" -}}
-  {{- $const := include "base.env" "" | fromYaml }}
 
   {{- /* name（string, 必填）: 解码后 trim 判空，再按 1123sub 校验并以带引号标量输出。 */ -}}
   {{- $name := include "base.string.normalize" (include "base.get" (list . "name")) | trim }}
@@ -31,8 +30,8 @@
   {{- end }}
   {{- include "base.field" (list "name" (include "base.rfc" (list $name "1123sub")) "quote") }}
 
-  {{- /* optional（boolean, 可选）: 剥离 YAML 引号并 trim 后省略空值，其余交给 base.bool，显式 false 也输出。 */ -}}
-  {{- $optional := mustRegexReplaceAll $const.SYS.YAML_QUOTED (include "base.get" (list . "optional") | trim) "$1" | trim }}
+  {{- /* optional（boolean, 可选）: 按 YAML 标量语义归一化并 trim 后省略空值，其余交给 base.bool，显式 false 也输出。 */ -}}
+  {{- $optional := include "base.scalar.bool" (include "base.get" (list . "optional") | trim) }}
   {{- if $optional }}
     {{- include "base.field" (list "optional" $optional "base.bool") }}
   {{- end }}

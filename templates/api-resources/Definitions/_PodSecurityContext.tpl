@@ -54,7 +54,7 @@
   {{- $os := "linux" }}
   {{- $_osNameRaw := include "base.get" (list . "os.name") | trim }}
   {{- if $_osNameRaw }}
-    {{- if eq "windows" (lower (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_osNameRaw "$1" | trim)) }}
+    {{- if eq "windows" (lower (include "base.string.normalize" $_osNameRaw | trim)) }}
       {{- $os = "windows" }}
     {{- end }}
   {{- end }}
@@ -72,9 +72,9 @@
   {{- /* appArmorProfile（AppArmorProfile, 可选）: 原始输出非空时委托 definitions.appArmorProfile。 */ -}}
   {{- include "definitions.podSecurityContext.struct" (dict "key" "appArmorProfile" "define" "definitions.appArmorProfile" "raw" (include "base.get" (list . "appArmorProfile"))) }}
 
-  {{- /* fsGroup（integer, 可选）: 剥离 YAML 引号后非空即生效，显式 0 有效；类型门禁与输出委托 base.int。 */ -}}
+  {{- /* fsGroup（integer, 可选）: 按 YAML 标量语义归一化后非空即生效，显式 0 有效；类型门禁与输出委托 base.int。 */ -}}
   {{- $_fsGroupRaw := include "base.get" (list . "fsGroup") | trim }}
-  {{- $_fsGroupText := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_fsGroupRaw "$1" | trim }}
+  {{- $_fsGroupText := include "base.scalar.int" (list $_fsGroupRaw true) }}
   {{- if $_fsGroupText }}
     {{- include "base.field" (list "fsGroup" $_fsGroupText "base.int") }}
   {{- end }}
@@ -89,7 +89,7 @@
 
   {{- /* runAsGroup（integer, 可选）: 同 fsGroup。 */ -}}
   {{- $_runAsGroupRaw := include "base.get" (list . "runAsGroup") | trim }}
-  {{- $_runAsGroupText := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_runAsGroupRaw "$1" | trim }}
+  {{- $_runAsGroupText := include "base.scalar.int" (list $_runAsGroupRaw true) }}
   {{- if $_runAsGroupText }}
     {{- include "base.field" (list "runAsGroup" $_runAsGroupText "base.int") }}
   {{- end }}
@@ -97,12 +97,12 @@
   {{- /* runAsNonRoot（boolean, 可选）: 去引号后非空即生效，显式 false 有效；类型门禁与输出委托 base.bool。 */ -}}
   {{- $_runAsNonRootRaw := include "base.get" (list . "runAsNonRoot") | trim }}
   {{- if $_runAsNonRootRaw }}
-    {{- include "base.field" (list "runAsNonRoot" (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_runAsNonRootRaw "$1" | trim) "base.bool") }}
+    {{- include "base.field" (list "runAsNonRoot" (include "base.scalar.bool" $_runAsNonRootRaw) "base.bool") }}
   {{- end }}
 
   {{- /* runAsUser（integer, 可选）: 同 fsGroup。 */ -}}
   {{- $_runAsUserRaw := include "base.get" (list . "runAsUser") | trim }}
-  {{- $_runAsUserText := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_runAsUserRaw "$1" | trim }}
+  {{- $_runAsUserText := include "base.scalar.int" (list $_runAsUserRaw true) }}
   {{- if $_runAsUserText }}
     {{- include "base.field" (list "runAsUser" $_runAsUserText "base.int") }}
   {{- end }}

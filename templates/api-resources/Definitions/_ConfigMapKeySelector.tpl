@@ -62,8 +62,8 @@
     {{- end }}
     {{- include "base.field" (list "name" (include "base.rfc" (list $name "1123sub")) "quote") }}
 
-    {{- /* optional（boolean, 可选）: 剥离 YAML 引号后交给 base.bool 做布尔类型门禁，显式 false 也输出。 */ -}}
-    {{- $optional := mustRegexReplaceAll $const.SYS.YAML_QUOTED (include "base.get" (list $ctx "optional") | trim) "$1" | trim }}
+    {{- /* optional（boolean, 可选）: 按 YAML 标量语义归一化后交给 base.bool 做布尔类型门禁，显式 false 也输出。 */ -}}
+    {{- $optional := include "base.scalar.bool" (include "base.get" (list $ctx "optional") | trim) }}
     {{- if $optional }}
       {{- include "base.field" (list "optional" $optional "base.bool") }}
     {{- end }}

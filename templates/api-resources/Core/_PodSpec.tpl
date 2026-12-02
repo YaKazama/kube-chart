@@ -39,10 +39,7 @@
   {{- range $_name := list "automountServiceAccountToken" "hostIPC" "hostNetwork" "hostPID" "hostUsers" "setHostnameAsFQDN" "shareProcessNamespace" }}
     {{- $_raw := include "base.get" (list $ $_name) | trim }}
     {{- if $_raw }}
-      {{- $_value := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_raw "$1" | trim }}
-      {{- if not (or (eq $_value "true") (eq $_value "false")) }}
-        {{- fail (printf "[core.podSpec] %s: must be boolean" $_name) }}
-      {{- end }}
+      {{- $_value := include "base.scalar.bool" $_raw }}
       {{- $_ := set $bools $_name (eq $_value "true") }}
     {{- end }}
   {{- end }}
@@ -61,10 +58,10 @@
     {{- fail "[core.podSpec] hostnameOverride: conflicting with setHostnameAsFQDN" }}
   {{- end }}
 
-  {{- /* activeDeadlineSeconds（integer, 可选）: 接受整数或整数字符串，仅正整数生效，0 不输出。 */ -}}
+  {{- /* activeDeadlineSeconds（integer, 可选）: 接受整数或整数值浮点，带引号整数字符串中断；仅正整数生效，0 不输出。 */ -}}
   {{- $_activeDeadlineSecondsRaw := include "base.get" (list . "activeDeadlineSeconds") }}
   {{- if $_activeDeadlineSecondsRaw }}
-    {{- $_activeDeadlineSecondsText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_activeDeadlineSecondsRaw "$1" | trim }}
+    {{- $_activeDeadlineSecondsText := include "base.scalar.int" (list $_activeDeadlineSecondsRaw false) }}
     {{- $_activeDeadlineSecondsValue := int (include "base.int.range" (list (int (include "base.int" $_activeDeadlineSecondsText)) 0)) }}
     {{- if gt $_activeDeadlineSecondsValue 0 }}
       {{- include "base.field" (list "activeDeadlineSeconds" $_activeDeadlineSecondsValue "base.int") }}
@@ -499,10 +496,10 @@
     {{- include "base.field" (list "subdomain" $subdomain "quote") }}
   {{- end }}
 
-  {{- /* terminationGracePeriodSeconds（integer, 可选）: 接受整数或整数字符串，非负整数均输出，显式 0 也输出。 */ -}}
+  {{- /* terminationGracePeriodSeconds（integer, 可选）: 接受整数或整数值浮点，带引号整数字符串中断；非负整数均输出，显式 0 也输出。 */ -}}
   {{- $_terminationGracePeriodSecondsRaw := include "base.get" (list . "terminationGracePeriodSeconds") }}
   {{- if $_terminationGracePeriodSecondsRaw }}
-    {{- $_terminationGracePeriodSecondsText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_terminationGracePeriodSecondsRaw "$1" | trim }}
+    {{- $_terminationGracePeriodSecondsText := include "base.scalar.int" (list $_terminationGracePeriodSecondsRaw false) }}
     {{- include "base.field" (list "terminationGracePeriodSeconds" (int (include "base.int.range" (list (int (include "base.int" $_terminationGracePeriodSecondsText)) 0))) "base.int") }}
   {{- end }}
 

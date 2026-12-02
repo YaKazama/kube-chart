@@ -116,7 +116,7 @@
 
   {{- /* readOnly（boolean, 可选）: 仅接受 true/false，大小写不敏感。 */ -}}
   {{- if $_readOnlyRaw }}
-    {{- $readOnly = include "base.bool" (lower (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_readOnlyRaw "$1" | trim)) }}
+    {{- $readOnly = include "base.scalar.bool" (list $_readOnlyRaw true) }}
   {{- end }}
 
   {{- /* recursiveReadOnly（string, 可选）: 要求 readOnly=true，并限制 mountPropagation。 */ -}}
