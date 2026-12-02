@@ -11,11 +11,12 @@
     - 只识别 claims、limits、requests 三个规范键；base.get 默认开启别名识别，因此 claimsAlias、limitsAlias、requestsAlias 隐式生效。
     - 容器级资源键允许 cpu、memory、ephemeral-storage、hugepages-<size> 以及形如 <prefix>/<name> 的扩展资源（恰好一个斜杠且两段非空）；不满足这些形态的键静默丢弃。
     - 上下文含 _kind=PodSpec 表示 Pod 级调用：claims 静默忽略，资源键收窄为 cpu、memory、hugepages-<size>，ephemeral-storage 与扩展资源键静默丢弃。
+    - _kind 为内部私有控制字段，固定按字面键读取，不参与别名识别。
     - 巨页（hugepages）处理说明: 使用 `cat /proc/meminfo | grep -i huge` 查看宿主机的 Hugepagesize 与 HugePages_Total，按 Hugepagesize 决定 size，按 HugePages_Total 决定 max = size × 页数；size 与 max 必须同单位且成整数倍。
     - 除上述字段及其同级别名以外的入参字段静默忽略；不输出 status。
 
   入参: 上下文 map，由 core.podSpec 或容器模板透传，可包含以下字段:
-    - _kind    (string, 可选)              调用方标识；PodSpec 表示 Pod 级 resources
+    - _kind    (string, 可选)              内部私有调用方标识；PodSpec 表示 Pod 级 resources，不参与别名识别
     - claims   (ResourceClaim array, 可选) 容器使用的资源声明
     - limits   (object, 可选)              资源上限
     - requests (object, 可选)              资源下限
@@ -28,8 +29,8 @@
 {{- define "definitions.resourceRequirements" -}}
   {{- $const := include "base.env" "" | fromYaml }}
 
-  {{- /* _kind（string, 可选）: 由 core.podSpec 写入 PodSpec 标记，用于收窄资源键范围并忽略 claims。 */ -}}
-  {{- $kind := include "base.get" (list . "_kind") | trim }}
+  {{- /* _kind（string, 可选）: 由 core.podSpec 写入的内部私有 PodSpec 标记，固定按字面键读取且不参与别名识别，用于收窄资源键范围并忽略 claims。 */ -}}
+  {{- $kind := include "base.get" (list . "_kind" "" "" false false) | trim }}
 
   {{- /* claims（ResourceClaim array, 可选）: string 简写按空格和逗号拆分为 name、request，map 项原样委托；Pod 级调用直接忽略。 */ -}}
   {{- $_claimsRaw := include "base.get" (list . "claims") | trim }}
