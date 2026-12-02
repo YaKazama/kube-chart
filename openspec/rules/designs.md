@@ -5,6 +5,7 @@
 - `design.md` 是当前 change 的技术目标、实现决策、依赖契约、代码边界和验证设计的唯一来源；它不得创建或改变用户可见行为。
 - 每项设计必须映射到当前 `spec.md` 的 Requirement、Scenario、失败边界，或映射到适用工程规则；正式代码只能确认当前事实，不能反向生成行为需求。
 - design 与 spec 冲突时停止；不得用实现便利覆盖行为契约。
+- `/opsx:code` 在缺少 `design.md` 时只能按当前命令输入明确指定的精确文件做不改变用户可观察行为的直接编辑，并在报告中列为 design 缺口；涉及行为、依赖契约或共享边界的修改必须有 design 的 write boundary。
 
 ## design.md 结构
 
@@ -54,5 +55,5 @@
 - 技术目标必须唯一确定 capability、产物类型和 target；存在会改变行为或文件边界的未决项时不得创建设计。
 - 每个直接依赖必须记录 availability、source、operation、input、output 和 ownership。`existing` 必须对应真实精确 source；`unavailable` 必须由 spec 已锁定调用契约且明确不在本 change 实现。
 - operation 由当前事实与目标状态比较得到：既有能力完全一致时为 `consume`；缺失且当前 change 明确负责新增时为 `add`；现状与目标不同但用户未授权共享行为变化时停止，不自行选择 `update` 或新键。
-- 代码边界按文件聚合。同一文件只有 `consume` 时为 `access: read`；存在 `add | update | remove | rename` 时为 `access: write`。write 文件仍只能修改 writable scope，其他内容视为只读。同一文件不得重复列为 read 和 write；read/write 是当前 change 的权限，不是文件永久属性。
+- 代码边界按文件聚合。同一文件只有 `consume` 时为 `access: read`；存在 `add | update | remove | rename` 时为 `access: write`。write 文件仍只能修改 writable scope，其他内容视为只读。同一文件不得重复列为 read 和 write；read/write 是当前 change 的权限，不是文件永久属性。缺少 design 的受限直接编辑不构成 write boundary，只用于不改变可观察行为的实现修正，并由 `/opsx:sync` 补齐 design。
 - design 只记录实现决策和边界，不复制 Requirement 或 Scenario 正文，不写任务进度或验证结论；验证设计必须区分真实依赖与 fixture，未实现依赖的 fixture 只证明调用方自身行为。

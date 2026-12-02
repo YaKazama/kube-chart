@@ -10,9 +10,9 @@
 
 ## 门禁
 
-- change 目录和 `draft.md` 必须存在；缺失时停止并报告执行 `/opsx:new <change-id>` 所需的确切缺口。
+- change 目录和 `draft.md` 必须存在；缺失时报告确切缺失输入，不创建替代 change，也不推断用户意图。
 - 本动作禁止修改 `draft.md`；draft 中影响行为、验收、技术目标、依赖、代码边界或任务的未确认 `[AI 推断]` 或阻塞性开放问题，必须作为冲突报告，不得自行选择后写入执行制品，也不得回写 draft 使其看起来已确认。
-- 创建或更新 design 依赖契约前，必须实际读取涉及的公共模板（`base.*`、`definitions.*` 和同 API 组既有模板）及其精确 source，按 [`../rules/helm-templates.md`](../rules/helm-templates.md) 与 [`../rules/core-capabilities.md`](../rules/core-capabilities.md) 复核是否存在且能力足够，并据此确定 `availability`、`operation` 和边界；不得凭推断或命名猜测写入依赖契约。
+- 创建或更新 design 依赖契约前，必须实际读取涉及的公共模板（`base.*`、`definitions.*` 和同 API 组既有模板）及其精确 source，按 [`../rules/helm-templates.md`](../rules/helm-templates.md) 与 [`../references/core-capabilities.md`](../references/core-capabilities.md) 复核是否存在且能力足够，并据此确定 `availability`、`operation` 和边界；不得凭推断或命名猜测写入依赖契约。
 - 公共模板缺失或能力不足，且 draft 未确认由本 change 以 `add | update | remove | rename` 授权时，必须作为冲突报告；不得自行选择新增、改写公共模板或绕开缺口改为内联实现。
 - 已有 spec、design 或 tasks 不是失败条件。任一文件存在时必须读取并逐项比较；缺失文件按已确认 draft 和既有制品闭包创建。
 
@@ -36,9 +36,5 @@
 - 依赖契约必须逐项给出经复核的 `availability` 和 `operation`：`existing` 对应真实精确 source，`unavailable` 明确不在本 change 实现，并在对应 Dependency 中记录复核确认的公共模板缺口。
 - 任一执行制品正文或 task 文本发生变化时，同步更新 `spec.md` 的 `updated_at`；无变化时不改文件。
 - 无法唯一确定的冲突项保持原文或保持缺失，不用 AI 推断覆盖；已经安全写入的独立补全可以保留，但不得宣称整体闭包完成。
-- 闭包成立 → 按工作流「下一步提示」提示 `/opsx:code <change-id>`；未闭包或存在阻塞冲突 → 只报告精确缺口和修复动作，不提示后续执行命令。
 - 会话输出文件级差异、冲突、缺失项、行为闭包、设计闭包、任务闭包和实现事实映射结论。
-
-## 完成判据
-
-三制品完整、无阻塞冲突、依赖契约的公共模板复核结论与当前事实一致且四向闭包成立时，报告本次可交付的三制品组合；任一条件不成立则报告精确缺口。
+- 三制品完整、无阻塞冲突、依赖契约复核结论与当前事实一致且四向闭包成立时，报告本次可交付的三制品组合并建议 `/opsx:code <change-id>`；任一条件不成立则报告精确缺口和修复动作，不建议下一步。

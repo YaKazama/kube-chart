@@ -1,98 +1,85 @@
-# kube-chart OPSX v0.3.0 工作流
+# kube-chart OPSX 动作模型
 
-本文件是制品关系、文件状态、共享闭包和命令上下文的唯一来源；命令职责见 [`commands/`](commands/)，变更文档规则见 [`rules/change-documents.md`](rules/change-documents.md)。
+本文件定义制品职责、文件状态、四向闭包和通用门禁原则；命令职责见 [`commands/`](commands/)，规范约束见 [`rules/`](rules/)，实现细节与外部事实见 [`references/`](references/)。
 
 ## 动作模型
 
-- OPSX 命令可按需重复执行，不存在刚性阶段、状态枚举或状态转换；`/opsx:spec` 和 `/opsx:sync` 重复执行时必须先对比既有制品再更新或补全，不得盲目重生成。
-- 每个命令只依赖当前命令输入和其允许的上下文即可执行，不得要求用户先在同一会话执行其他命令或引用上一轮会话结论。
-- `draft.md` 保存意图、共识与开放问题；`spec.md` 保存可观察行为；`design.md` 保存技术目标、设计决策、依赖契约与代码边界；`tasks.md` 保存实施和验证 checkbox。
-- spec、design、tasks 共同构成执行契约，必须保持 draft ↔ spec ↔ design ↔ tasks 闭包；任一制品不得替代其他职责。
-- `design.md` 的代码边界按精确文件记录 `read | write`、operation 和 writable scope；`read` 只读，`write` 可读但只能修改声明的 writable scope。
-- `/opsx:code` 只生成或修改代码并做明显静态错误检查；最小 Helm 渲染属于 `/opsx:verify`，完整发布检查属于 `/opsx:ck:publish`。
+- OPSX 命令是可独立执行、可按需重复执行的动作，不存在阶段、状态枚举、状态转换或前置命令。
+- 每个命令只依据当前命令输入、当前文件事实和命令自身允许的上下文完成职责；不得引用上一轮会话结论替代当前文件或本轮工具结果。
+- 当前事实由文件位置、文件内容、checkbox、代码和测试结果表达；不得用状态字段、归档记录或会话摘要推导工作流状态。
+- 跨制品一致性只在命令自身输出需要时检查；全局闭包是 `/opsx:spec` 的交付判据和 `/opsx:archive` 的归档判据，`/opsx:sync` 在回写后核对闭包，其他命令不把闭包作为执行前置条件。
 
-## 命令上下文类别
+## 制品职责
 
-当前命令定义、工作流和适用规则属于控制上下文。业务事实按下表取用：
+| 制品 | 唯一职责 |
+|---|---|
+| `draft.md` | 用户意图、已形成共识、约束、非目标和开放问题。 |
+| `spec.md` | 可观察行为、失败边界和非目标。 |
+| `design.md` | 技术目标、设计决策、依赖契约和精确代码边界。 |
+| `tasks.md` | 实施与验证顺序及 checkbox 进度。 |
 
-| 类别 | 命令 | 可用业务上下文 |
-|---|---|---|
-| 会话与文件 | `/opsx:new`、`/opsx:explore`、`/opsx:code` | 当前命令输入、相关聊天历史和完成职责所需的文件上下文。 |
-| 仅文件 | `/opsx:spec`、`/opsx:verify`、`/opsx:docs`、`/opsx:archive`、`/opsx:ck:publish` | 只使用完成职责所需的当前文件和本轮真实工具结果；聊天历史不作为业务依据。 |
-| 同步专用 | `/opsx:sync` | 不依赖聊天历史；允许使用当前命令输入中的简短同步说明，并以代码事实、测试事实和既有文档为准。执行即授权本轮回写。 |
-
-仅文件动作即使在同一会话中执行，也必须重新从允许的当前文件建立事实。`/opsx:sync` 的授权来自本次命令执行本身，不得引用上一轮会话结论作为回写依据。
-
-## 目录与制品
-
-```text
-openspec/changes/<change-id>/
-  draft.md                  用户意图、共识与开放问题
-  spec.md                   可观察行为
-  design.md                 技术设计、依赖契约与代码边界
-  tasks.md                  实施和验证进度
-  notes/                    可选；/opsx:explore 指定的讨论笔记
-```
-
-活动 change 至少包含 `draft.md`。`notes/` 只保存讨论记录，不能替代任何正式制品。归档位于 `openspec/changes/archive/YYYY-MM-DD-<change-id>/`；旧归档可以保留创建时采用的历史结构。
-
-frontmatter 和正文归属统一遵循 [`rules/change-documents.md`](rules/change-documents.md)。
+- `notes/` 只保存讨论记录，不替代任何正式制品。
+- 任一制品都可以独立存在或被独立更新；文件缺失只表示当前事实缺失，不构成工作流状态。
+- 活动 change 位于 `openspec/changes/<change-id>/`；归档位于 `openspec/changes/archive/YYYY-MM-DD-<change-id>/`。
 
 ## 文件即状态
 
 | 事实 | 判断依据 |
 |---|---|
-| 是否已有草稿 | `openspec/changes/<change-id>/draft.md` 是否存在。 |
-| 是否已有变更目录 | `openspec/changes/<change-id>/` 是否存在。 |
-| 是否已有规格制品 | `spec.md`、`design.md`、`tasks.md` 各自是否存在；缺失文件是明确缺口，不映射为状态值。 |
-| 任务进度 | `tasks.md` 中对应 checkbox 是否勾选，并由代码或验证事实支撑。 |
-| 是否已实现 | 代码文件、测试结果、任务 checkbox 和版本控制变更共同证明，不由单个标记推断。 |
+| change 是否存在 | `openspec/changes/<change-id>/` 是否存在。 |
+| 是否已有意图入口 | `draft.md` 是否存在。 |
+| 是否已有规格、设计或任务 | `spec.md`、`design.md`、`tasks.md` 各自是否存在。 |
+| 任务进度 | `tasks.md` 中对应 checkbox 是否勾选，并有当前代码、测试或渲染证据。 |
+| 是否已实现 | 代码、测试结果和版本控制变更共同证明，不由单个标记推断。 |
 | 是否已归档 | change 是否位于 `openspec/changes/archive/YYYY-MM-DD-<change-id>/`。 |
-| 文档是否完成 | `docs/` 和根 `README.md` 是否已按实际行为更新。 |
+| 文档是否完成 | `docs/` 和根 `README.md` 是否已按当前行为更新。 |
+
+## 共享门禁原则
+
+- 门禁只判定当前动作的目标身份、必要输入是否可唯一确定、写入授权，以及本次动作是否会使现行行为契约失效。
+- 门禁条件必须能由路径、文件内容、命令结果或版本控制事实判定，不得依赖命令执行顺序、会话历史或主观完成度。
+- 缺少输入、制品、代码或证据时，只报告确切缺失项；不得表述为“尚未进入某阶段”，也不得要求先执行其他命令。
+- 未经授权改变可观察行为、写入超出 design write boundary、事实无法唯一确定时，停止相关部分并报告；不得用推断、临时兼容或默认值绕过。
+- 制品漂移不阻塞代码实施和验证，相关命令在报告中列为同步缺口；`/opsx:archive` 要求当前事实与制品闭包成立，这是归档动作自身的判据。
+- 命令级门禁只在各自命令文件中定义；本文件不重复命令级检查项。
+
+## 上下文原则
+
+- 命令定义、本工作流和适用规则属于控制上下文，所有命令均可读取。
+- 业务上下文只来自当前命令输入、命令定义明确列出的当前文件和本轮真实工具结果；聊天历史仅在命令明确允许时作为理解材料，不能替代文件事实。
+- 仅文件动作在同一会话内重复执行时，也必须重新从允许的当前文件建立事实。
+- `/opsx:sync` 的写回授权来自本次命令执行本身，不依赖聊天历史或上一轮结论。
 
 ## 四向闭包
 
-- draft ↔ spec：draft 的每项已确认意图映射到 spec；spec 的每项 Requirement、Scenario、失败边界和非目标都能追溯到 draft、同步说明或 `/opsx:sync` 的代码事实，且不含实现步骤。未确认 `[AI 推断]` 和阻塞性开放问题不得成为行为契约。
-- spec ↔ design：每项行为映射到 design 的技术目标、设计决策或依赖契约，design 不新增或弱化行为；每个依赖都有确定的 availability、入参、返回边界和来源，或明确标记为当前未实现。
-- design ↔ tasks：每项 write operation 和验证设计映射到 tasks，tasks 不引入新的行为、设计选择或文件。
+- draft ↔ spec：draft 的每项已确认意图映射到 spec；spec 的每项 Requirement、Scenario、失败边界和非目标都能追溯到 draft 或 `/opsx:sync` 依据的当前代码、测试事实；未确认 `[AI 推断]` 和阻塞性开放问题不得成为行为契约。
+- spec ↔ design：每项行为映射到 design 的技术目标、设计决策或依赖契约；design 不新增或弱化行为；每个依赖都有确定的 availability、入参、返回边界和来源，或明确标记为当前未实现。
+- design ↔ tasks：每项 write operation 和验证设计映射到 tasks；tasks 不引入新的行为、设计选择或文件。
 - tasks ↔ 实现事实：已勾选任务必须有当前代码或实际命令结果；未完成或证据失效的任务保持未勾选。
+- 闭包是 `/opsx:spec` 的交付判据、`/opsx:archive` 的归档判据和 `/opsx:sync` 的回写报告内容；其他命令发现缺口时只报告事实，不把闭包作为执行前置条件。
 
-移除聊天历史后，仅凭正式制品、其明确列出的当前文件、适用规则和对应工具事实仍不能唯一执行仅文件动作时，闭包检查失败并报告缺口。
+## 下一步建议
 
-## 共享动作约束
+- 命令正常完成时，应给出且只给出一条默认下一步建议；建议用于保持工作连续性，不是前置条件、不是状态转换，也不得表述为必须执行。
+- 存在阻塞性缺口、未解决冲突或当前动作未达到自身完成条件时，只报告缺口和修复方向，不给出默认下一步建议。
+- 建议只依据当前动作结果和当前文件事实选择；用户可以直接执行任意命令，不需要先完成建议中的动作。
+- 默认下一步建议：
 
-- 各动作的职责、门禁、上下文和输出以 [`commands/`](commands/) 中的唯一定义为准。
-- `/opsx:spec` 不得修改 `draft.md`；`/opsx:sync` 执行即授权回写，但不得修改正式代码或用户文档。
-- `/opsx:sync` 只用于按代码与测试事实校正制品漂移，不作为其他动作的强制收尾或默认下一步。
-- `/opsx:docs` 以正式代码、values、Schema 和稳定样例的当前事实为主体，`openspec/changes` 只用于确认意图、范围和命名。
-- `/opsx:verify` 只在新建临时 Chart 中实际渲染，唯一允许的制品写入是 `tasks.md` 中具有实际渲染证据的验证 checkbox；发现问题时必须中断并把 `tasks.md` 回滚到执行前状态，按缺口性质提示 `/opsx:sync` 或 `/opsx:explore` 回写。`/opsx:ck:publish` 不能复用局部验证、归档摘要或会话结论替代真实命令。
-- 门禁只判定当前动作的授权与行为契约冲突，不要求全部制品预先互相重算对齐。以下情形阻塞：本次动作会使现行 Requirement、Scenario 或非目标为假，需要新增或改变用户可观察行为，目标超出 design write boundary，或依赖契约与代码事实不符。
-- 制品漂移不阻塞实施与验证：draft 已澄清实现细节但 spec、design 或 tasks 尚未重算，task 文本待更新，或 checkbox 与代码事实不一致时，继续执行并在报告中列为同步缺口，由 `/opsx:sync <change-id>` 收尾；`/opsx:archive` 仍要求闭包成立。
-- 阻塞项按性质路由：意图、行为或设计判断缺口提示 `/opsx:explore <change-id>`；已实现事实与契约不一致提示 `/opsx:sync <change-id>`。`/opsx:docs` 是独立文档动作，只按自身门禁处理可确认行为。
-
-## 下一步提示
-
-- 每个 `/opsx:*` 动作达到自身完成判据、且没有与之直接相关的阻塞性开放问题、未解决冲突或未覆盖验证项时，才在末尾提示下一步；未收口时只输出缺口、风险和建议修复动作。
-- 收口门禁适用于全部动作，其中 `/opsx:new`、`/opsx:explore`、`/opsx:code`、`/opsx:verify` 和 `/opsx:archive` 必须逐次检查。
-- 下一步只提示一条确定命令；不输出“如需……可用……”等条件性说明、替代命令清单或与完成判据无关的建议。
-- 默认下一步只是建议顺序，不构成命令依赖；命令是否可执行只由各自门禁和当前文件事实决定。
-- 默认下一步：
-
-| 当前动作 | 收口后的下一步提示 |
+| 当前动作 | 正常完成后的建议 |
 |---|---|
 | `/opsx:new` | `/opsx:explore <change-id>` |
-| `/opsx:explore` | 未收口 → 继续 `/opsx:explore <change-id>`；收口 → `/opsx:spec <change-id>` |
-| `/opsx:spec` | 闭包成立 → `/opsx:code <change-id>`；未闭包 → 只报告缺口与修复动作 |
-| `/opsx:code` | 存在同步缺口 → `/opsx:sync <change-id>`；存在未勾选的验证 task 或待验证模板 → `/opsx:verify <change-id>`；否则 `/opsx:archive <change-id>` |
-| `/opsx:sync` | 实施未完成 → `/opsx:code <change-id>`；存在未勾选的验证 task 或未验证模板 → `/opsx:verify <change-id>`；否则 `/opsx:archive <change-id>` |
-| `/opsx:verify` | 场景全部通过且 tasks 已全部勾选，无同步缺口 → `/opsx:archive <change-id>`；存在同步缺口 → `/opsx:sync <change-id>`；场景失败或回滚 → 按缺口性质提示 `/opsx:sync <change-id>` 或 `/opsx:explore <change-id>` |
+| `/opsx:explore` | 无阻塞开放问题 → `/opsx:spec <change-id>`；否则继续 `/opsx:explore <change-id>` |
+| `/opsx:spec` | 闭包成立 → `/opsx:code <change-id>`；否则只报告缺口 |
+| `/opsx:code` | 存在同步缺口 → `/opsx:sync <change-id>`；存在未验证模板或验证 task → `/opsx:verify <change-id>`；否则 `/opsx:archive <change-id>` |
+| `/opsx:verify` | 同步缺口 → `/opsx:sync <change-id>`；场景全部通过且 tasks 已勾选 → `/opsx:archive <change-id>`；否则只报告缺口 |
+| `/opsx:sync` | 实施未完成 → `/opsx:code <change-id>`；存在未验证模板或验证 task → `/opsx:verify <change-id>`；否则 `/opsx:archive <change-id>` |
 | `/opsx:archive` | 归档成功 → `/opsx:docs`（不带 change-id） |
-| `/opsx:docs` | 带 change-id 且闭包成立、tasks 已全部勾选 → `/opsx:archive <change-id>`；带 change-id 未闭包或 tasks 未完成 → 只报告缺口；不带 change-id → `/opsx:ck:publish` |
-| `/opsx:ck:publish` | 无下一步 |
+| `/opsx:docs` | 带 change-id 且闭包成立、tasks 已勾选 → `/opsx:archive <change-id>`；不带 change-id → `/opsx:ck:publish`；否则只报告缺口 |
+| `/opsx:ck:publish` | 无默认下一步建议 |
 
 ## 参数与时间
 
 - change-id 必须是 kebab-case，并精确对应 `openspec/changes/<change-id>/`；`/opsx:docs` 的 change-id 可选，`/opsx:ck:publish` 不接受 change-id。
-- 正常执行直接访问确切路径，不模糊匹配、自动纠错或根据唯一活动 change 推断参数。无 change-id 的 `/opsx:docs` 和全 Chart 发布检查按各自命令定义列出所需范围。
-- 目标不存在或必要制品缺失时报告确切缺口，不创建替代 change。
+- 正常执行直接访问确切路径，不模糊匹配、自动纠错或根据唯一活动 change 推断参数。
+- 目标不存在或必要输入缺失时报告确切缺口，不创建替代 change，也不越权改写其他制品。
 - `updated_at` 使用 UTC RFC 3339 时间，只在对应制品实际变化时更新。

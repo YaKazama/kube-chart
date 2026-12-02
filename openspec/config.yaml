@@ -2,7 +2,7 @@ schema: spec-driven
 
 context: |
   Kubernetes API >= v1.36.0；Helm >= 4.0.0，推荐 4.2.2。
-  本仓库是 Helm library Chart；需求来源、上下文边界和发布门禁以 AGENTS.md、openspec/workflow.md 与 openspec/rules/ 为准。
+  本仓库是 Helm library Chart；需求来源、上下文边界和发布门禁以 AGENTS.md、openspec/workflow.md 与 openspec/rules/ 为准，实现细节与外部事实以 openspec/references/ 为准。
 
 rules:
   draft:
