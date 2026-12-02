@@ -31,5 +31,5 @@
 - 带 change-id 时只修改能精确归属于该 change 的内容；不带时处理全部归档对当前用户文档的累积影响。
 - 删除或改写已不再反映正式实现的内容前，必须能从所选 change 范围和当前接口事实确认归属；无法确认时保留并报告风险。
 - 不修改 `openspec/changes/`、正式模板、values、Schema、稳定样例或其他代码文件。
-- 文档完成时按工作流「下一步提示」：带 change-id 且闭包成立、tasks 已全部勾选 → `/opsx:archive <change-id>`；带 change-id 未闭包或 tasks 未完成 → 只报告证据缺口和修复动作，不提示下一步；不带 change-id → `/opsx:ck:publish`。
 - 会话输出修改文件、文档覆盖范围、跳过项和证据；不声明发布检查通过。
+- 文档完成时建议：带 change-id 且闭包成立、tasks 已勾选 → `/opsx:archive <change-id>`；不带 change-id → `/opsx:ck:publish`；带 change-id 但未闭包或 tasks 未完成 → 只报告证据缺口，不建议下一步。

@@ -18,14 +18,14 @@
 ## 上下文访问
 
 - 文件路径必须来自已读文档的明确链接、本文映射或已授权目录的文件清单。AI 会话命令名与文件名属于不同命名空间；不得通过增删或替换命令前后缀猜测文件名。缺少映射时，先查询真实文件列表，再读取已确认的路径。
-- 每个命令按 [`openspec/workflow.md`](openspec/workflow.md) 的上下文类别和唯一命令定义读取信息；只读取完成当前职责所需的文件。
+- 每个命令按 [`openspec/workflow.md`](openspec/workflow.md) 的动作模型、文件即状态和共享门禁原则，以及唯一命令定义读取信息；只读取完成当前职责所需的文件。
 - 搜索只用于确认真实文件名或在已授权文件中定位标识符；不得借此无目的通读其他 change 或归档内容。
 - 本地参考统一从 [`openspec/references/README.md`](openspec/references/README.md) 路由；版本特定事实必须先在其映射的本地镜像或快照中定位精确片段。本地内容足以确认事实时禁止发起 URL 请求，不得仅为刷新、复核或获取更完整上下文访问在线资源。
 - 仅当缺少会改变契约的版本特定事实，且本地参考缺失、不可读或精确片段仍不足时，才查询对应的精确官方资源；已由用户输入、当前规格、适用规则或本地参考确认的事实不得重复查询。参考资料不得扩张需求。
 
 ## 命令入口
 
-本项目采用 OPSX v0.3.0 多制品动作模型：`draft.md` 表达意图和开放问题，`spec.md` 锁定可观察行为，`design.md` 锁定技术设计与代码边界，`tasks.md` 记录实施和验证进度。命令是可以按需重复执行的动作，不构成刚性阶段或状态机；当前事实由文件位置、文件内容和 checkbox 共同表达。
+本项目采用 OPSX v0.4.1 多制品动作模型：`draft.md` 表达意图和开放问题，`spec.md` 锁定可观察行为，`design.md` 锁定技术设计与代码边界，`tasks.md` 记录实施和验证进度。命令是可独立执行、按需重复的动作，不存在阶段、状态机或前置命令；当前事实由文件位置、文件内容、checkbox、代码和测试结果共同表达。
 
 | 命令 | 唯一定义文件 | 唯一主要职责 |
 |---|---|---|
@@ -41,7 +41,7 @@
 
 收到任一命令时，先读取工作流 [`openspec/workflow.md`](openspec/workflow.md)，再读取上表映射的唯一命令文件，并在其上下文边界内完成职责。命令是 AI 会话触发命令，不是 shell 命令。
 
-命令完成后按 [`openspec/workflow.md`](openspec/workflow.md) 的「下一步提示」只输出一条确定的下一步命令；未收口时只报告缺口与修复动作。`/opsx:sync` 是按需校正动作，不作为其他命令的强制收尾。
+命令正常完成时按 [`openspec/workflow.md`](openspec/workflow.md) 的「下一步建议」输出一条默认建议；建议不是前置条件或状态转换，用户可以跳过并直接执行任意命令。存在阻塞缺口时只报告事实、差异、证据和缺口，不给出默认下一步。`/opsx:sync` 是按需校正动作，不作为其他命令的强制收尾；闭包是 `/opsx:spec`、`/opsx:sync` 和 `/opsx:archive` 各自的核对内容，不是其他动作的前置条件。
 
 ## 规则路由
 
@@ -51,7 +51,11 @@
 - 规格语法与同步保护：[`openspec/rules/specifications.md`](openspec/rules/specifications.md)
 - 技术设计、依赖契约与代码边界：[`openspec/rules/designs.md`](openspec/rules/designs.md)
 - 实施与验证任务：[`openspec/rules/tasks.md`](openspec/rules/tasks.md)
-- Helm 模板：[`openspec/rules/helm-templates.md`](openspec/rules/helm-templates.md)
-- 核心命名模板调用：[`openspec/rules/core-capabilities.md`](openspec/rules/core-capabilities.md)
+- Helm 模板规范：[`openspec/rules/helm-templates.md`](openspec/rules/helm-templates.md)
 - values、Schema 或用户配置：[`openspec/rules/values-schema.md`](openspec/rules/values-schema.md)
 - README、`docs/` 或样例：[`openspec/rules/documentation.md`](openspec/rules/documentation.md)
+
+实现细节只在规范或命令明确引用时读取：
+
+- 核心命名模板调用契约：[`openspec/references/core-capabilities.md`](openspec/references/core-capabilities.md)
+- Helm 实现模式、排版与片段：[`openspec/references/template-snippets.md`](openspec/references/template-snippets.md)
