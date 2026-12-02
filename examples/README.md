@@ -84,5 +84,5 @@
 - 容器等嵌套结构也会回退到 `.Context`、`.Values` 取值，Pod 级同名字段（如 `securityContext`、`restartPolicy`、`resources`）会成为容器级默认值；不需要继承时请在容器内显式定义。
 - `serviceName` 必填；`ordinals` 支持 integer 与 `{start: <integer>}` 两种形态，`start` 不得大于 `replicas`（缺失时按 1）。
 - `persistentVolumeClaimRetentionPolicy` 与 `updateStrategy` 支持字符串简写与原生对象；`updateStrategy.type` 为 `OnDelete` 时忽略 `rollingUpdate`。
-- `volumeClaimTemplates` 当前不可用：非空数组因 `core.persistentVolumeClaim` 未实现而渲染失败；空数组省略。
+- `volumeClaimTemplates` 每个元素以父模板嵌入形态渲染，只输出 `metadata` 与 `spec`；`metadata` 必填且只接受 `name`、`pvcAnnotations`、`pvcLabels`，其余字段忽略；`spec` 只识别 `PersistentVolumeClaimSpec` 的九个字段，全部无有效输出时中断。
 - 不包含原生 Kubernetes StatefulSet map，不需要 `apiVersion`、`kind`、`metadata`、`spec`、`template` 外层包装。

@@ -229,8 +229,78 @@ StatefulSet:
       partition: <integer>
 
   # volumeClaimTemplates（array<object>，可选）：PVC 模板列表；空数组省略。
-  # 当前不可用：非空数组委托尚未实现的 core.persistentVolumeClaim，渲染必然失败。
-  # volumeClaimTemplates: "<array<object>>"
+  # 优先级：同级 volumeClaimTemplatesAlias > volumeClaimTemplates。
+  # 每项按父模板嵌入形态渲染：只输出 metadata 与 spec，不输出 apiVersion、kind 或 status，
+  #   输入中的同名键忽略。
+  # 校验：非数组或非对象元素中断；metadata 缺失或 name 为空、spec 无有效字段时中断。
+  # 完整子项：`#persistentvolumeclaim-v1-core`、`#persistentvolumeclaimspec-v1-core`。
+  volumeClaimTemplates:
+    # metadata（object，必填）：PVC 受限元数据；只输出 annotations、labels 与 name。
+    #   namespace、generateName、labels、helmLabels、justNameLabel、finalizers 等其他字段忽略。
+    - metadata:
+        # name（string，必填）：PVC 名称；不读取 fullname 或 generateName。
+        # 优先级：同级 nameAlias > name。
+        # 校验：规范化后为 RFC1035 标签，≤ 63；枚举：无。
+        name: <string>
+        # pvcAnnotations（object<string,string>，可选）：输出为 annotations；值必须为 string。
+        # 优先级：同级 pvcAnnotationsAlias > pvcAnnotations。
+        # 写法：`<键>: <值>`；枚举：无。
+        pvcAnnotations:
+          <string>: <string>
+        # pvcLabels（object<string,string>，可选）：唯一标签来源；值必须为 string。
+        # 优先级：同级 pvcLabelsAlias > pvcLabels。
+        # 校验：缺失或为空时回退为 `name: <name>` 标签；枚举：无。
+        pvcLabels:
+          <string>: <string>
+      # spec（object，必填）：PersistentVolumeClaimSpec；只识别下列键，其余键静默忽略。
+      spec:
+        # accessModes（array<string>，可选）：元素大小写不敏感归一化为官方枚举值。
+        # 优先级：同级 accessModesAlias > accessModes。
+        # 枚举：ReadWriteOnce | ReadOnlyMany | ReadWriteMany | ReadWriteOncePod。
+        accessModes:
+          - <string>
+        # dataSource（object，可选）：kind 与 name 必填，apiGroup 可选且不校验格式。
+        # 优先级：同级 dataSourceAlias > dataSource。
+        # 完整子项：`#typedlocalobjectreference-v1-core`。
+        dataSource:
+          kind: <string>
+          name: <string>
+          # apiGroup: <string>
+        # dataSourceRef（object，可选）：kind 与 name 必填；namespace 需 RFC1123 标签。
+        # 优先级：同级 dataSourceRefAlias > dataSourceRef。
+        # 完整子项：`#typedobjectreference-v1-core`。
+        dataSourceRef:
+          kind: <string>
+          name: <string>
+          # apiGroup: <string>
+          # namespace: <string>
+        # resources（object，可选）：仅 limits 与 requests，均为 object<string,Quantity>。
+        # 优先级：同级 resourcesAlias > resources。
+        # 校验：同一资源键上 requests 不得超过 limits；不接受位置字符串与 claims。
+        # 完整子项：`#volumeresourcerequirements-v1-core`。
+        resources:
+          limits:
+            <string>: <string>
+          requests:
+            <string>: <string>
+        # selector（object，可选）：卷标签选择器；写法同 StatefulSet selector，
+        #   但 matchLabels 必填且不与基础标签合并。
+        # 优先级：同级 selectorAlias > selector。
+        # 完整子项：`#labelselector-v1-meta`。
+        selector:
+          matchLabels:
+            <string>: <string>
+          matchExpressions:
+            - "<string | object>"
+        # storageClassName / volumeAttributesClassName / volumeName（string，可选）：空值省略。
+        # 优先级：同级 <key>Alias > <key>。枚举：无。
+        storageClassName: <string>
+        volumeAttributesClassName: <string>
+        volumeName: <string>
+        # volumeMode（string，可选）：大小写不敏感。
+        # 优先级：同级 volumeModeAlias > volumeMode。
+        # 枚举：Filesystem | Block。
+        volumeMode: <string>
 
   # -------------------------------------------------------------------------
   # PodTemplateSpec / PodSpec
