@@ -1,0 +1,190 @@
+{{- /*
+  渲染 Kubernetes batch/v1 JobSpec 字段片段。
+
+  行为 (按 K8s API 规范字段顺序):
+    - activeDeadlineSeconds (integer, 可选): 正整数 int64，缺失时不输出。
+    - backoffLimit (integer, 可选): 非负 int32，显式 0 输出。
+    - backoffLimitPerIndex (integer, 可选): 非负 int32，显式 0 输出。
+    - completionMode (string, 可选): 大小写不敏感归一化为 NonIndexed 或 Indexed；缺失时不输出。
+    - completions (integer, 可选): 非负 int32，显式 0 输出。
+    - managedBy (string, 可选): 官方 domain-prefixed path，最长 63 字符；缺失时不输出。
+    - manualSelector (boolean, 可选): 仅接受 true/false，缺失时不输出。
+    - maxFailedIndexes (integer, 可选): 非负 int32，显式 0 输出。
+    - parallelism (integer, 可选): 非负 int32，显式 0 输出。
+    - podFailurePolicy (PodFailurePolicy, 可选): 原生 map 委托 definitions.podFailurePolicy 渲染；空输出省略。
+    - podReplacementPolicy (string, 可选): 大小写不敏感归一化为 Failed 或 TerminatingOrFailed；缺失时不输出。
+    - selector (LabelSelector, 可选): 原生 map 委托 definitions.labelSelector 渲染；空输出省略。
+    - successPolicy (SuccessPolicy, 可选): 原生 map 委托 definitions.successPolicy 渲染；空输出省略。
+    - suspend (boolean, 可选): 仅接受 true/false，缺失时不输出。
+    - template (PodTemplateSpec, 必填): 透传当前上下文委托 core.podTemplateSpec 渲染；空输出时中断。
+    - ttlSecondsAfterFinished (integer, 可选): 非负 int32，显式 0 输出。
+
+  边界:
+    - 以调用方传入的上下文为根，通过 base.get 直接解析 JobSpec 字段，不要求嵌套 spec 键；不输出 spec 父键、status 或控制字段。
+    - 所有必填缺失与字段非法均中断；可选字段缺失不输出，由 Kubernetes API 默认值生效。
+    - 枚举先归一化再交 base.field 校验；布尔与整数的 YAML 文本先按 base.get 语义恢复。
+    - 子模板自身失败原样向上传播；本模板自身失败消息使用 [batch.jobSpec] 前缀。
+
+  入参: 当前上下文，JobSpec 字段由 base.get 直接解析，不要求嵌套 spec 键。
+
+  返回值: 可嵌入 spec 下的 JobSpec YAML 字段片段。
+
+  示例:
+    {{- include "batch.jobSpec" . }}
+*/ -}}
+{{- define "batch.jobSpec" -}}
+  {{- $_const := include "base.env" "" | fromYaml }}
+
+  {{- /* activeDeadlineSeconds（integer）: 正整数 int64，缺失时不输出。 */ -}}
+  {{- $_activeDeadlineSecondsRaw := include "base.get" (list . "activeDeadlineSeconds") }}
+  {{- if $_activeDeadlineSecondsRaw }}
+    {{- $_activeDeadlineSecondsText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_activeDeadlineSecondsRaw "$1" | trim }}
+    {{- include "base.field" (list "activeDeadlineSeconds" (int (include "base.int.range" (list (int (include "base.int" $_activeDeadlineSecondsText)) 1))) "base.int") }}
+  {{- end }}
+
+  {{- /* backoffLimit（integer）: 非负 int32，显式 0 输出。 */ -}}
+  {{- $_backoffLimitRaw := include "base.get" (list . "backoffLimit") }}
+  {{- if $_backoffLimitRaw }}
+    {{- $_backoffLimitText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_backoffLimitRaw "$1" | trim }}
+    {{- include "base.field" (list "backoffLimit" (int (include "base.int.range" (list (int (include "base.int" $_backoffLimitText)) 0 2147483647))) "base.int") }}
+  {{- end }}
+
+  {{- /* backoffLimitPerIndex（integer）: 非负 int32，显式 0 输出。 */ -}}
+  {{- $_backoffLimitPerIndexRaw := include "base.get" (list . "backoffLimitPerIndex") }}
+  {{- if $_backoffLimitPerIndexRaw }}
+    {{- $_backoffLimitPerIndexText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_backoffLimitPerIndexRaw "$1" | trim }}
+    {{- include "base.field" (list "backoffLimitPerIndex" (int (include "base.int.range" (list (int (include "base.int" $_backoffLimitPerIndexText)) 0 2147483647))) "base.int") }}
+  {{- end }}
+
+  {{- /* completionMode（string）: 大小写不敏感归一化为 NonIndexed 或 Indexed；缺失时不输出。 */ -}}
+  {{- $completionMode := include "base.string.normalize" (include "base.get" (list . "completionMode")) | trim }}
+  {{- $completionModeAllows := list "NonIndexed" "Indexed" }}
+  {{- if $completionMode }}
+    {{- $completionMode = include "base.string.enum" (list $completionMode $completionModeAllows) }}
+    {{- include "base.field" (list "completionMode" $completionMode "" $completionModeAllows) }}
+  {{- end }}
+
+  {{- /* completions（integer）: 非负 int32，显式 0 输出。 */ -}}
+  {{- $_completionsRaw := include "base.get" (list . "completions") }}
+  {{- if $_completionsRaw }}
+    {{- $_completionsText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_completionsRaw "$1" | trim }}
+    {{- include "base.field" (list "completions" (int (include "base.int.range" (list (int (include "base.int" $_completionsText)) 0 2147483647))) "base.int") }}
+  {{- end }}
+
+  {{- /* managedBy（string）: 官方 domain-prefixed path，最长 63 字符；缺失时不输出。 */ -}}
+  {{- $managedBy := include "base.string.normalize" (include "base.get" (list . "managedBy")) | trim }}
+  {{- if $managedBy }}
+    {{- if gt (len $managedBy) 63 }}
+      {{- fail (printf "[batch.jobSpec] managedBy: must not exceed 63 characters, got '%d'" (len $managedBy)) }}
+    {{- end }}
+    {{- if not (mustRegexMatch $_const.BATCH.JOB.MANAGED_BY $managedBy) }}
+      {{- fail (printf "[batch.jobSpec] managedBy: must be a domain-prefixed path, got '%s'" $managedBy) }}
+    {{- end }}
+    {{- include "base.field" (list "managedBy" $managedBy "quote") }}
+  {{- end }}
+
+  {{- /* manualSelector（boolean）: 仅接受 true/false，缺失时不输出。 */ -}}
+  {{- $_manualSelectorRaw := include "base.get" (list . "manualSelector") | trim }}
+  {{- if $_manualSelectorRaw }}
+    {{- if not (or (eq $_manualSelectorRaw "true") (eq $_manualSelectorRaw "false")) }}
+      {{- fail "[batch.jobSpec] manualSelector: must be a native boolean" }}
+    {{- end }}
+    {{- include "base.field" (list "manualSelector" (eq $_manualSelectorRaw "true") "base.bool") }}
+  {{- end }}
+
+  {{- /* maxFailedIndexes（integer）: 非负 int32，显式 0 输出。 */ -}}
+  {{- $_maxFailedIndexesRaw := include "base.get" (list . "maxFailedIndexes") }}
+  {{- if $_maxFailedIndexesRaw }}
+    {{- $_maxFailedIndexesText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_maxFailedIndexesRaw "$1" | trim }}
+    {{- include "base.field" (list "maxFailedIndexes" (int (include "base.int.range" (list (int (include "base.int" $_maxFailedIndexesText)) 0 2147483647))) "base.int") }}
+  {{- end }}
+
+  {{- /* parallelism（integer）: 非负 int32，显式 0 输出。 */ -}}
+  {{- $_parallelismRaw := include "base.get" (list . "parallelism") }}
+  {{- if $_parallelismRaw }}
+    {{- $_parallelismText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_parallelismRaw "$1" | trim }}
+    {{- include "base.field" (list "parallelism" (int (include "base.int.range" (list (int (include "base.int" $_parallelismText)) 0 2147483647))) "base.int") }}
+  {{- end }}
+
+  {{- /* podFailurePolicy（PodFailurePolicy）: 原生 map 委托 definitions.podFailurePolicy 渲染；空输出省略。 */ -}}
+  {{- $_podFailurePolicyRaw := include "base.get" (list . "podFailurePolicy") }}
+  {{- if $_podFailurePolicyRaw }}
+    {{- $podFailurePolicy := $_podFailurePolicyRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $podFailurePolicy) "true" }}
+      {{- fail "[batch.jobSpec] podFailurePolicy: must be map type" }}
+    {{- end }}
+    {{- $podFailurePolicyOutput := include "definitions.podFailurePolicy" $podFailurePolicy | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $podFailurePolicyOutput) "true" }}
+      {{- fail "[batch.jobSpec] podFailurePolicy: definitions.podFailurePolicy returned invalid YAML" }}
+    {{- end }}
+    {{- if $podFailurePolicyOutput }}
+      {{- include "base.field" (list "podFailurePolicy" $podFailurePolicyOutput "base.map") }}
+    {{- end }}
+  {{- end }}
+
+  {{- /* podReplacementPolicy（string）: 大小写不敏感归一化为 Failed 或 TerminatingOrFailed；缺失时不输出。 */ -}}
+  {{- $podReplacementPolicy := include "base.string.normalize" (include "base.get" (list . "podReplacementPolicy")) | trim }}
+  {{- $podReplacementPolicyAllows := list "Failed" "TerminatingOrFailed" }}
+  {{- if $podReplacementPolicy }}
+    {{- $podReplacementPolicy = include "base.string.enum" (list $podReplacementPolicy $podReplacementPolicyAllows) }}
+    {{- include "base.field" (list "podReplacementPolicy" $podReplacementPolicy "" $podReplacementPolicyAllows) }}
+  {{- end }}
+
+  {{- /* selector（LabelSelector）: 原生 map 委托 definitions.labelSelector 渲染；空输出省略。 */ -}}
+  {{- $_selectorRaw := include "base.get" (list . "selector") }}
+  {{- if $_selectorRaw }}
+    {{- $selector := $_selectorRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $selector) "true" }}
+      {{- fail "[batch.jobSpec] selector: must be map type" }}
+    {{- end }}
+    {{- $selectorOutput := include "definitions.labelSelector" $selector | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $selectorOutput) "true" }}
+      {{- fail "[batch.jobSpec] selector: definitions.labelSelector returned invalid YAML" }}
+    {{- end }}
+    {{- if $selectorOutput }}
+      {{- include "base.field" (list "selector" $selectorOutput "base.map") }}
+    {{- end }}
+  {{- end }}
+
+  {{- /* successPolicy（SuccessPolicy）: 原生 map 委托 definitions.successPolicy 渲染；空输出省略。 */ -}}
+  {{- $_successPolicyRaw := include "base.get" (list . "successPolicy") }}
+  {{- if $_successPolicyRaw }}
+    {{- $successPolicy := $_successPolicyRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $successPolicy) "true" }}
+      {{- fail "[batch.jobSpec] successPolicy: must be map type" }}
+    {{- end }}
+    {{- $successPolicyOutput := include "definitions.successPolicy" $successPolicy | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $successPolicyOutput) "true" }}
+      {{- fail "[batch.jobSpec] successPolicy: definitions.successPolicy returned invalid YAML" }}
+    {{- end }}
+    {{- if $successPolicyOutput }}
+      {{- include "base.field" (list "successPolicy" $successPolicyOutput "base.map") }}
+    {{- end }}
+  {{- end }}
+
+  {{- /* suspend（boolean）: 仅接受 true/false，缺失时不输出。 */ -}}
+  {{- $_suspendRaw := include "base.get" (list . "suspend") | trim }}
+  {{- if $_suspendRaw }}
+    {{- if not (or (eq $_suspendRaw "true") (eq $_suspendRaw "false")) }}
+      {{- fail "[batch.jobSpec] suspend: must be a native boolean" }}
+    {{- end }}
+    {{- include "base.field" (list "suspend" (eq $_suspendRaw "true") "base.bool") }}
+  {{- end }}
+
+  {{- /* template（PodTemplateSpec）: 必填，透传当前上下文委托 core.podTemplateSpec 渲染；空输出时中断。 */ -}}
+  {{- $template := include "core.podTemplateSpec" . | fromYaml }}
+  {{- if eq (include "base.isFromYamlError" $template) "true" }}
+    {{- fail "[batch.jobSpec] template: core.podTemplateSpec returned invalid YAML" }}
+  {{- end }}
+  {{- if empty $template }}
+    {{- fail "[batch.jobSpec] template: required field is missing or empty" }}
+  {{- end }}
+  {{- include "base.field" (list "template" $template "base.map") }}
+
+  {{- /* ttlSecondsAfterFinished（integer）: 非负 int32，显式 0 输出。 */ -}}
+  {{- $_ttlSecondsAfterFinishedRaw := include "base.get" (list . "ttlSecondsAfterFinished") }}
+  {{- if $_ttlSecondsAfterFinishedRaw }}
+    {{- $_ttlSecondsAfterFinishedText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_ttlSecondsAfterFinishedRaw "$1" | trim }}
+    {{- include "base.field" (list "ttlSecondsAfterFinished" (int (include "base.int.range" (list (int (include "base.int" $_ttlSecondsAfterFinishedText)) 0 2147483647))) "base.int") }}
+  {{- end }}
+{{- end }}
