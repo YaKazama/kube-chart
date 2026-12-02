@@ -8,6 +8,6 @@
 - [`openspec/references/core-capabilities.md`](core-capabilities.md)：核心命名模板调用契约；由 [`rules/helm-templates.md`](../rules/helm-templates.md) 引用。
 - [`openspec/references/template-snippets.md`](template-snippets.md)：与当前工程规则和正式基础模板一致的实现模式、排版约定与代码片段；仅在模板变更涉及相应处理模式时读取。
 - [`openspec/references/regex_example.tpl`](regex_example.tpl)：历史常量组织示例；不构成规则或实现依据，当前常量以正式 [`templates/base/_env.tpl`](../../templates/base/_env.tpl) 为准。
-- [旧版 kube-chart 代码](https://git.12334.host/kazama/kube-chart/src/branch/release/v1.34/)：旧版 kube-chart 代码，用于参考旧版实现模式。代码也可以在本地克隆中通过 `git checkout` 切换到旧版分支查看。切换分支操作需在 `/tmp/sd-kube-chart` 目录下执行。
+- [旧版 kube-chart 代码](https://git.12334.host/kazama/kube-chart/src/branch/release/v1.34/)：参考旧版实现模式；也可在 `/tmp/sd-kube-chart` 目录下 `git checkout` 切换到旧版分支查看。
 
 参考资料与当前规格、工程规则或正式能力冲突时停止推导并报告冲突，不得自行选择。
