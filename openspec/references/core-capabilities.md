@@ -1,6 +1,6 @@
 # 核心模板能力调用契约
 
-本文件定义资源模板和共享结构模板调用核心命名模板的实现契约，由 [`rules/helm-templates.md`](../rules/helm-templates.md) 引用，不创建用户需求或独立工程规则。可观察行为以 [`openspec/specs/`](../specs/) 或当前 change 的 `spec.md` 为准；用户变更触及核心能力的输出或失败行为时，必须按 [`工作流`](../workflow.md) 建立或修改对应能力规格。
+本文件定义资源模板和共享结构模板调用核心命名模板的实现契约，由 [`rules/helm-templates.md`](../rules/helm-templates.md) 引用。用户变更触及核心能力的输出或失败行为时，必须按 [`工作流`](../workflow.md) 建立或修改对应能力规格。
 
 只允许调用 [`templates/base/`](../../templates/base/) 中真实存在或已由当前变更规格引入的命名模板。可以保留明确标记的预留扩展协议，用于约束后续能力；预留协议不是当前可调用实现，也不能替代能力规格和实际验证。
 
@@ -22,7 +22,7 @@
 - map/list 字段不得使用 `base.field (list <key> <父上下文> "<结构子模板>")` 直接委托；必须先调用结构子模板，使用 `fromYaml`/`fromYamlArray` 恢复并通过对应错误 helper 排除解析错误，再使用 `base.field (list <key> <恢复值> "base.map"/"base.slice")` 渲染。单一目标类型由 `base.map`/`base.slice` 执行最终类型门禁，调用方不得重复同类 `kindIs`。
 - 指定允许值列表时，`base.field` 使用 `base.string` 渲染并在输出前校验枚举；允许值列表必须使用 Kubernetes 官方拼写并保持大小写敏感，不在列表中的值必须失败。用户输入不强制大小写敏感，调用方必须在传入前通过 `base.string.enum` 归一化为官方值。
 - 渲染结果为空时不输出字段；map、list 和容器环境变量以换行缩进形式输出，多行字符串使用 `|-` 块标量，其他值使用单行键值对。
-- `base.field` 只接收 key、已归一化 value 和渲染参数，不持有来源、缺失状态或可选性上下文，因此不推断字段是否生效。调用方须完成来源解析、错误保护和字段生效判断；只有字段生效时才调用。最终 `base.*` 渲染模板负责其目标类型门禁。缺失与 `null` 按被调用模板契约处理；`base.map`/`base.slice` 可将空集合渲染为 `{}`/`[]`，不得误认为通用渲染器会自动省略字段。
+- `base.field` 只接收 key、已归一化 value 和渲染参数，不持有来源、缺失状态或可选性上下文，不推断字段是否生效；调用方须完成来源解析、错误保护和字段生效判断，只有字段生效时才调用。最终 `base.*` 渲染模板负责其目标类型门禁。缺失与 `null` 按被调用模板契约处理；`base.map`/`base.slice` 可将空集合渲染为 `{}`/`[]`，不得误认为通用渲染器会自动省略字段。
 - 必填字段必须在调用 `base.field` 前完成存在性和按规格定义的非空校验，不得用默认值或空渲染掩盖缺失；单一目标类型交由最终 `base.*` 渲染模板校验，多类型输入仍须由调用方先完成分支选择。
 - 不得引用不存在的 `base.int64`、`base.float64` 等渲染模板。数值渲染器必须以当前实际 `define` 和对应能力规格为准。
 
@@ -35,7 +35,7 @@
 
 ## Kubernetes 共用入口
 
-- Kubernetes 资源和共享结构需要生成名称时使用 `base.name`。map 上下文按 `fullname` > `name` 取值；两者均缺失或为空时中断渲染，不得生成随机名或默认名，以保证渲染结果确定。`name`、`rbac` 和 `apiservice` 模式分别执行对应格式及长度校验。
+- Kubernetes 资源和共享结构需要生成名称时使用 `base.name`。map 上下文按 `fullname` > `name` 取值；两者均缺失或为空时中断渲染，不得生成随机名或默认名。`name`、`rbac` 和 `apiservice` 模式分别执行对应格式及长度校验。
 - Kubernetes 资源和共享结构需要生成标签时使用 `base.labels`。`justNameLabel=true` 时只输出 name 标签；否则合并自定义 `labels` 和可选 `helmLabels`，自定义标签优先于默认 Helm 标签，最终为空时补充 name 标签。`labels` 必须是 map，解析失败时中断；`helmLabels`、`justNameLabel` 接受 bool 或字符串 `true`/`false`，由 `base.bool` 校验。
 - `base.name` 和 `base.labels` 的用户可观察行为被变更触及时，必须先通过独立能力规格和 Helm 场景验证确认；静态实现说明不能替代当前规格。
 

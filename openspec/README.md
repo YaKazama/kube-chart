@@ -2,7 +2,7 @@
 
 这里保存活动变更、归档历史、工程规则、实现参考与外部事实。命令入口见 [`AGENTS.md`](../AGENTS.md)；制品职责、文件状态、四向闭包与共享门禁见 [`workflow.md`](workflow.md)；用户入口、制品归属、frontmatter 和归档格式见 [`rules/change-documents.md`](rules/change-documents.md)；命令职责见 [`commands/`](commands/)，规范约束见 [`rules/`](rules/)，实现细节与参考资料见 [`references/`](references/)。本文件只提供导航，不定义第二套规则。
 
-工作流采用 OPSX 多制品动作模型：`draft.md` 保存意图与开放问题，`spec.md` 锁定行为，`design.md` 锁定技术设计与代码边界，`tasks.md` 记录实施和验证进度。命令可独立执行、按需重复，不使用阶段或状态机；最小 Helm 渲染由 `/opsx:verify` 承担，完整发布检查由 `/opsx:ck:publish` 承担。
+工作流采用 OPSX 多制品动作模型，命令可独立执行、按需重复，不使用阶段或状态机；最小 Helm 渲染由 `/opsx:verify` 承担，完整发布检查由 `/opsx:ck:publish` 承担。
 
 ## 目录职责
 

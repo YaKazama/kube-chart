@@ -1,6 +1,6 @@
 # Helm 模板实现参考
 
-本文件提供与当前工程规则和正式基础模板一致的实现模式、排版约定和代码片段，不创建用户需求或独立工程规则；规范约束见 [`../rules/helm-templates.md`](../rules/helm-templates.md)，核心能力契约见 [`core-capabilities.md`](core-capabilities.md)。仅在模板变更涉及相应处理模式时读取。
+本文件提供与当前工程规则和正式基础模板一致的实现模式、排版约定和代码片段；规范约束见 [`../rules/helm-templates.md`](../rules/helm-templates.md)，核心能力契约见 [`core-capabilities.md`](core-capabilities.md)。仅在模板变更涉及相应处理模式时读取。
 
 ## API 类型表达
 
@@ -57,7 +57,6 @@
 - `$_<name>` 用于当前处理步骤的一次中间结果；同一语义需要第二级中间结果或嵌套作用域存在重名风险时使用 `$__<name>`。临时变量必须限制在最小可用作用域，完成校验或归一化后应赋给具有业务语义的 `$<name>`，不得跨无关功能块复用。
 - 不需要读取返回值的 `set`、`unset` 或纯校验调用使用 `$_` 接收；`$_` 仅表示显式丢弃返回值，不得随后读取。
 - 字段按 Kubernetes API 顺序完成“取值/调用 → 解析 → 错误保护或必要的类型分支 → 归一化 → `base.field` 渲染”闭环后再处理下一字段；仅关联字段可集中处理。
-- 库 Chart 命名模板首尾不得输出 `---`，不得通过 `range` 自行拼接多个独立资源。
 
 ## 固定资源身份
 
@@ -70,11 +69,11 @@
 
 ## 数据合并
 
-多个来源提供同一目标时统一采用新值覆盖旧值。object 使用 `mustMergeOverwrite`；也可以在参数顺序等价、最终仍由高优先级来源覆盖的前提下使用 `mustMerge`（例如按优先级顺序累积的取值函数）。array 按 Kubernetes 官方 API 文档为该字段标注的 patch merge key 处理：先把两侧 list 以该 key 为索引转为 dict，再用 `mustMergeOverwrite` 合并，最后转回 list；字段没有 patch merge key、元素不是 object 或缺少该 key 时整体覆盖。string 及其他基本类型由新值直接覆盖旧值。
+object 使用 `mustMergeOverwrite`；参数顺序等价、最终仍由高优先级来源覆盖时也可使用 `mustMerge`（例如按优先级顺序累积的取值函数）。array 按官方 API 文档为该字段标注的 patch merge key，先把两侧 list 以该 key 为索引转为 dict，再用 `mustMergeOverwrite` 合并，最后转回 list；字段没有 patch merge key、元素不是 object 或缺少该 key 时整体覆盖。
 
-合并方向必须让优先级更高的来源作为覆盖方（`mustMergeOverwrite` 的 src）；存在默认层时默认层先写入，具体配置后写入并覆盖默认值。合并前按「状态隔离」对不允许修改的来源执行 `mustDeepCopy`。
+合并方向必须让高优先级来源作为覆盖方（`mustMergeOverwrite` 的 src）；存在默认层时默认层先写入，具体配置后写入并覆盖默认值。
 
-数据合并发生在字段渲染之前：`base.get`、`base.fileRefs` 只按来源顺序取值与累积，不承担字段级 array patch merge；array 的 patch merge key 由消费该字段的模板在调用 `base.field` 之前完成。
+`base.get`、`base.fileRefs` 只按来源顺序取值与累积，不承担字段级 array patch merge。
 
 ## 正则实现
 

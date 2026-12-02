@@ -3,8 +3,7 @@
 ## 任务权威
 
 - `tasks.md` 是当前 change 的实施顺序和验证工作的唯一来源，只把 design 转换为可执行步骤，不创建新的行为、设计选择、依赖或文件边界。
-- task 文本只由 `/opsx:spec` 创建或校对，或由 `/opsx:sync` 按当前事实同步；`/opsx:code` 和 `/opsx:verify` 只能更新具有当前事实证据的 checkbox，`/opsx:verify` 发现问题时必须停止并回滚本次执行的全部 checkbox 变更。
-- `tasks.md` 缺失不影响代码实施或 Helm 渲染验证，只表示没有任务进度载体；相关动作在报告中说明无法记录 checkbox。
+- task 文本与 checkbox 的创建、同步和回写授权遵循 [`change-documents.md`](change-documents.md)；`tasks.md` 缺失只表示没有任务进度载体。
 
 ## tasks.md 结构
 
