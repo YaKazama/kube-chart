@@ -154,6 +154,10 @@ APPS:
     UPDATE_STRATEGY: "^((?i:rollingupdate|ondelete))(?:[\\s,]+(\"\"|''|\\d+%?))?(?:[\\s,]+(\"\"|''|\\d+))?$"
     # StatefulSet PVC 保留策略简写, 依次捕获可选 whenDeleted 与可选 whenScaled; 分隔符仅空白与逗号且不可省略, 值大小写不敏感, 空引号占位视为未设置
     PERSISTENT_VOLUME_CLAIM_RETENTION_POLICY: "^((?i:retain|delete)|\"\"|'')?(?:[\\s,]+((?i:retain|delete)|\"\"|''))?$"
+BATCH:
+  CRON_JOB:
+    # 7 个时间宏与 @reboot，或 5 字段 Linux crontab；名称支持范围、列表与步长，步长为正整数
+    SCHEDULE: "^[ \\t]*(?:@(?:yearly|annually|monthly|weekly|daily|midnight|hourly|reboot)|(?:(?:\\*|[0-5]?[0-9](?:-[0-5]?[0-9])?)(?:/[1-9][0-9]*)?)(?:,(?:\\*|[0-5]?[0-9](?:-[0-5]?[0-9])?)(?:/[1-9][0-9]*)?)*[ \\t]+(?:(?:\\*|(?:[01]?[0-9]|2[0-3])(?:-(?:[01]?[0-9]|2[0-3]))?)(?:/[1-9][0-9]*)?)(?:,(?:\\*|(?:[01]?[0-9]|2[0-3])(?:-(?:[01]?[0-9]|2[0-3]))?)(?:/[1-9][0-9]*)?)*[ \\t]+(?:(?:\\*|(?:0?[1-9]|[12][0-9]|3[01])(?:-(?:0?[1-9]|[12][0-9]|3[01]))?)(?:/[1-9][0-9]*)?)(?:,(?:\\*|(?:0?[1-9]|[12][0-9]|3[01])(?:-(?:0?[1-9]|[12][0-9]|3[01]))?)(?:/[1-9][0-9]*)?)*[ \\t]+(?:(?:\\*|(?:0?[1-9]|1[0-2]|(?i:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))(?:-(?:0?[1-9]|1[0-2]|(?i:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)))?)(?:/[1-9][0-9]*)?)(?:,(?:\\*|(?:0?[1-9]|1[0-2]|(?i:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))(?:-(?:0?[1-9]|1[0-2]|(?i:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)))?)(?:/[1-9][0-9]*)?)*[ \\t]+(?:(?:\\*|(?:0?[0-7]|(?i:sun|mon|tue|wed|thu|fri|sat))(?:-(?:0?[0-7]|(?i:sun|mon|tue|wed|thu|fri|sat)))?)(?:/[1-9][0-9]*)?)(?:,(?:\\*|(?:0?[0-7]|(?i:sun|mon|tue|wed|thu|fri|sat))(?:-(?:0?[0-7]|(?i:sun|mon|tue|wed|thu|fri|sat)))?)(?:/[1-9][0-9]*)?)*)[ \\t]*$"
 API_GROUP:
   GROUP_VERSION_DISCOVERY: "^(\\S+\\/\\S+) +([a-z0-9][a-z0-9.]*)$"
   SERVER_ADDRESS_BY_CLIENT_CIDR: "^((?:[0-9]{1,3}\\.){3}[0-9]{1,3}(?:/\\d{1,2})?)\\s+(\\S+)$"
