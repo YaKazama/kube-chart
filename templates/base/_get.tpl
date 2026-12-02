@@ -5,6 +5,7 @@
     - 按 上下文自身 > .Context > .Values > .Values.global 的优先级取值。
     - 每个数据源内部，非空同级 <叶子>Alias 先于规范键生效，空别名回退规范键；别名不跨数据源。
     - 标量取首个非空值（显式 null 视为空）；Map 和 slice 按合并模式跨数据源合并，并支持必填校验与类型转换。
+    - basic 分支的整数值 float64 以十进制整数文本序列化，避免科学计数法；其他标量保持 YAML 序列化。
     - 调试模式输出取值过程。
 
   合并模式:
@@ -270,9 +271,13 @@
     {{- printf "DEBUG[base.get]: finalType='%s', res='%v', slices='%v', maps='%v'\n" $finalType $res $slices $maps }}
   {{- end }}
 
-  {{- /* Step 9: 返回 toYamlPretty 格式化结果 */}}
+  {{- /* Step 9: basic 分支的整数值 float64 输出十进制整数，其他结果使用 toYamlPretty */}}
   {{- if eq $finalType "basic" }}
-    {{- toYamlPretty $res }}
+    {{- if and (kindIs "float64" $res) (eq $res (floor $res)) (ge $res -9223372036854775808.0) (lt $res 9223372036854775808.0) }}
+      {{- printf "%.0f" $res }}
+    {{- else }}
+      {{- toYamlPretty $res }}
+    {{- end }}
   {{- else if eq $finalType "slice" }}
     {{- toYamlPretty $slices }}
   {{- else if eq $finalType "map" }}

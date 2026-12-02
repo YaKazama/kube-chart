@@ -26,19 +26,19 @@
 {{- define "apps.rollingUpdateDaemonSet" -}}
   {{- $_const := include "base.env" "" | fromYaml }}
 
-  {{- /* maxSurge（IntOrString, 可选）: 剥离 YAML 标量引号后按 non-negative integer or percentage（百分比无上限）校验。 */ -}}
+  {{- /* maxSurge（IntOrString, 可选）: 按 YAML 标量语义归一化后按 non-negative integer or percentage（百分比无上限）校验。 */ -}}
   {{- $maxSurge := "" }}
   {{- with include "base.get" (list . "maxSurge") | trim }}
-    {{- $maxSurge = mustRegexReplaceAll $_const.SYS.YAML_QUOTED . "$1" | trim }}
+    {{- $maxSurge = include "base.scalar.rollingUpdate" . }}
     {{- if not (mustRegexMatch $_const.APPS.ROLLING_UPDATE.MAX_SURGE $maxSurge) }}
       {{- fail (printf "[apps.rollingUpdateDaemonSet] maxSurge: does not match %s, got '%s'" $_const.APPS.ROLLING_UPDATE.MAX_SURGE $maxSurge) }}
     {{- end }}
   {{- end }}
 
-  {{- /* maxUnavailable（IntOrString, 可选）: 剥离 YAML 标量引号后按 non-negative integer or 0%-100% percentage 校验。 */ -}}
+  {{- /* maxUnavailable（IntOrString, 可选）: 按 YAML 标量语义归一化后按 non-negative integer or 0%-100% percentage 校验。 */ -}}
   {{- $maxUnavailable := "" }}
   {{- with include "base.get" (list . "maxUnavailable") | trim }}
-    {{- $maxUnavailable = mustRegexReplaceAll $_const.SYS.YAML_QUOTED . "$1" | trim }}
+    {{- $maxUnavailable = include "base.scalar.rollingUpdate" . }}
     {{- if not (mustRegexMatch $_const.APPS.ROLLING_UPDATE.MAX_UNAVAILABLE $maxUnavailable) }}
       {{- fail (printf "[apps.rollingUpdateDaemonSet] maxUnavailable: does not match %s, got '%s'" $_const.APPS.ROLLING_UPDATE.MAX_UNAVAILABLE $maxUnavailable) }}
     {{- end }}

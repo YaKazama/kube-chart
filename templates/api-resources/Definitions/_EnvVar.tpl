@@ -51,7 +51,7 @@
     {{- include "base.field" (list "value" (trim $_valueParsed.v) "quote") }}
   {{- end }}
 
-  {{- /* valueFrom（EnvVarSource, 可选）: 原生 map 原样透传；字符串剥离 YAML 引号后按关键字映射为单键 map。 */ -}}
+  {{- /* valueFrom（EnvVarSource, 可选）: 原生 map 原样透传；字符串按 YAML 标量语义归一化后按关键字映射为单键 map。 */ -}}
   {{- if $_valueFromRaw }}
     {{- $_valueFromCtx := dict }}
     {{- $_hasValueFrom := false }}
@@ -59,7 +59,7 @@
 
     {{- /* fromYaml 报错说明输入是标量字符串，否则已保证结果是 map。 */ -}}
     {{- if eq (include "base.isFromYamlError" $_valueFromParsed) "true" }}
-      {{- $_parts := mustRegexSplit $const.SPLIT.SPACE_COMMA (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_valueFromRaw "$1" | trim) 2 }}
+      {{- $_parts := mustRegexSplit $const.SPLIT.SPACE_COMMA (include "base.string.normalize" $_valueFromRaw | trim) 2 }}
 
       {{- if ge (len $_parts) 2 }}
         {{- $_keywords := dict "cm" "configMapKeyRef" "configmap" "configMapKeyRef" "field" "fieldRef" "file" "fileKeyRef" "resource" "resourceFieldRef" "secret" "secretKeyRef" }}

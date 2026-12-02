@@ -21,19 +21,18 @@
     {{- include "apps.replicaSetSpec" (dict "selector" (dict) "name" "demo") }}
 */ -}}
 {{- define "apps.replicaSetSpec" -}}
-  {{- $_const := include "base.env" "" | fromYaml }}
 
   {{- /* minReadySeconds（integer）: 缺失或为空时不输出，由 API 默认值生效；显式 0 与正整数渲染，上限 2147483647。 */ -}}
   {{- $_minReadySecondsRaw := include "base.get" (list . "minReadySeconds") }}
   {{- if $_minReadySecondsRaw }}
-    {{- $_minReadySecondsText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_minReadySecondsRaw "$1" | trim }}
+    {{- $_minReadySecondsText := include "base.scalar.int" (list $_minReadySecondsRaw true) }}
     {{- include "base.field" (list "minReadySeconds" (int (include "base.int.range" (list (int (include "base.int" $_minReadySecondsText)) 0 2147483647))) "base.int") }}
   {{- end }}
 
   {{- /* replicas（integer）: 缺失或为空时不输出，由 API 默认值生效；允许显式 0 并渲染 0，上限 2147483647。 */ -}}
   {{- $_replicasRaw := include "base.get" (list . "replicas") }}
   {{- if $_replicasRaw }}
-    {{- $_replicasText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_replicasRaw "$1" | trim }}
+    {{- $_replicasText := include "base.scalar.int" (list $_replicasRaw true) }}
     {{- include "base.field" (list "replicas" (int (include "base.int.range" (list (int (include "base.int" $_replicasText)) 0 2147483647))) "base.int") }}
   {{- end }}
 

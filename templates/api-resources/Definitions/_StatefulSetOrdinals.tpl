@@ -18,12 +18,11 @@
     {{- include "definitions.statefulSetOrdinals" (dict "start" 1) }}
 */ -}}
 {{- define "definitions.statefulSetOrdinals" -}}
-  {{- $_const := include "base.env" "" | fromYaml }}
 
-  {{- /* start（integer）: 剥离 YAML 标量引号后按 [0, 2147483647] 校验；缺失或为空时不输出，显式 0 输出。 */ -}}
+  {{- /* start（integer）: 按 YAML 标量语义归一化后按 [0, 2147483647] 校验；缺失或为空时不输出，显式 0 输出。 */ -}}
   {{- $_startRaw := include "base.get" (list . "start") | trim }}
   {{- if $_startRaw }}
-    {{- $_startText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_startRaw "$1" | trim }}
+    {{- $_startText := include "base.scalar.int" (list $_startRaw true) }}
     {{- include "base.field" (list "start" (int (include "base.int.range" (list (int (include "base.int" $_startText)) 0 2147483647))) "base.int") }}
   {{- end }}
 {{- end }}

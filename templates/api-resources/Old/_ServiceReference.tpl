@@ -37,11 +37,10 @@
     {{- include "base.field" (list "namespace" (include "base.namespace" $namespace) "quote") }}
   {{- end }}
 
-  {{- /* port（integer, 可选）: 缺失或为空时不输出；非空时剥离 YAML 引号后经 base.port 校验并渲染。 */ -}}
+  {{- /* port（integer, 可选）: 缺失或为空时不输出；非空时按 YAML 标量语义归一化后经 base.port 校验并渲染。 */ -}}
   {{- $_portRaw := include "base.get" (list . "port") | trim }}
   {{- if $_portRaw }}
-    {{- $_const := include "base.env" "" | fromYaml }}
-    {{- $port := include "base.port" (mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_portRaw "$1" | trim) }}
+    {{- $port := include "base.port" ((include "base.scalar" $_portRaw | fromYaml).value | trim) }}
     {{- include "base.field" (list "port" $port "base.int") }}
   {{- end }}
 {{- end }}

@@ -21,13 +21,12 @@
       //   - ...
 */ -}}
 {{- define "definitions.downwardAPIVolumeSource" -}}
-  {{- $const := include "base.env" "" | fromYaml }}
   {{- $_ := "" }}
 
-  {{- /* defaultMode（integer, 可选）: 剥离 YAML 引号后归一化为十进制 int，显式 0 有效。 */ -}}
+  {{- /* defaultMode（integer, 可选）: 按 YAML 标量语义归一化后归一化为十进制 int，显式 0 有效。 */ -}}
   {{- $_defaultModeRaw := include "base.get" (list . "defaultMode") | trim }}
   {{- if $_defaultModeRaw }}
-    {{- $defaultMode := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_defaultModeRaw "$1" | trim }}
+    {{- $defaultMode := (include "base.scalar" $_defaultModeRaw | fromYaml).value | trim }}
     {{- if $defaultMode }}
       {{- include "base.field" (list "defaultMode" (include "base.fileMode" $defaultMode) "base.int") }}
     {{- end }}

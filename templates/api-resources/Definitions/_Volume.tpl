@@ -231,7 +231,7 @@
         {{- $_ = set $context "medium" "Memory" }}
       {{- end }}
       {{- if $_sizeLimitRaw }}
-        {{- $_sizeLimit := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_sizeLimitRaw "$1" | trim }}
+        {{- $_sizeLimit := (include "base.scalar" $_sizeLimitRaw | fromYaml).value | trim }}
         {{- if $_sizeLimit }}
           {{- $_ = set $context "sizeLimit" (include "base.quantity" $_sizeLimit) }}
         {{- end }}
@@ -304,7 +304,7 @@
 
       {{- $context = dict "path" $_path }}
       {{- if $_typeRaw }}
-        {{- $_type := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_typeRaw "$1" | trim }}
+        {{- $_type := include "base.string.normalize" $_typeRaw | trim }}
         {{- if $_type }}
           {{- $types := dict "blockdevice" "BlockDevice" "chardevice" "CharDevice" "directory" "Directory" "directoryorcreate" "DirectoryOrCreate" "file" "File" "fileorcreate" "FileOrCreate" "socket" "Socket" }}
           {{- $_ = set $context "type" (get $types (lower $_type)) }}

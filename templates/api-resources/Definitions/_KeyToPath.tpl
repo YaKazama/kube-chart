@@ -38,10 +38,10 @@
   {{- end }}
   {{- include "base.field" (list "key" $key "quote") }}
 
-  {{- /* mode（integer, 可选）: 剥离 YAML 引号后归一化为十进制 int，显式 0 有效。 */ -}}
+  {{- /* mode（integer, 可选）: 按 YAML 标量语义归一化后归一化为十进制 int，显式 0 有效。 */ -}}
   {{- $_modeRaw := include "base.get" (list . "mode") | trim }}
   {{- if $_modeRaw }}
-    {{- $mode := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_modeRaw "$1" | trim }}
+    {{- $mode := (include "base.scalar" $_modeRaw | fromYaml).value | trim }}
     {{- if $mode }}
       {{- include "base.field" (list "mode" (include "base.fileMode" $mode) "base.int") }}
     {{- end }}

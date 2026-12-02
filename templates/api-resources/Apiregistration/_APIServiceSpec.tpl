@@ -4,11 +4,11 @@
   行为 (按 K8s API 规范字段顺序):
     - caBundle (string, 可选): 按 YAML 标量语义解码并 trim，缺失或为空时不输出；非空时以带引号标量输出。
     - group (string, 必填): 按 YAML 标量语义解码并 trim，缺失或为空时中断；以带引号标量输出。
-    - groupPriorityMinimum (integer, 必填): 经 base.get 取值并剥离 YAML 引号后由 base.int 归一化，缺失或为空时中断。
-    - insecureSkipTLSVerify (boolean, 可选): 缺失或为空时不输出；非空时剥离 YAML 引号后由 base.bool 校验并渲染。
+    - groupPriorityMinimum (integer, 必填): 经 base.get 取值并按 YAML 标量语义归一化后由 base.int 归一化，缺失或为空时中断。
+    - insecureSkipTLSVerify (boolean, 可选): 缺失或为空时不输出；非空时按 YAML 标量语义归一化后由 base.bool 校验并渲染。
     - service (ServiceReference, 可选): 缺失时不输出；map 直接委托 old.serviceReference；非 map 输入按字符串简写处理，经 base.string.normalize 确认 string 后按 K8S.SERVICE_REFERENCE 捕获 name、namespace、port 并归一化为 map；非 string 标量或其他类型中断。
     - version (string, 必填): 按 YAML 标量语义解码并 trim，缺失或为空时中断；以带引号标量输出。
-    - versionPriority (integer, 必填): 经 base.get 取值并剥离 YAML 引号后由 base.int 归一化，必须大于 0，否则中断。
+    - versionPriority (integer, 必填): 经 base.get 取值并按 YAML 标量语义归一化后由 base.int 归一化，必须大于 0，否则中断。
 
   边界:
     - 只输出 APIServiceSpec 当前层字段，不包含 spec 父键；不解析 ServiceReference 的内部结构。
@@ -40,18 +40,18 @@
   {{- end }}
   {{- include "base.field" (list "group" $group "quote") }}
 
-  {{- /* groupPriorityMinimum（integer, 必填）: 缺失或为空时中断；非空时剥离 YAML 引号后经 base.int 归一化并渲染。 */ -}}
+  {{- /* groupPriorityMinimum（integer, 必填）: 缺失或为空时中断；非空时按 YAML 标量语义归一化后经 base.int 归一化并渲染。 */ -}}
   {{- $_groupPriorityMinimumRaw := include "base.get" (list . "groupPriorityMinimum") | trim }}
   {{- if not $_groupPriorityMinimumRaw }}
     {{- fail "[apiregistration.apiServiceSpec] groupPriorityMinimum: required field is missing or empty" }}
   {{- end }}
-  {{- $groupPriorityMinimum := int (include "base.int" (mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_groupPriorityMinimumRaw "$1" | trim)) }}
+  {{- $groupPriorityMinimum := int (include "base.scalar.int" (list $_groupPriorityMinimumRaw true)) }}
   {{- include "base.field" (list "groupPriorityMinimum" $groupPriorityMinimum "base.int") }}
 
-  {{- /* insecureSkipTLSVerify（boolean, 可选）: 缺失或为空时不输出；非空时剥离 YAML 引号后由 base.bool 校验并渲染。 */ -}}
+  {{- /* insecureSkipTLSVerify（boolean, 可选）: 缺失或为空时不输出；非空时按 YAML 标量语义归一化后由 base.bool 校验并渲染。 */ -}}
   {{- $_insecureSkipTLSVerifyRaw := include "base.get" (list . "insecureSkipTLSVerify") | trim }}
   {{- if $_insecureSkipTLSVerifyRaw }}
-    {{- $_insecureSkipTLSVerifyText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_insecureSkipTLSVerifyRaw "$1" | trim }}
+    {{- $_insecureSkipTLSVerifyText := include "base.scalar.bool" $_insecureSkipTLSVerifyRaw }}
     {{- include "base.field" (list "insecureSkipTLSVerify" $_insecureSkipTLSVerifyText "base.bool") }}
   {{- end }}
 
@@ -66,9 +66,9 @@
       {{- if not (mustRegexMatch $pattern $_serviceText) }}
         {{- fail (printf "[apiregistration.apiServiceSpec] service: does not match %s, got '%s'" $pattern $_serviceText) }}
       {{- end }}
-      {{- $_name := mustRegexReplaceAll $_const.SYS.YAML_QUOTED (mustRegexReplaceAll $pattern $_serviceText "$1") "$1" | trim }}
-      {{- $_namespace := mustRegexReplaceAll $_const.SYS.YAML_QUOTED (mustRegexReplaceAll $pattern $_serviceText "$2") "$1" | trim }}
-      {{- $_port := mustRegexReplaceAll $_const.SYS.YAML_QUOTED (mustRegexReplaceAll $pattern $_serviceText "$3") "$1" | trim }}
+      {{- $_name := trimAll "\"'" (mustRegexReplaceAll $pattern $_serviceText "$1") }}
+      {{- $_namespace := trimAll "\"'" (mustRegexReplaceAll $pattern $_serviceText "$2") }}
+      {{- $_port := trimAll "\"'" (mustRegexReplaceAll $pattern $_serviceText "$3") }}
       {{- $_ := set $service "name" $_name }}
       {{- if $_namespace }}
         {{- $_ := set $service "namespace" $_namespace }}
@@ -99,12 +99,12 @@
   {{- end }}
   {{- include "base.field" (list "version" $version "quote") }}
 
-  {{- /* versionPriority（integer, 必填）: 缺失或为空时中断；非空时剥离 YAML 引号后由 base.int 归一化并校验大于 0。 */ -}}
+  {{- /* versionPriority（integer, 必填）: 缺失或为空时中断；非空时按 YAML 标量语义归一化后由 base.int 归一化并校验大于 0。 */ -}}
   {{- $_versionPriorityRaw := include "base.get" (list . "versionPriority") | trim }}
   {{- if not $_versionPriorityRaw }}
     {{- fail "[apiregistration.apiServiceSpec] versionPriority: required field is missing or empty" }}
   {{- end }}
-  {{- $_versionPriorityText := mustRegexReplaceAll $_const.SYS.YAML_QUOTED $_versionPriorityRaw "$1" | trim }}
+  {{- $_versionPriorityText := include "base.scalar.int" (list $_versionPriorityRaw true) }}
   {{- $_versionPriorityValue := int (include "base.int" $_versionPriorityText) }}
   {{- $versionPriority := int (include "base.int.range" (list $_versionPriorityValue 1)) }}
   {{- include "base.field" (list "versionPriority" $versionPriority "base.int") }}

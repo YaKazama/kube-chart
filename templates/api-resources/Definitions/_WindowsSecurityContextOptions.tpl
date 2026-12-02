@@ -30,7 +30,6 @@
       // hostProcess: true
 */ -}}
 {{- define "definitions.windowsSecurityContextOptions" -}}
-  {{- $const := include "base.env" "" | fromYaml }}
 
   {{- /* gmsaCredentialSpec（string, 可选）: 归一后非空时以带引号标量输出。 */ -}}
   {{- $gmsaCredentialSpec := include "base.string.normalize" (include "base.get" (list . "gmsaCredentialSpec")) | trim }}
@@ -44,10 +43,10 @@
     {{- include "base.field" (list "gmsaCredentialSpecName" $gmsaCredentialSpecName "quote") }}
   {{- end }}
 
-  {{- /* hostProcess（boolean, 可选）: 取到值才校验，剥离 YAML 引号后由 base.bool 门禁，仅 true 输出。 */ -}}
+  {{- /* hostProcess（boolean, 可选）: 取到值才校验，按 YAML 标量语义归一化后由 base.bool 门禁，仅 true 输出。 */ -}}
   {{- $_hostProcessRaw := include "base.get" (list . "hostProcess") | trim }}
   {{- if $_hostProcessRaw }}
-    {{- $hostProcess := include "base.bool" (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_hostProcessRaw "$1" | trim) }}
+    {{- $hostProcess := include "base.scalar.bool" $_hostProcessRaw }}
     {{- if eq $hostProcess "true" }}
       {{- include "base.field" (list "hostProcess" $hostProcess "base.bool") }}
     {{- end }}

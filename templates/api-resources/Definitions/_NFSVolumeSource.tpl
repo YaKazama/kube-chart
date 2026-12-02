@@ -3,7 +3,7 @@
 
   行为 (按 K8s API 规范字段顺序):
     - path     (string, 必填): 解码后 trim 判空，经绝对路径归一化后以带引号标量输出。
-    - readOnly (boolean, 可选): 剥离 YAML 引号并 trim；空值跳过，非空时按 boolean 校验并输出小写。
+    - readOnly (boolean, 可选): 按 YAML 标量语义归一化并 trim；空值跳过，非空时按 boolean 校验并输出小写。
     - server   (string, 必填): 解码后 trim 判空，经 IP/hostname 校验，以带引号标量输出。
 
   边界:
@@ -31,7 +31,6 @@
       // server: "nfs.example.com"
 */ -}}
 {{- define "definitions.nfsVolumeSource" -}}
-  {{- $const := include "base.env" "" | fromYaml }}
 
   {{- /* path（string, 必填）: 解码后 trim 判空，经 abs 模式归一化后以带引号标量输出。 */ -}}
   {{- $path := include "base.string.normalize" (include "base.get" (list . "path")) | trim }}
@@ -40,8 +39,8 @@
   {{- end }}
   {{- include "base.field" (list "path" (include "base.path" (list $path "abs")) "quote") }}
 
-  {{- /* readOnly（boolean, 可选）: 剥离 YAML 引号并 trim；空值跳过，非空时按 boolean 校验并输出小写。 */ -}}
-  {{- $_readOnlyRaw := mustRegexReplaceAll $const.SYS.YAML_QUOTED (include "base.get" (list . "readOnly") | trim) "$1" | trim }}
+  {{- /* readOnly（boolean, 可选）: 按 YAML 标量语义归一化并 trim；空值跳过，非空时按 boolean 校验并输出小写。 */ -}}
+  {{- $_readOnlyRaw := include "base.scalar.bool" (include "base.get" (list . "readOnly") | trim) }}
   {{- if $_readOnlyRaw }}
     {{- include "base.field" (list "readOnly" (include "base.bool" (lower $_readOnlyRaw)) "base.bool") }}
   {{- end }}

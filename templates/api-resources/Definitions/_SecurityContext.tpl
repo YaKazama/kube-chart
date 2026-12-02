@@ -20,7 +20,7 @@
     - os 只作为适用性控制输入：缺省、取不到 name、无法归一化为 string 或不是 linux、windows 时按 linux 处理，比较前统一转小写。
     - runAsNonRoot 同时适用于 linux 与 windows；os=windows 时出现其他字段、按 linux 处理时出现 windowsOptions 均中断。
     - 适用性按键存在性判定：null 视为不存在，空 map、空 array、空字符串与 0 视为存在；校验先于任何字段输出完成。
-    - 标量取值统一 trim；boolean 字段的非空原始输出剥离 YAML 引号后交由 base.bool；integer 字段显式 0 有效，空值不按 0 处理。
+    - 标量取值统一 trim；boolean 字段的非空原始输出按 YAML 标量语义归一化后交由 base.bool；integer 字段显式 0 有效，空值不按 0 处理。
     - procMount 官方类型为 string，枚举为 Default、Unmasked；boolean、数字等非 string 输入中断。
     - 本模板自身产生的失败消息使用 [definitions.securityContext] 前缀并携带字段名；委托 base.* 与子模板时保留其自身前缀。
     - base.get 默认开启别名识别，因此各字段同级 <字段>Alias 隐式生效；除 os 与上述字段及其同级别名以外的入参字段静默忽略。
@@ -47,13 +47,12 @@
     {{- include "definitions.securityContext" (dict "os" (dict "name" "linux") "privileged" false) }}
 */ -}}
 {{- define "definitions.securityContext" -}}
-  {{- $const := include "base.env" "" | fromYaml }}
 
   {{- /* os（PodOS, 可选）: 只读取 os.name，去引号并转小写；等于 windows 时为 windows，其余全部按 linux 处理。 */ -}}
   {{- $os := "linux" }}
   {{- $_osNameRaw := include "base.get" (list . "os.name") | trim }}
   {{- if $_osNameRaw }}
-    {{- if eq "windows" (lower (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_osNameRaw "$1" | trim)) }}
+    {{- if eq "windows" (lower (include "base.string.normalize" $_osNameRaw | trim)) }}
       {{- $os = "windows" }}
     {{- end }}
   {{- end }}
@@ -71,7 +70,7 @@
   {{- /* allowPrivilegeEscalation（boolean, 可选）: 去引号后非空即生效，显式 false 有效；类型门禁与输出委托 base.bool。 */ -}}
   {{- $_allowPrivilegeEscalationRaw := include "base.get" (list . "allowPrivilegeEscalation") | trim }}
   {{- if $_allowPrivilegeEscalationRaw }}
-    {{- include "base.field" (list "allowPrivilegeEscalation" (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_allowPrivilegeEscalationRaw "$1" | trim) "base.bool") }}
+    {{- include "base.field" (list "allowPrivilegeEscalation" (include "base.scalar.bool" $_allowPrivilegeEscalationRaw) "base.bool") }}
   {{- end }}
 
   {{- /* appArmorProfile（AppArmorProfile, 可选）: 原始输出非空时委托 definitions.appArmorProfile。 */ -}}
@@ -83,7 +82,7 @@
   {{- /* privileged（boolean, 可选）: 同 allowPrivilegeEscalation。 */ -}}
   {{- $_privilegedRaw := include "base.get" (list . "privileged") | trim }}
   {{- if $_privilegedRaw }}
-    {{- include "base.field" (list "privileged" (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_privilegedRaw "$1" | trim) "base.bool") }}
+    {{- include "base.field" (list "privileged" (include "base.scalar.bool" $_privilegedRaw) "base.bool") }}
   {{- end }}
 
   {{- /* procMount（string, 可选）: 归一后非空时大小写不敏感匹配 Default、Unmasked 并输出官方值。 */ -}}
@@ -97,12 +96,12 @@
   {{- /* readOnlyRootFilesystem（boolean, 可选）: 同 allowPrivilegeEscalation。 */ -}}
   {{- $_readOnlyRootFilesystemRaw := include "base.get" (list . "readOnlyRootFilesystem") | trim }}
   {{- if $_readOnlyRootFilesystemRaw }}
-    {{- include "base.field" (list "readOnlyRootFilesystem" (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_readOnlyRootFilesystemRaw "$1" | trim) "base.bool") }}
+    {{- include "base.field" (list "readOnlyRootFilesystem" (include "base.scalar.bool" $_readOnlyRootFilesystemRaw) "base.bool") }}
   {{- end }}
 
-  {{- /* runAsGroup（integer, 可选）: 剥离 YAML 引号后非空即生效，显式 0 有效；类型门禁与输出委托 base.int。 */ -}}
+  {{- /* runAsGroup（integer, 可选）: 按 YAML 标量语义归一化后非空即生效，显式 0 有效；类型门禁与输出委托 base.int。 */ -}}
   {{- $_runAsGroupRaw := include "base.get" (list . "runAsGroup") | trim }}
-  {{- $_runAsGroupText := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_runAsGroupRaw "$1" | trim }}
+  {{- $_runAsGroupText := include "base.scalar.int" (list $_runAsGroupRaw true) }}
   {{- if $_runAsGroupText }}
     {{- include "base.field" (list "runAsGroup" $_runAsGroupText "base.int") }}
   {{- end }}
@@ -110,12 +109,12 @@
   {{- /* runAsNonRoot（boolean, 可选）: 同 allowPrivilegeEscalation；linux 与 windows 均适用。 */ -}}
   {{- $_runAsNonRootRaw := include "base.get" (list . "runAsNonRoot") | trim }}
   {{- if $_runAsNonRootRaw }}
-    {{- include "base.field" (list "runAsNonRoot" (mustRegexReplaceAll $const.SYS.YAML_QUOTED $_runAsNonRootRaw "$1" | trim) "base.bool") }}
+    {{- include "base.field" (list "runAsNonRoot" (include "base.scalar.bool" $_runAsNonRootRaw) "base.bool") }}
   {{- end }}
 
   {{- /* runAsUser（integer, 可选）: 同 runAsGroup。 */ -}}
   {{- $_runAsUserRaw := include "base.get" (list . "runAsUser") | trim }}
-  {{- $_runAsUserText := mustRegexReplaceAll $const.SYS.YAML_QUOTED $_runAsUserRaw "$1" | trim }}
+  {{- $_runAsUserText := include "base.scalar.int" (list $_runAsUserRaw true) }}
   {{- if $_runAsUserText }}
     {{- include "base.field" (list "runAsUser" $_runAsUserText "base.int") }}
   {{- end }}
