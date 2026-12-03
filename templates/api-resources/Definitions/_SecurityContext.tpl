@@ -8,9 +8,9 @@
     - privileged (boolean, 可选): 同 allowPrivilegeEscalation。
     - procMount (string, 可选): 归一后非空时以 Default、Unmasked 枚举校验并输出。
     - readOnlyRootFilesystem (boolean, 可选): 同 allowPrivilegeEscalation。
-    - runAsGroup (integer, 可选): 非空时按整数输出，显式 0 有效。
+    - runAsGroup (integer, 可选): 非空时按非负整数输出，显式 0 有效，负值中断；缺失或 null 时不输出，显式空字符串与仅空白字符串中断。
     - runAsNonRoot (boolean, 可选): 同 allowPrivilegeEscalation。
-    - runAsUser (integer, 可选): 同 runAsGroup。
+    - runAsUser (integer, 可选): 同 runAsGroup，非负整数，负值中断。
     - seLinuxOptions (SELinuxOptions, 可选): 非空 map 时委托 definitions.seLinuxOptions 渲染。
     - seccompProfile (SeccompProfile, 可选): 非空 map 时委托 definitions.seccompProfile 渲染。
     - windowsOptions (WindowsSecurityContextOptions, 可选): 非空 map 时委托 definitions.windowsSecurityContextOptions 渲染。
@@ -99,11 +99,12 @@
     {{- include "base.field" (list "readOnlyRootFilesystem" (include "base.scalar.bool" $_readOnlyRootFilesystemRaw) "base.bool") }}
   {{- end }}
 
-  {{- /* runAsGroup（integer, 可选）: 按 YAML 标量语义归一化后非空即生效，显式 0 有效；类型门禁与输出委托 base.int。 */ -}}
-  {{- $_runAsGroupRaw := include "base.get" (list . "runAsGroup") | trim }}
+  {{- /* runAsGroup（integer, 可选）: 缺失或 null 时不输出，显式空字符串与仅空白字符串中断；按 YAML 标量语义归一化后交 base.int.positive，显式 0 有效，负值中断。 */ -}}
+  {{- $_runAsGroupRaw := include "base.get" (list . "runAsGroup" "" true) | trim }}
   {{- $_runAsGroupText := include "base.scalar.int" (list $_runAsGroupRaw true) }}
   {{- if $_runAsGroupText }}
-    {{- include "base.field" (list "runAsGroup" $_runAsGroupText "base.int") }}
+    {{- $_runAsGroupValue := include "base.int.positive" $_runAsGroupText }}
+    {{- include "base.field" (list "runAsGroup" $_runAsGroupValue "base.int") }}
   {{- end }}
 
   {{- /* runAsNonRoot（boolean, 可选）: 同 allowPrivilegeEscalation；linux 与 windows 均适用。 */ -}}
@@ -112,11 +113,12 @@
     {{- include "base.field" (list "runAsNonRoot" (include "base.scalar.bool" $_runAsNonRootRaw) "base.bool") }}
   {{- end }}
 
-  {{- /* runAsUser（integer, 可选）: 同 runAsGroup。 */ -}}
-  {{- $_runAsUserRaw := include "base.get" (list . "runAsUser") | trim }}
+  {{- /* runAsUser（integer, 可选）: 同 runAsGroup，非负整数，负值中断。 */ -}}
+  {{- $_runAsUserRaw := include "base.get" (list . "runAsUser" "" true) | trim }}
   {{- $_runAsUserText := include "base.scalar.int" (list $_runAsUserRaw true) }}
   {{- if $_runAsUserText }}
-    {{- include "base.field" (list "runAsUser" $_runAsUserText "base.int") }}
+    {{- $_runAsUserValue := include "base.int.positive" $_runAsUserText }}
+    {{- include "base.field" (list "runAsUser" $_runAsUserValue "base.int") }}
   {{- end }}
 
   {{- /* seLinuxOptions（SELinuxOptions, 可选）: 原始输出非空时委托 definitions.seLinuxOptions。 */ -}}

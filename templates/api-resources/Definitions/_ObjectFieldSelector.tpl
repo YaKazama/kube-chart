@@ -40,7 +40,7 @@
   {{- else if not (kindIs "map" .) }}
     {{- fail (printf "[definitions.objectFieldSelector] input: must be object or string, got '%s'" (kindOf .)) }}
   {{- end }}
-  {{- if $ctx }}
+  {{- if or (not (kindIs "string" .)) $ctx }}
 
     {{- /* apiVersion（string, 可选）: 非空时以带引号标量输出；缺省时跳过，不补官方默认值 v1。 */ -}}
     {{- $apiVersion := include "base.string.normalize" (include "base.get" (list $ctx "apiVersion")) | trim }}
@@ -49,7 +49,7 @@
     {{- end }}
 
     {{- /* fieldPath（string, 必填）: 解码后判空，再按 K8S.FIELD_REF 限定为官方支持的路径并集。 */ -}}
-    {{- $fieldPath := include "base.string.normalize" (include "base.get" (list $ctx "fieldPath")) | trim }}
+    {{- $fieldPath := include "base.string.normalize" (include "base.get" (list $ctx "fieldPath" "" false true)) | trim }}
     {{- if not $fieldPath }}
       {{- fail "[definitions.objectFieldSelector] fieldPath: required field is missing or empty" }}
     {{- end }}

@@ -2,7 +2,7 @@
   渲染 Kubernetes SecretVolumeSource 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - defaultMode (integer, 可选): 接受八进制 0000-0777 或十进制 0-511 的数值/字符串，归一化为十进制 int 输出；空值省略。
+    - defaultMode (integer, 可选): 接受八进制 0000-0777 或十进制 0-511 的数值/字符串，归一化为十进制 int 输出；缺失或 null 时省略，显式空字符串与仅空白字符串中断。
     - items       (KeyToPath array, 可选): 接受 map 数组、string 数组或两者混合；string 元素按 `<key> <path> [mode]` 解析，`mode` 缺失时不写入；每个元素作为 map 委托 definitions.keyToPath；空结果剔除，完全相同结果保留首个；空数组或全空白省略。
     - optional    (boolean, 可选): 按 YAML 标量语义归一化后省略空值，其余交给 base.bool，显式 false 也输出。
     - secretName  (string, 必填): 解码后 trim 判空，按 RFC1123 Subdomain 校验并以带引号标量输出。
@@ -30,8 +30,8 @@
 {{- define "definitions.secretVolumeSource" -}}
   {{- $_ := "" }}
 
-  {{- /* defaultMode（integer, 可选）: 按 YAML 标量语义归一化后归一化为十进制 int，显式 0 有效。 */ -}}
-  {{- $_defaultModeRaw := include "base.get" (list . "defaultMode") | trim }}
+  {{- /* defaultMode（integer, 可选）: 按 YAML 标量语义归一化后归一化为十进制 int，显式 0 有效；缺失或 null 时省略，显式空字符串与仅空白字符串中断。 */ -}}
+  {{- $_defaultModeRaw := include "base.get" (list . "defaultMode" "" true) | trim }}
   {{- if $_defaultModeRaw }}
     {{- $defaultMode := (include "base.scalar" $_defaultModeRaw | fromYaml).value | trim }}
     {{- if $defaultMode }}
@@ -75,7 +75,7 @@
   {{- end }}
 
   {{- /* secretName（string, 必填）: 解码后 trim 判空，再按 1123sub 校验并以带引号标量输出。 */ -}}
-  {{- $secretName := include "base.string.normalize" (include "base.get" (list . "secretName")) | trim }}
+  {{- $secretName := include "base.string.normalize" (include "base.get" (list . "secretName" "" false true)) | trim }}
   {{- if not $secretName }}
     {{- fail "[definitions.secretVolumeSource] secretName: required field is missing or empty" }}
   {{- end }}

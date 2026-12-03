@@ -42,12 +42,6 @@
       {{- /* preference（NodeSelectorTerm, 可选）: 原生容器键，与元素级 matchExpressions、matchFields 同时存在非空取值时中断。 */ -}}
       {{- $_preferenceRaw := include "base.get" (list $_term "preference") | trim }}
 
-      {{- /* weight（integer, 必填）: 只校验存在性；标量形态与 1 - 100 范围均由 definitions.preferredSchedulingTerm 收口。 */ -}}
-      {{- $_weightRaw := include "base.get" (list $_term "weight") | trim }}
-      {{- if not $_weightRaw }}
-        {{- fail (printf "[definitions.nodeAffinity] preferred[%d].weight: required field is missing or empty" $index) }}
-      {{- end }}
-
       {{- /* matchExpressions、matchFields（NodeSelectorRequirement array, 可选）: 各自识别同级 *Alias，为空时省略对应键。 */ -}}
       {{- $_matchExpressions := include "definitions.nodeAffinity.matchList" (list $_term "preferred" "matchExpressions" $index) | fromYamlArray }}
       {{- $_matchFields := include "definitions.nodeAffinity.matchList" (list $_term "preferred" "matchFields" $index) | fromYamlArray }}

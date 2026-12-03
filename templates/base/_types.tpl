@@ -60,18 +60,19 @@
 
 
 {{- /*
-  整数类型校验：接受 int/int64、无小数 float64 或整数字符串。
+  整数类型校验：接受 int/int64、无小数 float64 或无符号十进制整数字符串。
 
   行为:
     - int / int64: 通过 printf "%d" 转为十进制
     - float64: 仅当无小数部分且在 int64 范围内时转为十进制整数；小数或越界 float64 中断，不做四舍五入
-    - 字符串: 必须严格匹配十进制整数正则且在 int64 范围内，按十进制归一化为 int 文本（前导零折叠）
+    - 字符串: 先 trim；去除后必须全部为十进制数字（不接受符号与小数点），在 int64 范围内按十进制归一化为 int 文本（前导零折叠）；trim 后为空中断
     - 其他类型: 渲染中断
 
-  入参: int、int64、无小数 float64 或整数字符串。
+  入参: int、int64、无小数 float64 或无符号十进制整数字符串。
 
   边界:
-    - 字符串与 float64 超出 [-9223372036854775808, 9223372036854775807] 时中断并给出允许范围；业务范围仍由调用方或 base.int.range 负责。
+    - 字符串与 float64 超出范围时中断并给出允许范围；字符串仅接受非负值，范围为 [0, 9223372036854775807]，负数只支持原生数字。
+    - 业务范围仍由调用方或 base.int.range 负责。
     - Helm 将 YAML 整数解码为 float64 时按无小数 float64 接受；小数输入不被截断或取整。
 
   返回值: 数字字符串；非法输入时中断渲染。
@@ -81,9 +82,10 @@
     {{- include "base.int" 3.0 }}    // 3
     {{- include "base.int" 3.7 }}    // [base.int] expected integer, got '3.7' (kind: float64)
     {{- include "base.int" "100" }}  // 100
-    {{- include "base.int" "0012" }} // 12
+    {{- include "base.int" " 0012 " }} // 12
+    {{- include "base.int" "+3" }}   // [base.int] expected integer string, got '+3'
     {{- include "base.int" "1.5" }}  // [base.int] expected integer string, got '1.5'
-    {{- include "base.int" "9223372036854775808" }} // [base.int] expected integer in range [-9223372036854775808, 9223372036854775807], got '9223372036854775808'
+    {{- include "base.int" "9223372036854775808" }} // [base.int] expected integer in range [0, 9223372036854775807], got '9223372036854775808'
 */ -}}
 {{- define "base.int" -}}
   {{- $type := kindOf . }}
@@ -102,17 +104,21 @@
     {{- printf "%.0f" . }}
   {{- else if eq $type "string" }}
     {{- $const := include "base.env" "" | fromYaml }}
-    {{- /* 字符串: 先正则校验十进制整数形态与 int64 范围，再按十进制归一化，避免 Sprig int 八进制解释与静默溢出 */ -}}
-    {{- if mustRegexMatch $const.TYPES.INT . }}
-      {{- $_digits := mustRegexReplaceAll "^[+-]?0*" . "" }}
-      {{- if eq $_digits "" }}
-        {{- $_digits = "0" }}
+    {{- /* 字符串: 先 trim，仅接受无符号十进制数字，按 int64 上界校验后归一化，避免 Sprig int 的八进制解释与静默溢出 */ -}}
+    {{- $value := trim . }}
+    {{- if eq $value "" }}
+      {{- fail (printf "[base.int] expected integer string, got '%v'" .) }}
+    {{- end }}
+    {{- if mustRegexMatch $const.TYPES.POSITIVE_INT $value }}
+      {{- $digits := mustRegexReplaceAll "^0*" $value "" }}
+      {{- if eq $digits "" }}
+        {{- $digits = "0" }}
       {{- end }}
-      {{- $_limit := ternary "9223372036854775808" "9223372036854775807" (and (hasPrefix "-" .) (ne $_digits "0")) }}
-      {{- if or (gt (len $_digits) (len $_limit)) (and (eq (len $_digits) (len $_limit)) (gt $_digits $_limit)) }}
-        {{- fail (printf "[base.int] expected integer in range [-9223372036854775808, 9223372036854775807], got '%v'" .) }}
+      {{- $limit := "9223372036854775807" }}
+      {{- if or (gt (len $digits) (len $limit)) (and (eq (len $digits) (len $limit)) (gt $digits $limit)) }}
+        {{- fail (printf "[base.int] expected integer in range [0, 9223372036854775807], got '%v'" .) }}
       {{- end }}
-      {{- printf "%d" (atoi .) }}
+      {{- printf "%d" (atoi $digits) }}
     {{- else }}
       {{- fail (printf "[base.int] expected integer string, got '%v'" .) }}
     {{- end }}
@@ -128,12 +134,12 @@
 
   行为:
     - int / int64 / float64: 必须 >= 0；float64 必须无小数部分，小数输入中断
-    - 字符串: 必须匹配 ^\d+$; 通过 atoi 转为 int
+    - 字符串: 委托 base.int 完成 trim、无符号十进制与 int64 范围校验，再确认非负
     - 其他类型: 渲染中断
 
-  入参: 非负 int、int64、无小数 float64 或正整数字符串。
+  入参: 非负 int、int64、无小数 float64 或无符号十进制整数字符串。
 
-  边界: 只保证非负整数，不承担业务字段的上限校验；不对小数做截断。
+  边界: 只保证非负整数，不承担业务字段的上限校验；不对小数做截断；带符号字符串由 base.int 中断。
 
   返回值: int（十进制）；非法输入时中断渲染。
 
@@ -142,8 +148,9 @@
     {{- include "base.int.positive" 3.0 }}   // 3
     {{- include "base.int.positive" 3.7 }}   // [base.int.positive] expected non-negative integer, got '3.7' (kind: float64)
     {{- include "base.int.positive" "100" }} // 100
+    {{- include "base.int.positive" "-1" }}  // [base.int] expected integer string, got '-1'
     {{- include "base.int.positive" -1 }}    // [base.int.positive] expected non-negative integer, got '-1' (kind: int)
-    {{- include "base.int.positive" "abc" }} // [base.int.positive] expected positive integer string, got 'abc'
+    {{- include "base.int.positive" "abc" }} // [base.int] expected integer string, got 'abc'
 */ -}}
 {{- define "base.int.positive" -}}
   {{- $type := kindOf . }}
@@ -158,13 +165,7 @@
       {{- fail (printf "[base.int.positive] expected non-negative integer, got '%v' (kind: %s)" . $type) }}
     {{- end }}
   {{- else if eq $type "string" }}
-    {{- $const := include "base.env" "" | fromYaml }}
-    {{- /* 字符串: 先正则校验再 atoi，避免非法输入被静默吞掉 */ -}}
-    {{- if mustRegexMatch $const.TYPES.POSITIVE_INT . }}
-      {{- atoi . }}
-    {{- else }}
-      {{- fail (printf "[base.int.positive] expected positive integer string, got '%v'" .) }}
-    {{- end }}
+    {{- int (include "base.int" .) }}
   {{- else }}
     {{- fail (printf "[base.int.positive] expected non-negative int/int64, integer-valued float64, or positive integer string, got '%v' (kind: %s)" . $type) }}
   {{- end }}

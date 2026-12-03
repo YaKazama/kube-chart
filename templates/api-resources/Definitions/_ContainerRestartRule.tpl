@@ -8,9 +8,9 @@
   边界:
     - 只输出当前层字段，不输出 restartPolicyRules 父键、apiVersion 或 kind。
     - 上下文为 string 或 map；其他类型中断。
-    - string 形如 <action> <operator> (<int>, <int>, ...)，段间分隔符为空白或逗号；action 大小写不敏感，operator 作为非空 token 按原样传递且枚举由子模板校验；括号内 values 以逗号拆分并逐项转为整数，显式 0 保留。
+    - string 形如 <action> <operator> (<int>, <int>, ...)，段间分隔符为空白或逗号；action 大小写不敏感，operator 作为非空 token 按原样传递且枚举由子模板校验；括号内 values 以逗号拆分并逐项经 base.int 转为无符号十进制整数，显式 0 保留。
     - string 清洗后传给子模板的上下文只含 operator 与 values，不含 action。
-    - map 只读取 action 与 exitCodes，其他键不参与校验与输出，也不导致中断。
+    - map 只读取 action、exitCodes 及其同级别名，其他键不参与校验与输出，也不导致中断。
     - action 缺失、为 null、为空或不是 restart 时中断；exitCodes 缺失、为 null、为空对象或非对象时中断。
     - 不校验 exitCodes.values 的元素数量上限，也不校验 exitCodes.operator 的枚举取值与大小写；两者由子模板负责。
     - base.get 默认开启别名识别，因此 map 同级 actionAlias、exitCodesAlias 隐式生效。
@@ -50,16 +50,13 @@
     {{- $values := list }}
     {{- range $_item := mustRegexSplit $const.SPLIT.COMMA $_valuesRaw -1 }}
       {{- $_value := trim $_item }}
-      {{- if not (mustRegexMatch $const.TYPES.INT $_value) }}
-        {{- fail (printf "[definitions.containerRestartRule] input: values item '%s' is not an integer" $_value) }}
-      {{- end }}
-      {{- $values = mustAppend $values (atoi $_value) }}
+      {{- $values = mustAppend $values (int64 (include "base.int" $_value)) }}
     {{- end }}
 
     {{- $_exitCodes = dict "operator" $_operator "values" $values }}
 
   {{- else if eq $_contextKind "map" }}
-    {{- $_action := include "base.string.normalize" (include "base.get" (list . "action")) | trim }}
+    {{- $_action := include "base.string.normalize" (include "base.get" (list . "action" "" false true)) | trim }}
     {{- if not $_action }}
       {{- fail "[definitions.containerRestartRule] action: required field is missing or empty" }}
     {{- end }}
@@ -68,7 +65,7 @@
     {{- end }}
     {{- $action = "Restart" }}
 
-    {{- $_exitCodesParsed := include "base.get" (list . "exitCodes") | fromYaml }}
+    {{- $_exitCodesParsed := include "base.get" (list . "exitCodes" "" false true) | fromYaml }}
     {{- if eq (include "base.isFromYamlError" $_exitCodesParsed) "true" }}
       {{- fail "[definitions.containerRestartRule] exitCodes: must be object type" }}
     {{- end }}
@@ -81,7 +78,7 @@
     {{- fail (printf "[definitions.containerRestartRule] input: must be string or object type, got '%s'" $_contextKind) }}
   {{- end }}
 
-  {{- /* action（string, 必填）: 归一化后恒为 Restart，以带引号标量输出。 */ -}}
+  {{- /* action（string, 必填）: base.get 以必填模式取值并默认识别同级别名，归一化后恒为 Restart，以带引号标量输出。 */ -}}
   {{- include "base.field" (list "action" $action "quote") }}
 
   {{- /* exitCodes（ContainerRestartRuleOnExitCodes, 必填）: 委托子模板渲染，空结果中断，非空时以 exitCodes 为父键输出。 */ -}}

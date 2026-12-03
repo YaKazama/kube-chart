@@ -2,7 +2,7 @@
   渲染 Kubernetes StatefulSetOrdinals 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - start (integer, 可选): 接受整数或整数字符串，缺失或为空时不输出，显式 0 输出，限制在 [0, 2147483647]。
+    - start (integer, 可选): 接受整数或无符号十进制整数字符串，缺失或 null 时不输出，显式空字符串与仅空白字符串中断；显式 0 输出，限制在 [0, 2147483647]。
 
   边界:
     - 入参是父级已归一化的 map，本模板不处理 integer 简写、0 值省略或 replicas 上限；这些语义由 apps.statefulSetSpec 负责。
@@ -19,8 +19,8 @@
 */ -}}
 {{- define "definitions.statefulSetOrdinals" -}}
 
-  {{- /* start（integer）: 按 YAML 标量语义归一化后按 [0, 2147483647] 校验；缺失或为空时不输出，显式 0 输出。 */ -}}
-  {{- $_startRaw := include "base.get" (list . "start") | trim }}
+  {{- /* start（integer）: 按 YAML 标量语义归一化后按 [0, 2147483647] 校验；缺失或 null 时不输出，显式空字符串与仅空白字符串中断；显式 0 输出。 */ -}}
+  {{- $_startRaw := include "base.get" (list . "start" "" true) | trim }}
   {{- if $_startRaw }}
     {{- $_startText := include "base.scalar.int" (list $_startRaw true) }}
     {{- include "base.field" (list "start" (int (include "base.int.range" (list (int (include "base.int" $_startText)) 0 2147483647))) "base.int") }}

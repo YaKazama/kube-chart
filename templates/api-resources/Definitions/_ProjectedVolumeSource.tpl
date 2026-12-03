@@ -2,7 +2,7 @@
   渲染 Kubernetes ProjectedVolumeSource 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - defaultMode (integer, 可选): 接受八进制 0000-0777 或十进制 0-511 的数值/字符串，归一化为十进制 int 输出；空值省略。
+    - defaultMode (integer, 可选): 接受八进制 0000-0777 或十进制 0-511 的数值/字符串，归一化为十进制 int 输出；缺失或 null 时省略，显式空字符串与仅空白字符串中断。
     - sources     (VolumeProjection array, 可选): 只接受原生 map 数组；每个条目委托 definitions.volumeProjection 渲染，空结果剔除，完全相同的结果保留首个；空数组或全空结果省略。
 
   边界:
@@ -24,8 +24,8 @@
 */ -}}
 {{- define "definitions.projectedVolumeSource" -}}
 
-  {{- /* defaultMode（integer, 可选）: 按 YAML 标量语义归一化后归一化为十进制 int，显式 0 有效。 */ -}}
-  {{- $_defaultModeRaw := include "base.get" (list . "defaultMode") | trim }}
+  {{- /* defaultMode（integer, 可选）: 按 YAML 标量语义归一化后归一化为十进制 int，显式 0 有效；缺失或 null 时省略，显式空字符串与仅空白字符串中断。 */ -}}
+  {{- $_defaultModeRaw := include "base.get" (list . "defaultMode" "" true) | trim }}
   {{- if $_defaultModeRaw }}
     {{- $defaultMode := (include "base.scalar" $_defaultModeRaw | fromYaml).value | trim }}
     {{- if $defaultMode }}

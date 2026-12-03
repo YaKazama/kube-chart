@@ -2,7 +2,7 @@
   渲染 Kubernetes EphemeralVolumeSource 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - volumeClaimTemplate (PersistentVolumeClaimTemplate, 必填): 经 base.get 取值并恢复为 map，缺失、null 或空 map 时中断；委托 definitions.persistentVolumeClaimTemplate 渲染，子模板返回空内容时不输出该字段。
+    - volumeClaimTemplate (PersistentVolumeClaimTemplate, 必填): 经 base.get 必填模式取值并恢复为 map，缺失、null 或空 map 时中断；委托 definitions.persistentVolumeClaimTemplate 渲染，子模板返回空内容时不输出该字段。
 
   边界:
     - 只读取 volumeClaimTemplate，其他入参字段静默忽略；不输出 ephemeral 父键、apiVersion 或 kind。
@@ -23,7 +23,7 @@
 */ -}}
 {{- define "definitions.ephemeralVolumeSource" -}}
   {{- /* volumeClaimTemplate（PersistentVolumeClaimTemplate, 必填）: 必填取值并恢复为 map 后委托 definitions.persistentVolumeClaimTemplate；子模板输出为空时跳过。 */ -}}
-  {{- $_volumeClaimTemplateRaw := include "base.get" (list . "volumeClaimTemplate") | fromYaml }}
+  {{- $_volumeClaimTemplateRaw := include "base.get" (list . "volumeClaimTemplate" "" false true) | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $_volumeClaimTemplateRaw) "true" }}
     {{- fail "[definitions.ephemeralVolumeSource] volumeClaimTemplate: must be map type" }}
   {{- end }}

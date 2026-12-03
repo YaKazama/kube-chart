@@ -3,7 +3,7 @@
 
   行为 (按 K8s API 规范字段顺序):
     - audience          (string, 可选): 解码后 trim，非空时以带引号标量输出；空值省略。
-    - expirationSeconds (integer, 可选): 按 YAML 标量语义归一化后归一化为整数并校验最小 600；空值省略。
+    - expirationSeconds (integer, 可选): 按 YAML 标量语义归一化后归一化为整数并校验最小 600；缺失或 null 时省略，显式空字符串与仅空白字符串中断。
     - path              (string, 必填): 解码后 trim 判空，归一化为相对路径并拒绝绝对路径；归一化结果为 `..` 或以 `../` 开头时中断；以带引号标量输出。
 
   边界:
@@ -32,8 +32,8 @@
     {{- include "base.field" (list "audience" $audience "quote") }}
   {{- end }}
 
-  {{- /* expirationSeconds（integer, 可选）: 按 YAML 标量语义归一化后归一化为整数并校验最小 600，空值省略。 */ -}}
-  {{- $_expirationSecondsRaw := include "base.get" (list . "expirationSeconds") | trim }}
+  {{- /* expirationSeconds（integer, 可选）: 按 YAML 标量语义归一化后归一化为整数并校验最小 600；缺失或 null 时省略，显式空字符串与仅空白字符串中断。 */ -}}
+  {{- $_expirationSecondsRaw := include "base.get" (list . "expirationSeconds" "" true) | trim }}
   {{- if $_expirationSecondsRaw }}
     {{- $expirationSeconds := include "base.scalar.int" (list $_expirationSecondsRaw true) }}
     {{- if $expirationSeconds }}
@@ -44,7 +44,7 @@
   {{- end }}
 
   {{- /* path（string, 必填）: 解码后 trim 判空，经 rel 模式归一化并拒绝前导 `..`，再以带引号标量输出。 */ -}}
-  {{- $path := include "base.string.normalize" (include "base.get" (list . "path")) | trim }}
+  {{- $path := include "base.string.normalize" (include "base.get" (list . "path" "" false true)) | trim }}
   {{- if not $path }}
     {{- fail "[definitions.serviceAccountTokenProjection] path: required field is missing or empty" }}
   {{- end }}

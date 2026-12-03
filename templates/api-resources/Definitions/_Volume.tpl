@@ -48,7 +48,7 @@
   {{- $_ := "" }}
 
   {{- /* name（string, 必填）: 小写后按 RFC1123 Label 校验。 */ -}}
-  {{- $name := include "base.string.normalize" (include "base.get" (list . "name")) | trim | lower }}
+  {{- $name := include "base.string.normalize" (include "base.get" (list . "name" "" false true)) | trim | lower }}
   {{- if not $name }}
     {{- fail "[definitions.volume] name: required field is missing or empty" }}
   {{- end }}
@@ -217,7 +217,7 @@
         {{- $_ = set $context "items" $items }}
       {{- end }}
 
-    {{- /* emptyDir: [medium] [sizeLimit]。 */ -}}
+    {{- /* emptyDir: [medium] [sizeLimit]；sizeLimit 按内存规则 <integer><单位> 归一化。 */ -}}
     {{- else if eq $source "emptyDir" }}
       {{- $_pattern := $const.K8S.VOLUME.EMPTY_DIR }}
       {{- if not (mustRegexMatch $_pattern $sourceValue) }}
@@ -233,7 +233,7 @@
       {{- if $_sizeLimitRaw }}
         {{- $_sizeLimit := (include "base.scalar" $_sizeLimitRaw | fromYaml).value | trim }}
         {{- if $_sizeLimit }}
-          {{- $_ = set $context "sizeLimit" (include "base.quantity" $_sizeLimit) }}
+          {{- $_ = set $context "sizeLimit" (include "base.quantity" (list $_sizeLimit "memory")) }}
         {{- end }}
       {{- end }}
 

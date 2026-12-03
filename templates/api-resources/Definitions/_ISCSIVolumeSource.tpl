@@ -119,7 +119,7 @@
   {{- end }}
 
   {{- /* iqn（string, 必填）: 解码后 trim 判空，以带引号标量输出。 */ -}}
-  {{- $iqn := include "base.string.normalize" (include "base.get" (list $ctx "iqn")) | trim }}
+  {{- $iqn := include "base.string.normalize" (include "base.get" (list $ctx "iqn" "" false true)) | trim }}
   {{- if not $iqn }}
     {{- fail "[definitions.iscsiVolumeSource] iqn: required field is missing or empty" }}
   {{- end }}
@@ -132,7 +132,7 @@
   {{- end }}
 
   {{- /* lun（integer, 必填）: 非负整数，显式 0 输出。 */ -}}
-  {{- $_lunRaw := include "base.scalar.int" (list (include "base.get" (list $ctx "lun") | trim) true) }}
+  {{- $_lunRaw := include "base.scalar.int" (list (include "base.get" (list $ctx "lun" "" false true) | trim) true) }}
   {{- if not $_lunRaw }}
     {{- fail "[definitions.iscsiVolumeSource] lun: required field is missing or empty" }}
   {{- end }}
@@ -191,7 +191,7 @@
   {{- end }}
 
   {{- /* targetPortal（string, 必填）: host:port 归一化，省略端口补全 :3260。 */ -}}
-  {{- $targetPortal := include "base.string.normalize" (include "base.get" (list $ctx "targetPortal")) | trim }}
+  {{- $targetPortal := include "base.string.normalize" (include "base.get" (list $ctx "targetPortal" "" false true)) | trim }}
   {{- if not $targetPortal }}
     {{- fail "[definitions.iscsiVolumeSource] targetPortal: required field is missing or empty" }}
   {{- end }}

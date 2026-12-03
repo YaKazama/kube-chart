@@ -104,16 +104,18 @@
 
   行为:
     - 接受 raw string 或 list [raw, allowQuoted]；allowQuoted 缺省 true。
-    - kind 为 invalid 时输出空字符串；int/float64 交 base.int；string 且允许时交 base.int (trim value)，不允许时交 base.int (trim raw) 以保留其失败边界；其他 kind 交 base.int。
+    - kind 为 invalid 时输出空字符串；int/int64 经 atoi 还原整数、float64 经 float64 还原数值后交 base.int；string 且允许时交 base.int (trim value)，不允许时交 base.int (trim raw) 以保留其失败边界；其他 kind 交 base.int。
     - allowQuoted 必须为 bool。
 
-  边界: 只做解码与带引号策略；整数形态、int64 范围与字段范围由 base.int/base.int.range 负责。
+  边界: 只做解码与带引号策略；原生负值保持可用；无符号十进制整数形态、int64 范围与字段范围由 base.int/base.int.range 负责。
 
   返回值: 十进制整数文本或空字符串；非法输入中断渲染。
 
   示例:
     {{- include "base.scalar.int" "42" }}
+    {{- include "base.scalar.int" "-1" }}   // -1
     {{- include "base.scalar.int" (list "\"42\"" false) }}
+    {{- include "base.scalar.int" (list "\"-1\"" true) }} // [base.int] expected integer string, got '-1'
 */ -}}
 {{- define "base.scalar.int" -}}
   {{- $raw := . }}
@@ -140,6 +142,10 @@
     {{- else }}
       {{- include "base.int" (trim $raw) }}
     {{- end }}
+  {{- else if eq $_scalar.kind "int" }}
+    {{- include "base.int" (atoi $_scalar.value) }}
+  {{- else if eq $_scalar.kind "float64" }}
+    {{- include "base.int" (float64 $_scalar.value) }}
   {{- else }}
     {{- include "base.int" $_scalar.value }}
   {{- end }}

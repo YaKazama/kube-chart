@@ -104,7 +104,7 @@
   {{- end }}
 
   {{- /* port（integer 或 string, 必填）: 按 YAML 标量类型分派数值与命名端口，数值委托 base.port，命名端口按完整 IANA_SVC_NAME 规则校验。 */ -}}
-  {{- $_portRaw := include "base.get" (list . "port") | trim }}
+  {{- $_portRaw := include "base.get" (list . "port" "" false true) | trim }}
   {{- if not $_portRaw }}
     {{- fail "[definitions.httpGetAction] port: required field is missing or empty" }}
   {{- end }}

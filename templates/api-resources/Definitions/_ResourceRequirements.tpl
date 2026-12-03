@@ -12,7 +12,8 @@
     - 容器级资源键允许 cpu、memory、ephemeral-storage、hugepages-<size> 以及形如 <prefix>/<name> 的扩展资源（恰好一个斜杠且两段非空）；不满足这些形态的键静默丢弃。
     - 上下文含 _kind=PodSpec 表示 Pod 级调用：claims 静默忽略，资源键收窄为 cpu、memory、hugepages-<size>，ephemeral-storage 与扩展资源键静默丢弃。
     - _kind 为内部私有控制字段，固定按字面键读取，不参与别名识别。
-    - 巨页（hugepages）处理说明: 使用 `cat /proc/meminfo | grep -i huge` 查看宿主机的 Hugepagesize 与 HugePages_Total，按 Hugepagesize 决定 size，按 HugePages_Total 决定 max = size × 页数；size 与 max 必须同单位且成整数倍。
+    - 巨页（hugepages）处理说明: 使用 `cat /proc/meminfo | grep -i huge` 查看宿主机的 Hugepagesize 与 HugePages_Total，按 Hugepagesize 决定 size，按 HugePages_Total 决定 max = size × 页数；size 与 max 必须同单位且换算后成整数倍。
+    - cpu 只接受非负整数或 `<integer>m`；memory 使用内存规则，ephemeral-storage 使用存储规则，二者均只接受 `<integer><单位>`；hugepages 的 size 与值按内存规则校验；扩展资源只接受非负整数。
     - 除上述字段及其同级别名以外的入参字段静默忽略；不输出 status。
 
   入参: 上下文 map，由 core.podSpec 或容器模板透传，可包含以下字段:
@@ -30,7 +31,7 @@
   {{- $const := include "base.env" "" | fromYaml }}
 
   {{- /* _kind（string, 可选）: 由 core.podSpec 写入的内部私有 PodSpec 标记，固定按字面键读取且不参与别名识别，用于收窄资源键范围并忽略 claims。 */ -}}
-  {{- $kind := include "base.get" (list . "_kind" "" "" false false) | trim }}
+  {{- $kind := include "base.get" (list . "_kind" "" false false false) | trim }}
 
   {{- /* claims（ResourceClaim array, 可选）: string 简写按空格和逗号拆分为 name、request，map 项原样委托；Pod 级调用直接忽略。 */ -}}
   {{- $_claimsRaw := include "base.get" (list . "claims") | trim }}
@@ -86,7 +87,7 @@
 
   边界:
     - 只输出传入的单个字段；容器级白名单为 cpu、memory、ephemeral-storage、hugepages-<size> 与形如 <prefix>/<name> 的扩展资源（恰好一个斜杠且两段非空）；Pod 级调用收窄为 cpu、memory、hugepages-<size>；不满足白名单的键静默丢弃。
-    - 巨页（hugepages）处理说明: 使用 `cat /proc/meminfo | grep -i huge` 查看宿主机的 Hugepagesize 与 HugePages_Total，按 Hugepagesize 决定 size，按 HugePages_Total 决定 max = size × 页数；校验时统一换算为字节数，渲染时保持原样。
+    - 巨页（hugepages）处理说明: 使用 `cat /proc/meminfo | grep -i huge` 查看宿主机的 Hugepagesize 与 HugePages_Total，按 Hugepagesize 决定 size，按 HugePages_Total 决定 max = size × 页数；校验时统一换算为字节数，值归一化后渲染，资源键保持原样。
     - 括注最多一个且必须成对，内含 size 与 max 两项；外层位置超过 3 个、括注数不为 1、括注内容不是 2 项时中断。
     - 简写先由 base.string.normalize 完整解码，因此 YAML 外层引号已被移除；本模板不再按引号剥离任何值，字面 `""` 与 `''` 作为等价占位按位置剔除。
     - 输入既不是 map 也不是字符串简写时由 base.string.normalize 中断；失败消息使用本模板前缀并携带字段路径。
@@ -104,7 +105,7 @@
 */ -}}
 {{- define "definitions.resourceRequirements.field" -}}
   {{- $const := include "base.env" "" | fromYaml }}
-  {{- $factors := dict "Ki" 1024 "Mi" 1048576 "Gi" 1073741824 "Ti" 1099511627776 "Pi" 1125899906842624 "Ei" 1152921504606846976 }}
+  {{- $factors := dict "Ki" 1024.0 "Mi" 1048576.0 "Gi" 1073741824.0 "Ti" 1099511627776.0 "Pi" 1125899906842624.0 "Ei" 1152921504606846976.0 "k" 1000.0 "M" 1000000.0 "G" 1000000000.0 "T" 1000000000000.0 "P" 1000000000000000.0 "E" 1000000000000000000.0 }}
   {{- $field := .field }}
   {{- $kind := .kind }}
   {{- $_raw := trim .raw }}
@@ -168,70 +169,57 @@
         {{- /* 数值或字符串 0 视为未设置，先于其他校验剔除。 */ -}}
         {{- if ne $_text "0" }}
           {{- if eq $key "cpu" }}
-            {{- if not (mustRegexMatch $const.K8S.RESOURCE.CPU $_text) }}
-              {{- fail (printf "[definitions.resourceRequirements.field] %s.cpu: must be integer or up to three decimal cores, or integer millicores, got '%s'" $field $_text) }}
-            {{- end }}
-            {{- $_intPart := mustRegexReplaceAll $const.K8S.RESOURCE.CPU $_text "$1" }}
-            {{- $_fraction := mustRegexReplaceAll $const.K8S.RESOURCE.CPU $_text "$2" }}
-            {{- $_suffix := mustRegexReplaceAll $const.K8S.RESOURCE.CPU $_text "$3" }}
-            {{- if and (eq $_suffix "m") $_fraction }}
-              {{- fail (printf "[definitions.resourceRequirements.field] %s.cpu: millicores must be integer, got '%s'" $field $_text) }}
-            {{- end }}
-
-            {{- $_millicores := 0 }}
-            {{- if eq $_suffix "m" }}
-              {{- $_millicores = atoi $_intPart }}
-            {{- else }}
-              {{- $_millicores = int (mulf (float64 (printf "%s%s" $_intPart $_fraction)) 1000) }}
-            {{- end }}
-
-            {{- /* 换算为 0 毫核的整数形式同样视为未设置；不足 1m 的其余值中断。 */ -}}
-            {{- if ne $_millicores 0 }}
-              {{- if lt $_millicores 1 }}
-                {{- fail (printf "[definitions.resourceRequirements.field] %s.cpu: must not be less than 1m, got '%s'" $field $_text) }}
+            {{- $cpu := include "base.quantity" (list $_text "cpu") }}
+            {{- if hasSuffix "m" $cpu }}
+              {{- if ne (atoi (trimSuffix "m" $cpu)) 0 }}
+                {{- $_ := set $resources "cpu" $cpu }}
               {{- end }}
-              {{- if $_fraction }}
-                {{- $_ := set $resources "cpu" (printf "%dm" $_millicores) }}
-              {{- else if eq $_suffix "m" }}
-                {{- $_ := set $resources "cpu" $_text }}
-              {{- else }}
-                {{- $_ := set $resources "cpu" (atoi $_text) }}
+            {{- else }}
+              {{- $cores := atoi $cpu }}
+              {{- if ne $cores 0 }}
+                {{- $_ := set $resources "cpu" $cores }}
               {{- end }}
             {{- end }}
 
           {{- else if hasPrefix "hugepages-" $key }}
-            {{- $_size := trimPrefix "hugepages-" $key }}
-            {{- if not (mustRegexMatch $const.K8S.RESOURCE.HUGE_PAGES_QUANTITY $_size) }}
-              {{- fail (printf "[definitions.resourceRequirements.field] %s.%s: size must be integer with optional binary unit" $field $key) }}
-            {{- end }}
-            {{- if not (mustRegexMatch $const.K8S.RESOURCE.HUGE_PAGES_QUANTITY $_text) }}
-              {{- fail (printf "[definitions.resourceRequirements.field] %s.%s: value must be integer with optional binary unit, got '%s'" $field $key $_text) }}
+            {{- $_size := include "base.quantity" (list (trimPrefix "hugepages-" $key) "memory") }}
+            {{- $_max := include "base.quantity" (list $_text "memory") }}
+            {{- if or (not (mustRegexMatch $const.K8S.QUANTITY_MEMORY $_size)) (not (mustRegexMatch $const.K8S.QUANTITY_MEMORY $_max)) }}
+              {{- fail (printf "[definitions.resourceRequirements.field] %s.%s: size and value must be <integer><unit>" $field $key) }}
             {{- end }}
 
-            {{- /* 单位必须相同；换算为字节数后校验 max 更大且为 size 的整数倍，渲染保持原值。 */ -}}
-            {{- $_sizeUnit := mustRegexReplaceAll $const.K8S.RESOURCE.HUGE_PAGES_QUANTITY $_size "$2" }}
-            {{- $_maxUnit := mustRegexReplaceAll $const.K8S.RESOURCE.HUGE_PAGES_QUANTITY $_text "$2" }}
+            {{- /* 单位必须相同；换算为字节数后校验 max 更大且为 size 的整数倍，值归一化后输出。 */ -}}
+            {{- $_sizeNumber := mustRegexReplaceAll $const.K8S.QUANTITY_MEMORY $_size "$1" }}
+            {{- $_sizeUnit := mustRegexReplaceAll $const.K8S.QUANTITY_MEMORY $_size "$2" }}
+            {{- $_maxNumber := mustRegexReplaceAll $const.K8S.QUANTITY_MEMORY $_max "$1" }}
+            {{- $_maxUnit := mustRegexReplaceAll $const.K8S.QUANTITY_MEMORY $_max "$2" }}
             {{- if ne $_sizeUnit $_maxUnit }}
               {{- fail (printf "[definitions.resourceRequirements.field] %s.%s: size and max must use the same unit" $field $key) }}
             {{- end }}
-            {{- $_factor := 1 }}
-            {{- if $_sizeUnit }}
-              {{- $_factor = get $factors $_sizeUnit }}
+            {{- $_factor := get $factors $_sizeUnit }}
+            {{- $_sizeBytes := mulf (float64 (atoi $_sizeNumber)) $_factor }}
+            {{- $_maxBytes := mulf (float64 (atoi $_maxNumber)) $_factor }}
+            {{- if le $_sizeBytes 0.0 }}
+              {{- fail (printf "[definitions.resourceRequirements.field] %s.%s: size must be greater than 0" $field $key) }}
             {{- end }}
-            {{- $_sizeBytes := mul (atoi (mustRegexReplaceAll $const.K8S.RESOURCE.HUGE_PAGES_QUANTITY $_size "$1")) $_factor }}
-            {{- $_maxBytes := mul (atoi (mustRegexReplaceAll $const.K8S.RESOURCE.HUGE_PAGES_QUANTITY $_text "$1")) $_factor }}
             {{- if le $_maxBytes $_sizeBytes }}
               {{- fail (printf "[definitions.resourceRequirements.field] %s.%s: max must be greater than size" $field $key) }}
             {{- end }}
-            {{- if ne (mod $_maxBytes $_sizeBytes) 0 }}
+            {{- $_sizeBytesInt := int64 $_sizeBytes }}
+            {{- $_maxBytesInt := int64 $_maxBytes }}
+            {{- if ne (mod $_maxBytesInt $_sizeBytesInt) 0 }}
               {{- fail (printf "[definitions.resourceRequirements.field] %s.%s: max must be a multiple of size" $field $key) }}
             {{- end }}
-            {{- $_ := include "base.quantity" $_text }}
-            {{- $_ := set $resources $key $_text }}
+            {{- $_ := set $resources $key $_max }}
+
+          {{- else if eq $key "ephemeral-storage" }}
+            {{- $_ := set $resources $key (include "base.quantity" (list $_text "storage")) }}
+
+          {{- else if $isExtended }}
+            {{- $_ := set $resources $key (int (include "base.quantity" (list $_value "extended"))) }}
 
           {{- else }}
-            {{- $_ := include "base.quantity" $_text }}
-            {{- $_ := set $resources $key $_value }}
+            {{- $_ := set $resources $key (include "base.quantity" (list $_text "memory")) }}
           {{- end }}
         {{- end }}
       {{- end }}

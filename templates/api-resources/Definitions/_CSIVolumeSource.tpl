@@ -2,7 +2,7 @@
   渲染 Kubernetes CSIVolumeSource 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - driver               (string, 必填): 经 base.get 取值并按 YAML 标量语义解码，trim 后判空；非空时以带引号标量输出。
+    - driver               (string, 必填): 经 base.get 必填模式取值并按 YAML 标量语义解码，trim 后判空；非空时以带引号标量输出。
     - fsType               (string, 可选): 空值跳过；非空时大小写不敏感匹配 ext4、xfs、ntfs，归一化为官方小写后输出。
     - nodePublishSecretRef (LocalObjectReference 或 string, 可选): string 形态表示 secret 名称，按 YAML 标量语义解码并 trim 后为空则跳过，非空时组装为 name 上下文；map 形态原样透传；委托 definitions.localObjectReference 渲染，结果为空时跳过。
     - readOnly             (boolean, 可选): 按 YAML 标量语义归一化并 trim 后为空则跳过，其余交 base.bool 校验并输出，显式 false 生效。
@@ -40,7 +40,7 @@
 {{- define "definitions.csiVolumeSource" -}}
 
   {{- /* driver（string, 必填）: 经 base.get 与 YAML 标量解码后 trim 判空；非空时以带引号标量输出。 */ -}}
-  {{- $driver := include "base.string.normalize" (include "base.get" (list . "driver")) | trim }}
+  {{- $driver := include "base.string.normalize" (include "base.get" (list . "driver" "" false true)) | trim }}
   {{- if not $driver }}
     {{- fail "[definitions.csiVolumeSource] driver: required field is missing or empty" }}
   {{- end }}

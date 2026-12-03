@@ -5,7 +5,7 @@
     - labelSelector      (LabelSelector, 可选): 非空 map 时委托 definitions.labelSelector 渲染，本模板不解析其内部字段。
     - matchLabelKeys     (string array, 可选): 逐项按 string 校验，再拆分、剔除空项、去重后输出；labelSelector 未设置时不得提供。
     - maxSkew            (integer, 必填): 校验为正整数后按整数输出，0 视为非法。
-    - minDomains         (integer, 可选): 提供时校验为正整数后按整数输出。
+    - minDomains         (integer, 可选): 提供时校验为正整数后按整数输出；缺失或 null 时不输出，显式空字符串与仅空白字符串中断。
     - nodeAffinityPolicy (string, 可选): 非空时按 Honor、Ignore 枚举校验后以带引号标量输出。
     - nodeTaintsPolicy   (string, 可选): 同 nodeAffinityPolicy。
     - topologyKey        (string, 必填): 按标签键语法校验后以带引号标量输出。
@@ -84,12 +84,12 @@
   {{- end }}
 
   {{- /* maxSkew（integer, 必填）: 必填取值后按 YAML 标量语义归一化，由 base.int 完成整数门禁，再由 base.int.range 拒绝小于 1 的取值，最后按整数输出。 */ -}}
-  {{- $_maxSkewRaw := include "base.get" (list . "maxSkew" "" "" true) | trim }}
+  {{- $_maxSkewRaw := include "base.get" (list . "maxSkew" "" false true) | trim }}
   {{- $maxSkew := int (include "base.int.range" (list (int (include "base.scalar.int" (list $_maxSkewRaw true))) 1)) }}
   {{- include "base.field" (list "maxSkew" $maxSkew "base.int") }}
 
-  {{- /* minDomains（integer, 可选）: 取值非空时按 YAML 标量语义归一化，类型门禁与大于 0 的下限校验同 maxSkew，随后按整数输出。 */ -}}
-  {{- $_minDomainsRaw := include "base.get" (list . "minDomains") | trim }}
+  {{- /* minDomains（integer, 可选）: 取值非空时按 YAML 标量语义归一化，类型门禁与大于 0 的下限校验同 maxSkew，随后按整数输出；缺失或 null 不输出，显式空字符串与仅空白字符串中断。 */ -}}
+  {{- $_minDomainsRaw := include "base.get" (list . "minDomains" "" true) | trim }}
   {{- if $_minDomainsRaw }}
     {{- $_minDomainsText := include "base.scalar.int" (list $_minDomainsRaw true) }}
     {{- if $_minDomainsText }}
@@ -115,14 +115,14 @@
   {{- end }}
 
   {{- /* topologyKey（string, 必填）: 必填取值并解码，归一后为空时中断，非空时按标签键语法校验并以带引号标量输出。 */ -}}
-  {{- $topologyKey := include "base.string.normalize" (include "base.get" (list . "topologyKey" "" "" true)) | trim }}
+  {{- $topologyKey := include "base.string.normalize" (include "base.get" (list . "topologyKey" "" false true)) | trim }}
   {{- if not $topologyKey }}
     {{- fail "[definitions.topologySpreadConstraint] topologyKey: required field is missing or empty" }}
   {{- end }}
   {{- include "base.field" (list "topologyKey" (quote (include "base.labelKey" (list $topologyKey "definitions.topologySpreadConstraint" "topologyKey"))) "base.rawString") }}
 
   {{- /* whenUnsatisfiable（string, 必填）: 必填取值并解码，为空时中断，非空时大小写不敏感匹配 DoNotSchedule、ScheduleAnyway 并以带引号标量输出官方值。 */ -}}
-  {{- $whenUnsatisfiable := include "base.string.normalize" (include "base.get" (list . "whenUnsatisfiable" "" "" true)) | trim }}
+  {{- $whenUnsatisfiable := include "base.string.normalize" (include "base.get" (list . "whenUnsatisfiable" "" false true)) | trim }}
   {{- if not $whenUnsatisfiable }}
     {{- fail "[definitions.topologySpreadConstraint] whenUnsatisfiable: required field is missing or empty" }}
   {{- end }}

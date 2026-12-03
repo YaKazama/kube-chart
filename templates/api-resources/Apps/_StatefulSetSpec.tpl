@@ -2,12 +2,12 @@
   渲染 Kubernetes StatefulSetSpec 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - minReadySeconds (integer, 可选): 接受整数或整数字符串，缺失或为空时不输出，显式 0 与正值输出，上限 2147483647。
+    - minReadySeconds (integer, 可选): 接受整数或无符号十进制整数字符串，缺失或 null 时不输出，显式空字符串与仅空白字符串中断；显式 0 与正值输出，上限 2147483647。
     - ordinals (StatefulSetOrdinals, 可选): 原生 map 只保留 start；integer 形态等价于 start，为 0 时不输出；map 形态 start: 0 输出；start 大于 replicas（缺失时按 1）时中断；归一化后委托 definitions.statefulSetOrdinals 渲染。
     - persistentVolumeClaimRetentionPolicy (StatefulSetPersistentVolumeClaimRetentionPolicy, 可选): map 原样委托；字符串简写按 whenDeleted、whenScaled 两段捕获，归一化时折叠引号后下传，由该模板完成枚举归一化与渲染。
     - podManagementPolicy (string, 可选): 大小写不敏感匹配 OrderedReady、Parallel，归一化为官方值后输出。
-    - replicas (integer, 可选): 接受整数或整数字符串，缺失不输出，允许显式 0，上限 2147483647。
-    - revisionHistoryLimit (integer, 可选): 接受整数或整数字符串，缺失不输出，允许显式 0，上限 2147483647。
+    - replicas (integer, 可选): 接受整数或无符号十进制整数字符串，缺失或 null 不输出，显式空字符串与仅空白字符串中断；允许显式 0，上限 2147483647。
+    - revisionHistoryLimit (integer, 可选): 接受整数或无符号十进制整数字符串，缺失或 null 不输出，显式空字符串与仅空白字符串中断；允许显式 0，上限 2147483647。
     - selector (LabelSelector, 必填): 清洗字段并以用户标签左优合并基础标签后委托 definitions.labelSelector 渲染。
     - serviceName (string, 必填): 按 YAML 标量语义解码后非空时输出，以带引号标量渲染。
     - template (PodTemplateSpec, 必填): 透传原始上下文并委托 core.podTemplateSpec 渲染。
@@ -19,7 +19,7 @@
     - ordinals 的 integer 形态、0 值省略与 replicas 上限由本模板负责；map 与 integer 的归一化互斥，解析失败后不静默回退。
     - persistentVolumeClaimRetentionPolicy 与 updateStrategy 的枚举归一化、空字段省略与 type 守卫由对应 definitions 模板负责；本模板只做形态分派、字符串简写语法校验、捕获值引号折叠与字段写入。
     - 子模板返回空输出时省略对应字段，不中断；子模板返回无效 YAML 时中断，非 map/list 结果由 base.map 或 base.slice 中断。
-    - 四个整数字段均不内置默认值，缺失或为空时不输出，由 Kubernetes API 自身默认值生效；整数字符串可用，小数浮点与其他类型由 base.int 中断。
+    - 四个整数字段均不内置默认值，缺失或 null 时不输出，由 Kubernetes API 自身默认值生效；显式空字符串与仅空白字符串中断；无符号十进制整数字符串可用，小数浮点与其他类型由 base.int 中断。
 
   入参: 上下文 map，可包含上述 StatefulSetSpec 字段以及基础标签和 PodTemplateSpec 所需上下文。
 
@@ -31,15 +31,15 @@
 {{- define "apps.statefulSetSpec" -}}
   {{- $_const := include "base.env" "" | fromYaml }}
 
-  {{- /* minReadySeconds（integer）: 缺失或为空时不输出，由 API 默认值生效；显式 0 与正整数渲染，上限 2147483647。 */ -}}
-  {{- $_minReadySecondsRaw := include "base.get" (list . "minReadySeconds") }}
+  {{- /* minReadySeconds（integer）: 缺失或 null 时不输出，由 API 默认值生效；显式空字符串与仅空白字符串中断；显式 0 与正整数渲染，上限 2147483647。 */ -}}
+  {{- $_minReadySecondsRaw := include "base.get" (list . "minReadySeconds" "" true) }}
   {{- if $_minReadySecondsRaw }}
     {{- $_minReadySecondsText := include "base.scalar.int" (list $_minReadySecondsRaw true) }}
     {{- include "base.field" (list "minReadySeconds" (int (include "base.int.range" (list (int (include "base.int" $_minReadySecondsText)) 0 2147483647))) "base.int") }}
   {{- end }}
 
   {{- /* replicas（integer）: 与 ordinals 的 start 上限比较，缺失时以官方默认值 1 参与比较；渲染保留在官方字段位置。 */ -}}
-  {{- $_replicasRaw := include "base.get" (list . "replicas") | trim }}
+  {{- $_replicasRaw := include "base.get" (list . "replicas" "" true) | trim }}
   {{- $replicas := 0 }}
   {{- $replicasBound := 1 }}
   {{- if $_replicasRaw }}
@@ -65,7 +65,7 @@
       {{- end }}
 
     {{- else }}
-      {{- $_startRaw := include "base.get" (list $_ordinalsMap "start") | trim }}
+      {{- $_startRaw := include "base.get" (list $_ordinalsMap "start" "" true) | trim }}
       {{- if $_startRaw }}
         {{- $_startText := include "base.scalar.int" (list $_startRaw true) }}
         {{- $_ := set $ordinals "start" (int (include "base.int.range" (list (int (include "base.int" $_startText)) 0 2147483647))) }}
@@ -124,20 +124,20 @@
     {{- include "base.field" (list "podManagementPolicy" $podManagementPolicy "" $podManagementPolicyAllows) }}
   {{- end }}
 
-  {{- /* replicas（integer）: 缺失或为空时不输出，由 API 默认值生效；允许显式 0 并渲染 0，上限 2147483647。 */ -}}
+  {{- /* replicas（integer）: 缺失或 null 时不输出，由 API 默认值生效；显式空字符串与仅空白字符串中断；允许显式 0 并渲染 0，上限 2147483647。 */ -}}
   {{- if $_replicasRaw }}
     {{- include "base.field" (list "replicas" $replicas "base.int") }}
   {{- end }}
 
-  {{- /* revisionHistoryLimit（integer）: 缺失或为空时不输出，由 API 默认值生效；允许显式 0 并渲染 0，上限 2147483647。 */ -}}
-  {{- $_revisionHistoryLimitRaw := include "base.get" (list . "revisionHistoryLimit") }}
+  {{- /* revisionHistoryLimit（integer）: 缺失或 null 时不输出，由 API 默认值生效；显式空字符串与仅空白字符串中断；允许显式 0 并渲染 0，上限 2147483647。 */ -}}
+  {{- $_revisionHistoryLimitRaw := include "base.get" (list . "revisionHistoryLimit" "" true) }}
   {{- if $_revisionHistoryLimitRaw }}
     {{- $_revisionHistoryLimitText := include "base.scalar.int" (list $_revisionHistoryLimitRaw true) }}
     {{- include "base.field" (list "revisionHistoryLimit" (int (include "base.int.range" (list (int (include "base.int" $_revisionHistoryLimitText)) 0 2147483647))) "base.int") }}
   {{- end }}
 
   {{- /* selector（LabelSelector）: 必填，清洗字段并以用户标签左优合并基础标签后委托渲染。 */ -}}
-  {{- $_selectorRaw := include "base.get" (list . "selector") }}
+  {{- $_selectorRaw := include "base.get" (list . "selector" "" false true) }}
   {{- if not $_selectorRaw }}
     {{- fail "[apps.statefulSetSpec] selector: required field is missing or null" }}
   {{- end }}
@@ -162,7 +162,7 @@
   {{- include "base.field" (list "selector" $selectorOutput "base.map") }}
 
   {{- /* serviceName（string）: 必填，非空时以带引号标量输出。 */ -}}
-  {{- $serviceName := include "base.string.normalize" (include "base.get" (list . "serviceName")) | trim }}
+  {{- $serviceName := include "base.string.normalize" (include "base.get" (list . "serviceName" "" false true)) | trim }}
   {{- if not $serviceName }}
     {{- fail "[apps.statefulSetSpec] serviceName: required field is missing or null" }}
   {{- end }}

@@ -45,10 +45,10 @@
   {{- else if not (kindIs "map" .) }}
     {{- fail (printf "[definitions.fileKeySelector] input: must be object or string, got '%s'" (kindOf .)) }}
   {{- end }}
-  {{- if $ctx }}
+  {{- if or (not (kindIs "string" .)) $ctx }}
 
     {{- /* key（string, 必填）: 解码后判空，非空时以带引号标量输出，避免数字或布尔外观的键名改变 YAML 类型。 */ -}}
-    {{- $key := include "base.string.normalize" (include "base.get" (list $ctx "key")) | trim }}
+    {{- $key := include "base.string.normalize" (include "base.get" (list $ctx "key" "" false true)) | trim }}
     {{- if not $key }}
       {{- fail "[definitions.fileKeySelector] key: required field is missing or empty" }}
     {{- end }}
@@ -61,7 +61,7 @@
     {{- end }}
 
     {{- /* path（string, 必填）: 解码后判空，再按相对路径归一化；结果为 .、.. 或以 ../ 开头时拒绝。 */ -}}
-    {{- $path := include "base.string.normalize" (include "base.get" (list $ctx "path")) | trim }}
+    {{- $path := include "base.string.normalize" (include "base.get" (list $ctx "path" "" false true)) | trim }}
     {{- if not $path }}
       {{- fail "[definitions.fileKeySelector] path: required field is missing or empty" }}
     {{- end }}
@@ -72,7 +72,7 @@
     {{- include "base.field" (list "path" $path "quote") }}
 
     {{- /* volumeName（string, 必填）: 解码后判空，非空时以带引号标量输出。 */ -}}
-    {{- $volumeName := include "base.string.normalize" (include "base.get" (list $ctx "volumeName")) | trim }}
+    {{- $volumeName := include "base.string.normalize" (include "base.get" (list $ctx "volumeName" "" false true)) | trim }}
     {{- if not $volumeName }}
       {{- fail "[definitions.fileKeySelector] volumeName: required field is missing or empty" }}
     {{- end }}

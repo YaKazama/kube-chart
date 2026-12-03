@@ -2,11 +2,11 @@
   渲染 Kubernetes DeploymentSpec 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - minReadySeconds (integer, 可选): 接受整数或整数字符串，缺失或为空时不输出，显式 0 与正值输出，上限 2147483647。
+    - minReadySeconds (integer, 可选): 接受整数或无符号十进制整数字符串，缺失或 null 时不输出，显式空字符串与仅空白字符串中断；显式 0 与正值输出，上限 2147483647。
     - paused (boolean, 可选): 缺失时使用 false，只接受原生 boolean。
-    - progressDeadlineSeconds (integer, 可选): 接受整数或整数值浮点，带引号整数字符串中断；缺失与 0 不输出，正值输出，上限 2147483647。
-    - replicas (integer, 可选): 接受整数、整数值浮点或整数字符串；缺失不输出，允许显式 0，上限 2147483647。
-    - revisionHistoryLimit (integer, 可选): 接受整数或整数值浮点，带引号整数字符串中断；缺失与 0 不输出，正值输出，上限 2147483647。
+    - progressDeadlineSeconds (integer, 可选): 接受整数、整数值浮点或无符号十进制整数字符串；缺失或 null 不输出，显式空字符串与仅空白字符串中断；0 不输出，正值输出，上限 2147483647。
+    - replicas (integer, 可选): 接受整数、整数值浮点或无符号十进制整数字符串；缺失或 null 不输出，显式空字符串与仅空白字符串中断；允许显式 0，上限 2147483647。
+    - revisionHistoryLimit (integer, 可选): 接受整数、整数值浮点或无符号十进制整数字符串；缺失或 null 不输出，显式空字符串与仅空白字符串中断；0 不输出，正值输出，上限 2147483647。
     - selector (LabelSelector, 必填): 合并基础标签后委托 definitions.labelSelector 渲染。
     - strategy (DeploymentStrategy, 可选): map 原样委托 apps.deploymentStrategy 渲染；字符串简写按 type、maxSurge、maxUnavailable 三段捕获，归一化时折叠引号后下传，由该模板完成 type 归一化与滚动参数渲染。
     - template (PodTemplateSpec, 必填): 透传原始上下文并委托 core.podTemplateSpec 渲染。
@@ -15,7 +15,7 @@
     - 只输出 DeploymentSpec 当前层字段，不包含 spec 父键；不解析 LabelSelector、DeploymentStrategy 与 PodTemplateSpec 的内部结构。
     - strategy 的 type 归一化、type 枚举校验与 Recreate 下的 rollingUpdate 抑制由 apps.deploymentStrategy 负责；本模板只做形态分派、字符串简写语法校验、捕获值引号折叠与字段写入。
     - strategy 子模板返回空输出时省略 strategy 字段，不中断。
-    - 四个整数字段均不内置默认值，缺失或为空时不输出，由 Kubernetes API 自身默认值生效；minReadySeconds 与 replicas 接受整数字符串，progressDeadlineSeconds 与 revisionHistoryLimit 拒绝带引号整数字符串，小数浮点与其他类型由 base.int 中断。
+    - 四个整数字段均不内置默认值，缺失或 null 时不输出，由 Kubernetes API 自身默认值生效；显式空字符串与仅空白字符串中断；全部接受无符号十进制整数字符串，小数浮点与其他类型由 base.int 中断。
 
   入参: 上下文 map，可包含上述 DeploymentSpec 字段以及基础标签和 PodTemplateSpec 所需上下文。
 
@@ -27,8 +27,8 @@
 {{- define "apps.deploymentSpec" -}}
   {{- $_const := include "base.env" "" | fromYaml }}
 
-  {{- /* minReadySeconds（integer）: 缺失或为空时不输出，由 API 默认值生效；显式 0 与正整数渲染，上限 2147483647。 */ -}}
-  {{- $_minReadySecondsRaw := include "base.get" (list . "minReadySeconds") }}
+  {{- /* minReadySeconds（integer）: 缺失或 null 时不输出，由 API 默认值生效；显式空字符串与仅空白字符串中断；显式 0 与正整数渲染，上限 2147483647。 */ -}}
+  {{- $_minReadySecondsRaw := include "base.get" (list . "minReadySeconds" "" true) }}
   {{- if $_minReadySecondsRaw }}
     {{- $_minReadySecondsText := include "base.scalar.int" (list $_minReadySecondsRaw true) }}
     {{- include "base.field" (list "minReadySeconds" (int (include "base.int.range" (list (int (include "base.int" $_minReadySecondsText)) 0 2147483647))) "base.int") }}
@@ -44,27 +44,27 @@
   {{- end }}
   {{- include "base.field" (list "paused" (eq $_pausedRaw "true") "base.bool") }}
 
-  {{- /* progressDeadlineSeconds（integer）: 缺失或为空时不输出，由 API 默认值生效；仅正整数渲染，显式 0 视为 0 值不输出，上限 2147483647。 */ -}}
-  {{- $_progressDeadlineSecondsRaw := include "base.get" (list . "progressDeadlineSeconds") }}
+  {{- /* progressDeadlineSeconds（integer）: 缺失或 null 时不输出，由 API 默认值生效；显式空字符串与仅空白字符串中断；仅正整数渲染，显式 0 视为 0 值不输出，上限 2147483647。 */ -}}
+  {{- $_progressDeadlineSecondsRaw := include "base.get" (list . "progressDeadlineSeconds" "" true) }}
   {{- if $_progressDeadlineSecondsRaw }}
-    {{- $_progressDeadlineSecondsText := include "base.scalar.int" (list $_progressDeadlineSecondsRaw false) }}
+    {{- $_progressDeadlineSecondsText := include "base.scalar.int" (list $_progressDeadlineSecondsRaw true) }}
     {{- $_progressDeadlineSecondsValue := int (include "base.int.range" (list (int (include "base.int" $_progressDeadlineSecondsText)) 0 2147483647)) }}
     {{- if gt $_progressDeadlineSecondsValue 0 }}
       {{- include "base.field" (list "progressDeadlineSeconds" $_progressDeadlineSecondsValue "base.int") }}
     {{- end }}
   {{- end }}
 
-  {{- /* replicas（integer）: 缺失或为空时不输出，由 API 默认值生效；接受整数、整数值浮点与整数字符串，允许显式 0 并渲染 0，上限 2147483647。 */ -}}
-  {{- $_replicasRaw := include "base.get" (list . "replicas") }}
+  {{- /* replicas（integer）: 缺失或 null 时不输出，由 API 默认值生效；显式空字符串与仅空白字符串中断；接受整数、整数值浮点与无符号十进制整数字符串，允许显式 0 并渲染 0，上限 2147483647。 */ -}}
+  {{- $_replicasRaw := include "base.get" (list . "replicas" "" true) }}
   {{- if $_replicasRaw }}
     {{- $_replicasText := include "base.scalar.int" (list $_replicasRaw true) }}
     {{- include "base.field" (list "replicas" (int (include "base.int.range" (list (int (include "base.int" $_replicasText)) 0 2147483647))) "base.int") }}
   {{- end }}
 
-  {{- /* revisionHistoryLimit（integer）: 缺失或为空时不输出，由 API 默认值生效；仅正整数渲染，显式 0 视为 0 值不输出，上限 2147483647。 */ -}}
-  {{- $_revisionHistoryLimitRaw := include "base.get" (list . "revisionHistoryLimit") }}
+  {{- /* revisionHistoryLimit（integer）: 缺失或 null 时不输出，由 API 默认值生效；显式空字符串与仅空白字符串中断；仅正整数渲染，显式 0 视为 0 值不输出，上限 2147483647。 */ -}}
+  {{- $_revisionHistoryLimitRaw := include "base.get" (list . "revisionHistoryLimit" "" true) }}
   {{- if $_revisionHistoryLimitRaw }}
-    {{- $_revisionHistoryLimitText := include "base.scalar.int" (list $_revisionHistoryLimitRaw false) }}
+    {{- $_revisionHistoryLimitText := include "base.scalar.int" (list $_revisionHistoryLimitRaw true) }}
     {{- $_revisionHistoryLimitValue := int (include "base.int.range" (list (int (include "base.int" $_revisionHistoryLimitText)) 0 2147483647)) }}
     {{- if gt $_revisionHistoryLimitValue 0 }}
       {{- include "base.field" (list "revisionHistoryLimit" $_revisionHistoryLimitValue "base.int") }}
@@ -72,7 +72,7 @@
   {{- end }}
 
   {{- /* selector（LabelSelector）: 必填，清洗字段并以用户标签左优合并基础标签后委托渲染。 */ -}}
-  {{- $_selectorRaw := include "base.get" (list . "selector") }}
+  {{- $_selectorRaw := include "base.get" (list . "selector" "" false true) }}
   {{- if not $_selectorRaw }}
     {{- fail "[apps.deploymentSpec] selector: required field is missing or null" }}
   {{- end }}

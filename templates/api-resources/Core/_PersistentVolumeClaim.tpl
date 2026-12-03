@@ -25,7 +25,7 @@
 */ -}}
 {{- define "core.persistentVolumeClaim" -}}
   {{- /* _kind（string, 可选）: 私有控制键，固定按字面键读取且不参与别名识别；StatefulSetSpec 为父模板嵌入形态，其余值或缺失为顶层形态。 */ -}}
-  {{- $isParent := eq (include "base.get" (list . "_kind" "" "" false false) | trim) "StatefulSetSpec" }}
+  {{- $isParent := eq (include "base.get" (list . "_kind" "" false false false) | trim) "StatefulSetSpec" }}
 
   {{- if not $isParent }}
     {{- /* apiVersion（string）: 顶层 PersistentVolumeClaim 固定使用 core/v1。 */ -}}
@@ -58,7 +58,7 @@
   {{- end }}
 
   {{- /* spec（PersistentVolumeClaimSpec）: 必填，委托 core.persistentVolumeClaimSpec 渲染并校验非空输出。 */ -}}
-  {{- $spec := include "base.get" (list . "spec") | fromYaml }}
+  {{- $spec := include "base.get" (list . "spec" "" false true) | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $spec) "true" }}
     {{- fail "[core.persistentVolumeClaim] spec: must be map type" }}
   {{- end }}

@@ -58,10 +58,10 @@
     {{- fail "[core.podSpec] hostnameOverride: conflicting with setHostnameAsFQDN" }}
   {{- end }}
 
-  {{- /* activeDeadlineSeconds（integer, 可选）: 接受整数或整数值浮点，带引号整数字符串中断；仅正整数生效，0 不输出。 */ -}}
-  {{- $_activeDeadlineSecondsRaw := include "base.get" (list . "activeDeadlineSeconds") }}
+  {{- /* activeDeadlineSeconds（integer, 可选）: 接受整数、整数值浮点或无符号十进制整数字符串；缺失或 null 不输出，显式空字符串与仅空白字符串中断；仅正整数生效，0 不输出。 */ -}}
+  {{- $_activeDeadlineSecondsRaw := include "base.get" (list . "activeDeadlineSeconds" "" true) }}
   {{- if $_activeDeadlineSecondsRaw }}
-    {{- $_activeDeadlineSecondsText := include "base.scalar.int" (list $_activeDeadlineSecondsRaw false) }}
+    {{- $_activeDeadlineSecondsText := include "base.scalar.int" (list $_activeDeadlineSecondsRaw true) }}
     {{- $_activeDeadlineSecondsValue := int (include "base.int.range" (list (int (include "base.int" $_activeDeadlineSecondsText)) 0)) }}
     {{- if gt $_activeDeadlineSecondsValue 0 }}
       {{- include "base.field" (list "activeDeadlineSeconds" $_activeDeadlineSecondsValue "base.int") }}
@@ -122,7 +122,7 @@
   {{- $containerExtras := pick $ "Files" "Values" "Context" }}
 
   {{- /* containers（Container array, 必填）: map 归一为单元素数组后逐项委托。 */ -}}
-  {{- $_containersRaw := include "base.get" (list . "containers") | trim }}
+  {{- $_containersRaw := include "base.get" (list . "containers" "" false true) | trim }}
   {{- if not $_containersRaw }}
     {{- fail "[core.podSpec] containers: required field is missing" }}
   {{- end }}
@@ -496,10 +496,10 @@
     {{- include "base.field" (list "subdomain" $subdomain "quote") }}
   {{- end }}
 
-  {{- /* terminationGracePeriodSeconds（integer, 可选）: 接受整数或整数值浮点，带引号整数字符串中断；非负整数均输出，显式 0 也输出。 */ -}}
-  {{- $_terminationGracePeriodSecondsRaw := include "base.get" (list . "terminationGracePeriodSeconds") }}
+  {{- /* terminationGracePeriodSeconds（integer, 可选）: 接受整数、整数值浮点或无符号十进制整数字符串；缺失或 null 不输出，显式空字符串与仅空白字符串中断；非负整数均输出，显式 0 也输出。 */ -}}
+  {{- $_terminationGracePeriodSecondsRaw := include "base.get" (list . "terminationGracePeriodSeconds" "" true) }}
   {{- if $_terminationGracePeriodSecondsRaw }}
-    {{- $_terminationGracePeriodSecondsText := include "base.scalar.int" (list $_terminationGracePeriodSecondsRaw false) }}
+    {{- $_terminationGracePeriodSecondsText := include "base.scalar.int" (list $_terminationGracePeriodSecondsRaw true) }}
     {{- include "base.field" (list "terminationGracePeriodSeconds" (int (include "base.int.range" (list (int (include "base.int" $_terminationGracePeriodSecondsText)) 0))) "base.int") }}
   {{- end }}
 

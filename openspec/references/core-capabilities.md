@@ -6,15 +6,18 @@
 
 ## `base.get`
 
-- 调用格式为 `list <上下文> <点分路径> [强制类型] [合并模式] [必填] [别名] [调试]`；上下文和点分路径必填，调用方不得传入占位参数规避类型或必填校验。
+- 调用格式为 `list <上下文> <点分路径> [强制类型] [empty] [必填] [别名] [合并模式] [调试]`；上下文和点分路径必填，位置参数必须按实际语义传入，不得用与字段需求不符的占位值规避类型或必填校验。仅为定位后续参数时，前置可选参数只能传入其自身默认值。
+- 业务模板对规格定义为必填的字段必须传 `必填=true`，可选字段省略该参数或使用默认 `false`；不得用 `false` 规避必填语义，也不得对可选字段传 `true`。字段层判空只用于补充 `base.get` 不覆盖的仅空白字符串等边界。
 - 数据源优先级为输入上下文本身 > `.Context` > `.Values` > `.Values.global`。Helm CLI 覆盖已由 Helm 合并进 `.Values`，不得虚构独立的 CLI 数据源。
-- 别名默认为 `true`，显式传 `false` 关闭。启用时，每个数据源内同级 `<叶子>Alias` 先于规范键生效，但不改变数据源优先级；别名只读叶子同级键，不扫描父 Map、不做递归链，叶子本身以 `Alias` 结尾时不派生。同源内非空别名整体覆盖规范键，别名空或缺失时回退规范键，两者均缺失时跳过当前数据源；同源不合并 Map、不做类型类别冲突校验，别名选中的值直接进入后续取值与合并。
+- 别名默认为 `true`，显式传 `false` 关闭。启用时，每个数据源内同级 `<叶子>Alias` 先于规范键生效，但不改变数据源优先级；别名只读叶子同级键，不扫描父 Map、不做递归链，叶子本身以 `Alias` 结尾时不派生。同源内非空别名整体覆盖规范键，别名空或缺失时回退规范键，两者均缺失时跳过当前数据源；同源不合并 Map、不做类型类别冲突校验，别名选中的值直接进入后续取值与合并。业务模板仅在必须按字面键读取内部私有控制字段时关闭别名，其余场景使用默认别名，不得为关闭别名填充无业务含义的位置参数。
 - 强制类型只允许 `int`、`int64`、`float64`、`atoi`、`toString`、`toStrings`、`toDecimal`、`quote` 或 `squote`；不需要转换时传空字符串或省略该参数。
-- 同一路径按数据源优先级读取：未显式指定合并模式时，标量取首个非空命中值，object 与 array 沿该顺序合并，低优先级来源不得覆盖高优先级来源。`合并模式` 保留供显式选择：map 的 `left` 保留高优先级值、`right` 由低优先级覆盖；list 的 `concat` 按顺序拼接去重、`replace` 由后命中的非空 list 替换。
+- 同一路径按数据源优先级读取：未显式指定合并模式时，标量取首个非空命中值，object 与 array 沿该顺序合并，低优先级来源不得覆盖高优先级来源。`合并模式` 保留供显式选择：map 的 `left` 保留高优先级值、`right` 由低优先级覆盖；list 的 `concat` 按顺序拼接去重、`replace` 由后命中的非空 list 替换。非空合并模式必须匹配目标集合类型，map 与 list 的合法值不得混用。
+- 位置参数类型错误、超过 8 项、路径为空或强制类型/合并模式不在合法集合内时立即中断；合并模式按首个命中的集合类型校验。
 - 调用方确需在同一目标上合并多个来源时，按 [`数据合并`](template-snippets.md#数据合并) 约定显式合并：object 使用 `mustMergeOverwrite`，array 按官方 patch merge key 转 dict 合并后再转回 list，string 与其他基本类型由新值覆盖旧值。
 - 所有集合读取和合并必须基于 `mustDeepCopy`，不得修改输入上下文、`.Values` 或共享集合。
 - 返回值是 YAML 字符串；basic 分支的整数值 float64 以十进制整数文本输出，避免科学计数法；bool 可直接比较，map/list 按 YAML 解析保护使用 `fromYaml`/`fromYamlArray`。调用方不得对返回字符串精确比较 `"{}"`、`"[]"` 或 `"null"` 判断集合空值；必须先恢复并排除解析错误，再按字段生效条件直接使用集合，或用 `empty`、`len` 判断。单一目标类型和多类型输入的类型处理遵循 YAML 解析保护。
 - 非必填路径全部缺失时返回空输出，不得假定会返回目标类型零值；必填路径缺失或按契约为空时必须失败。
+- `empty` 默认为 `false`。为 `true` 时，去除首尾空白后为空的 string 叶子值（别名或规范键）按未命中处理并记录，低优先级非空值仍按既有优先级生效；遍历结束后仅记录到显式空字符串而最终无值时以 `[base.get] '<路径>': explicit empty string is not allowed` 中断。该开关当前只用于 integer 字段层的显式空值判断，不改变其他字段类型的空值语义。
 
 ## `base.field`
 
@@ -31,10 +34,11 @@
 
 - `base.scalar` 对 `base.get` 原始文本或等价 YAML 标量文本执行一次 YAML 标量解码，返回含 `kind` 与 `value` 的 map；string 保留字面值，bool 输出 `true`/`false`，整数输出十进制，整数值 float64 输出十进制整数；map、list 与非法标量中断。
 - `base.scalar.bool` 接受 raw string 或 `list [raw, insensitive]`，空值输出空字符串，其余输入经解码后交 `base.bool`；`insensitive` 控制字符串大小写。
-- `base.scalar.int` 接受 raw string 或 `list [raw, allowQuoted]`，空值输出空字符串，其余输入经解码后交 `base.int`；`allowQuoted=false` 时带引号整数字符串保持中断。
+- `base.scalar.int` 接受 raw string 或 `list [raw, allowQuoted]`，空值输出空字符串，其余输入经解码后交 `base.int`；`allowQuoted=false` 时带引号整数字符串保持中断。`base.int` 仅接受无符号十进制整数字符串。
 - `base.scalar.rollingUpdate` 接受 raw string，空值输出空字符串，其余输入经解码后交 `base.rollingUpdate`。
 - `base.normalize.numbers` 接受 `dict "v" <value>` 并原地更新 `v`，递归把 map/slice 中的整数值 float64 归一化为 int64；不负责字段语义与渲染。
 - 字符串字段优先使用 `base.string.normalize`；bool、int 与 IntOrString 字段使用对应 `base.scalar.*` 能力；Quantity、文件模式与端口等混合类型使用 `base.scalar` 的 `kind`/`value` 后交既有校验器。
+- Quantity 字段通过 `base.quantity` 按类别分派：cpu 使用 `base.quantity.cpu`（非负整数或 `<integer>m`），memory 使用 `base.quantity.memory`（`<integer><unit>`），storage 使用 `base.quantity.storage`（复用内存格式），extended 使用 `base.quantity.extended`（非负整数）；子能力仅由分派器或比较器调用，字段渲染通过 `base.quantity` + `base.rawString` 输出；`base.quantity.ge` 比较存储类 Quantity。
 
 ## YAML 解析保护
 

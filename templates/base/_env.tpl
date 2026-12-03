@@ -44,7 +44,10 @@ RFC:
 K8S:
   # APIService ServiceReference 字符串简写，依次捕获 name、可选 namespace 与可选 port；分隔符为空白或逗号，允许首尾空白
   SERVICE_REFERENCE: "^\\s*([^,\\s]+)(?:[,\\s]+([^,\\s]+))?(?:[,\\s]+([^,\\s]+))?\\s*$"
-  QUANTITY: "^[+-]?(\\d+\\.?\\d{0,3}|\\.\\d{1,3})([KMGTPE]i|[mkMGTPE]|[eE]\\s?[+-]?(\\d+\\.?\\d{0,3}|\\.\\d{1,3}))?$"
+  # CPU Quantity：非负整数或整数毫核，依次捕获整数与可选 m 后缀
+  QUANTITY_CPU: "^(\\d+)(m)?$"
+  # 内存 Quantity：非负整数 + binarySI/decimalSI 单位，依次捕获整数与单位
+  QUANTITY_MEMORY: "^(\\d+)((?:K|M|G|T|P|E)i|[kMGTPE])$"
   # IANA_SVC_NAME 的字符、首尾与连续连字符约束；长度与字母要求由调用方校验
   IANA_SVC_NAME: "^[a-z0-9]+(-[a-z0-9]+)*$"
   # IANA_SVC_NAME 至少包含一个字母
@@ -53,10 +56,6 @@ K8S:
   FIELD_REF: "^(metadata\\.(name|namespace|uid)|metadata\\.(labels|annotations)\\['[^']+'\\]|spec\\.(nodeName|serviceAccountName)|status\\.(hostIP|podIP|podIPs))$"
   # ResourceFieldSelector.resource 在 EnvVarSource 中的官方支持资源名
   RESOURCE_FIELD: "^(limits|requests)\\.(cpu|memory|ephemeral-storage)$"
-  # ResourceFieldSelector.divisor 在 cpu 类资源下的允许形态：依次捕获整数毫核、整数核值与可选小数部分
-  DIVISOR_CPU: "^(?:(\\d+)m|(\\d+)(?:\\.(\\d{1,3}))?)$"
-  # ResourceFieldSelector.divisor 在 memory 与 ephemeral-storage 类资源下的允许形态：数值必须带字节单位
-  DIVISOR_SIZE: "^\\d+(\\.\\d{1,3})?(?:Ki|Mi|Gi|Ti|Pi|Ei|k|M|G|T|P|E)$"
   # Secret.data 与 ConfigMap.data 的键字符集，不限首尾字符与长度
   DATA_KEY: "^[-._a-zA-Z0-9]+$"
   # Linux capability 名称：可选 CAP_ 前缀，大小写不敏感；只校验字符形态，不校验已知集合
@@ -77,10 +76,6 @@ K8S:
   RESOURCE:
     # 资源简写中的括注，只匹配一对不含嵌套括号的分组
     HUGE_PAGES_PAIR: "\\([^()]*\\)"
-    # hugepages 量值，依次捕获数值与可选二进制单位
-    HUGE_PAGES_QUANTITY: "^(\\d+)(Ki|Mi|Gi|Ti|Pi|Ei)?$"
-    # cpu 量值，依次捕获整数部分、可选小数部分与可选毫核后缀
-    CPU: "^(\\d+)(\\.\\d{1,3})?(m?)$"
   TIME: "^[-+]?(\\d+(\\.\\d+)?(ns|us|µs|ms|s|m|h))+$"
   FIELDS_V1: "^(\\.|f\\:[^\\:]+|i\\:\\d+|v\\:.+|k\\:.+)$"
   # VolumeDevice 字符串简写，依次捕获 name 与 devicePath；分隔符为空白或逗号，允许首尾与连续分隔符，最多两个非空段

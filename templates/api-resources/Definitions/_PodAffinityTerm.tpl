@@ -98,6 +98,6 @@
   {{- end }}
 
   {{- /* topologyKey（string, 必填）: 必填取值后按 YAML 标量语义解码，再按标签键语法校验并以带引号标量输出；缺失、非 string 或语法非法时中断。 */ -}}
-  {{- $topologyKey := include "base.labelKey" (list (include "base.string.normalize" (include "base.get" (list . "topologyKey" "" "" true)) | trim) "definitions.podAffinityTerm" "topologyKey") }}
+  {{- $topologyKey := include "base.labelKey" (list (include "base.string.normalize" (include "base.get" (list . "topologyKey" "" false true)) | trim) "definitions.podAffinityTerm" "topologyKey") }}
   {{- include "base.field" (list "topologyKey" (quote $topologyKey) "base.rawString") }}
 {{- end }}

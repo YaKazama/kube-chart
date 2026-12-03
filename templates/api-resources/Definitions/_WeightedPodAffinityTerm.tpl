@@ -8,7 +8,7 @@
   边界:
     - 只识别 podAffinityTerm 与 weight 两个规范键；base.get 默认开启别名识别，因此 podAffinityTermAlias、weightAlias 隐式生效，本模板不额外实现别名映射。
     - podAffinityTerm 缺失、为 null 或为空 map 时由 base.get 必填校验中断；取值不是 map 时中断。
-    - weight 缺失、为 null 或为空字符串时由 base.get 必填校验中断；带引号整数按 YAML 标量语义归一化后接受；不是整数形态、为浮点、布尔、map 或 list 时中断；超出 1 - 100 时中断。
+    - weight 缺失、为 null 或为空字符串时由 base.get 必填校验中断；带引号的无符号十进制整数字符串可用；不是整数形态、为浮点、布尔、map 或 list 时中断；超出 1 - 100 时中断。
     - 本模板不解析 podAffinityTerm 内部的 topologyKey、labelSelector、namespaceSelector、matchLabelKeys、namespaces，内部结构由 definitions.podAffinityTerm 负责。
     - 子模板返回值不是合法 YAML 时中断；除 podAffinityTerm、weight 以外的入参字段静默忽略；不输出 status。
 
@@ -29,7 +29,7 @@
   {{- end }}
   {{- include "base.field" (list "podAffinityTerm" $_podAffinityTerm "base.map") }}
 
-  {{- /* weight（integer, 必填）: base.get 承担必填取值与别名识别，按 YAML 标量语义归一化后接受带引号整数，再由 base.int.range 校验 1 - 100 闭区间；本模板以 base.field 输出返回的整数值。 */ -}}
+  {{- /* weight（integer, 必填）: base.get 承担必填取值与别名识别，按 YAML 标量语义归一化后接受带引号的无符号十进制整数字符串，再由 base.int.range 校验 1 - 100 闭区间；本模板以 base.field 输出返回的整数值。 */ -}}
   {{- include "base.field" (list "weight" (include "base.weightField" .) "base.int") }}
 {{- end }}
 
@@ -37,7 +37,7 @@
 {{- /*
   把 preferred 元素归一化为 WeightedPodAffinityTerm 的委托上下文。
 
-  行为: weight 经 base.get 取值并保留默认别名识别，缺失或为空时中断，按 YAML 标量语义归一化并拒绝带引号整数字符串；podAffinityTerm 与同级术语字段互斥，同时存在非空取值时中断；仅 podAffinityTerm 存在时解析为 map，仅同级字段存在时作为 podAffinityTerm，两者都未提供或结果为空 map 时中断。
+  行为: weight 经 base.get 必填模式取值并保留默认别名识别，缺失或为空时中断，按 YAML 标量语义归一化并接受带引号的无符号十进制整数字符串；podAffinityTerm 与同级术语字段互斥，同时存在非空取值时中断；仅 podAffinityTerm 存在时解析为 map，仅同级字段存在时作为 podAffinityTerm，两者都未提供或结果为空 map 时中断。
 
   入参: list [元素 map, 子结构名, 元素下标, owner 模板名]。
 
@@ -54,12 +54,9 @@
   {{- $index := index . 2 }}
   {{- $owner := index . 3 }}
 
-  {{- /* weight（integer, 必填）: 默认别名识别支持 weightAlias；按 YAML 标量语义归一化并拒绝带引号整数字符串，小数浮点与其他类型中断，范围由子模板校验。 */ -}}
-  {{- $_weightRaw := include "base.get" (list $term "weight") | trim }}
-  {{- if not $_weightRaw }}
-    {{- fail (printf "[%s] %s[%d].weight: required field is missing or empty" $owner $kind $index) }}
-  {{- end }}
-  {{- $weight := int64 (include "base.scalar.int" (list $_weightRaw false)) }}
+  {{- /* weight（integer, 必填）: base.get 以必填模式取值并默认识别 weightAlias；按 YAML 标量语义归一化并接受带引号的无符号十进制整数字符串，带符号、小数浮点与其他类型中断，范围由子模板校验。 */ -}}
+  {{- $_weightRaw := include "base.get" (list $term "weight" "" false true) | trim }}
+  {{- $weight := int64 (include "base.scalar.int" (list $_weightRaw true)) }}
 
   {{- /* podAffinityTerm（PodAffinityTerm, 可选）: 原生取值按 map 解析；与同级术语字段同时存在非空取值时中断。 */ -}}
   {{- $_podTermRaw := include "base.get" (list $term "podAffinityTerm") | trim }}

@@ -5,7 +5,7 @@
     - effect            (string, 可选): 非空时按 NoExecute、NoSchedule、PreferNoSchedule 枚举校验后以带引号标量输出。
     - key               (string, 可选): 非空时以带引号标量输出。
     - operator          (string, 可选): 非空时按 Equal、Exists、Gt、Lt 枚举校验后以带引号标量输出；省略时不输出，不填充默认值 Equal。
-    - tolerationSeconds (integer, 可选): 非空时按整数输出，显式 0 与负数均原样保留。
+    - tolerationSeconds (integer, 可选): 非空时按整数输出，显式 0 与原生负整数均输出 0；缺失或 null 时不输出，显式空字符串与仅空白字符串中断。
     - value             (string, 可选): 非空时以带引号标量输出。
 
   互斥校验:
@@ -19,7 +19,7 @@
     - 字符串字段缺失、为 null、为空字符串或只含空白时按未提供处理：跳过输出，并在互斥校验中视为空值。
     - 字符串字段不是 string 时由 base.string.normalize 中断，不做类型归一化。
     - effect 与 operator 输入大小写不敏感，统一归一化为官方值后由 base.field 按大小写敏感校验并输出；未命中由 base.string.enum 中断并给出合法范围。
-    - tolerationSeconds 接受整数或整数字符串；小数浮点与其他类型由 base.int 中断。
+    - tolerationSeconds 接受整数或无符号十进制整数字符串；原生负整数按 0 输出，带符号字符串、负小数与其他非法形态中断。
     - 字符串与枚举字段统一以双引号输出，避免 on、yes、true 等文本在父级回收后被解析为布尔。
     - base.get 默认开启别名识别，因此各字段同级 <字段>Alias 隐式生效。
     - 除五个字段及其同级别名以外的入参字段静默忽略；不输出 status。
@@ -88,9 +88,17 @@
     {{- include "base.field" (list "operator" $operator "quote" $operatorAllows) }}
   {{- end }}
 
-  {{- /* tolerationSeconds（integer, 可选）: 按 YAML 标量语义归一化后非空即生效，类型门禁与输出委托 base.int。 */ -}}
-  {{- $_tolerationSecondsRaw := include "base.get" (list . "tolerationSeconds") | trim }}
-  {{- $_tolerationSecondsText := include "base.scalar.int" (list $_tolerationSecondsRaw true) }}
+  {{- /* tolerationSeconds（integer, 可选）: 缺失或 null 时不输出，显式空字符串与仅空白字符串中断；原生负整数按 0 输出，其他非法形态中断。 */ -}}
+  {{- $_tolerationSecondsRaw := include "base.get" (list . "tolerationSeconds" "" true) | trim }}
+  {{- $_tolerationSecondsText := "" }}
+  {{- if $_tolerationSecondsRaw }}
+    {{- $_tolerationSecondsScalar := include "base.scalar" $_tolerationSecondsRaw | fromYaml }}
+    {{- if and (has $_tolerationSecondsScalar.kind (list "int" "float64")) (hasPrefix "-" $_tolerationSecondsScalar.value) (not (contains "." $_tolerationSecondsScalar.value)) }}
+      {{- $_tolerationSecondsText = "0" }}
+    {{- else }}
+      {{- $_tolerationSecondsText = include "base.scalar.int" (list $_tolerationSecondsRaw true) }}
+    {{- end }}
+  {{- end }}
   {{- if $_tolerationSecondsText }}
     {{- include "base.field" (list "tolerationSeconds" $_tolerationSecondsText "base.int") }}
   {{- end }}

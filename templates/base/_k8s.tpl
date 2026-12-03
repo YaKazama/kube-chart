@@ -438,57 +438,208 @@
 
 
 {{- /*
-  校验 Kubernetes Quantity 格式是否合法。参考 https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#quantity-resource-core
+  按类别校验并归一化 Quantity。
 
   行为:
-    - 接受字符串或数字类型的入参。
-    - 使用正则校验是否符合 Kubernetes Quantity 规范（支持 SI 后缀和二进制后缀）。
-    - 合法时返回原值，非法时立即失败。
+    - 入参必须为 `list [value, category]`；category 为 cpu、memory、storage 或 extended。
+    - cpu 委托 base.quantity.cpu；memory 委托 base.quantity.memory；storage 委托 base.quantity.storage；extended 委托 base.quantity.extended。
+    - 参数不是长度 2 的 list、category 不是 string 或不在允许集合时中断渲染。
 
-  入参: string、int 或 float64 形式的 Quantity 值。
+  边界: 只做类别分派；值格式、单位与范围由子能力负责。
 
-  边界: 只按当前正则验证格式，不解释资源类型或数值是否适合具体字段。
-
-  返回值: 校验通过的原始值（字符串或数字）；非法入参中断渲染。
+  返回值: 子能力归一化结果；非法输入中断渲染。
 
   示例:
-    {{- include "base.quantity" "100m" }}      // 100m
-    {{- include "base.quantity" "1Gi" }}       // 1Gi
-    {{- include "base.quantity" 500 }}         // 500
-    {{- include "base.quantity" "invalid" }}   // [base.quantity] value: 'invalid' does not match K8S Quantity (...)
+    {{- include "base.quantity" (list "500m" "cpu") }}    // 500m
+    {{- include "base.quantity" (list "1Gi" "memory") }}   // 1Gi
+    {{- include "base.quantity" (list "1Gi" "storage") }}  // 1Gi
+    {{- include "base.quantity" (list 1 "extended") }}     // 1
 */ -}}
 {{- define "base.quantity" -}}
-{{- $const := include "base.env" "" | fromYaml }}
-
-  {{- if mustRegexMatch $const.K8S.QUANTITY (toString .) }}
-    {{- . }}
+  {{- if or (not (kindIs "slice" .)) (ne (len .) 2) }}
+    {{- fail (printf "[base.quantity] parameter: must be slice with 2 elements [value, category], got '%v'" .) }}
+  {{- end }}
+  {{- $value := index . 0 }}
+  {{- $category := index . 1 }}
+  {{- if not (kindIs "string" $category) }}
+    {{- fail (printf "[base.quantity] category: must be string type, got '%s'" (kindOf $category)) }}
+  {{- end }}
+  {{- if eq $category "cpu" }}
+    {{- include "base.quantity.cpu" $value }}
+  {{- else if eq $category "memory" }}
+    {{- include "base.quantity.memory" $value }}
+  {{- else if eq $category "storage" }}
+    {{- include "base.quantity.storage" $value }}
+  {{- else if eq $category "extended" }}
+    {{- include "base.quantity.extended" $value }}
   {{- else }}
-    {{- fail (printf "[base.quantity] value: '%v' does not match K8S Quantity (%s)" . $const.K8S.QUANTITY) }}
+    {{- fail (printf "[base.quantity] category: must be one of cpu, memory, storage, extended, got '%s'" $category) }}
   {{- end }}
 {{- end }}
 
 
 {{- /*
-  比较两个 Kubernetes Quantity 的数值大小。
+  校验并归一化 CPU Quantity。
 
   行为:
-    - 入参为两个 Quantity 字符串；先按 K8S Quantity 规则校验格式。
-    - 将数值部分与后缀换算为 float64 后比较：K/M/G/T/P/E 与 k 按 1000 的幂，Ki/Mi/Gi/Ti/Pi/Ei 按 1024 的幂，m 为 0.001，e/E 指数形式按 10 的幂。
+    - 接受非负原生整数、无小数 float64、纯数字字符串或 <integer>m 字符串。
+    - 整数部分去除首尾空白并剔除前导零；m 后缀保留。
+    - 负值、小数、指数、符号、其他单位与其他类型中断渲染。
+
+  边界: 只做 CPU 类 Quantity 的格式与整数归一化；字段范围与零值省略由调用方负责。
+
+  返回值: 归一化后的 CPU Quantity 字符串；非法输入中断渲染。
+
+  示例:
+    {{- include "base.quantity.cpu" 1 }}        // 1
+    {{- include "base.quantity.cpu" "0500m" }}  // 500m
+    {{- include "base.quantity.cpu" "1.5" }}    // [base.quantity.cpu] value: '1.5' must be a non-negative integer or an integer with 'm' suffix
+*/ -}}
+{{- define "base.quantity.cpu" -}}
+  {{- $const := include "base.env" "" | fromYaml }}
+  {{- $type := kindOf . }}
+  {{- if or (eq $type "int") (eq $type "int64") }}
+    {{- $number := printf "%d" . }}
+    {{- if hasPrefix "-" $number }}
+      {{- fail (printf "[base.quantity.cpu] value: '%v' must be a non-negative integer or an integer with 'm' suffix" .) }}
+    {{- end }}
+    {{- $number }}
+  {{- else if eq $type "float64" }}
+    {{- if eq . 0.0 }}
+      {{- "0" }}
+    {{- else if ne . (floor .) }}
+      {{- fail (printf "[base.quantity.cpu] value: '%v' must be a non-negative integer or an integer with 'm' suffix" .) }}
+    {{- else if lt . 0.0 }}
+      {{- fail (printf "[base.quantity.cpu] value: '%v' must be a non-negative integer or an integer with 'm' suffix" .) }}
+    {{- else if or (ge . 9223372036854775808.0) (lt . -9223372036854775808.0) }}
+      {{- include "base.int" . }}
+    {{- else }}
+      {{- printf "%.0f" . }}
+    {{- end }}
+  {{- else if eq $type "string" }}
+    {{- $value := trim . }}
+    {{- if not (mustRegexMatch $const.K8S.QUANTITY_CPU $value) }}
+      {{- fail (printf "[base.quantity.cpu] value: '%v' must be a non-negative integer or an integer with 'm' suffix" .) }}
+    {{- end }}
+    {{- $number := mustRegexReplaceAll $const.K8S.QUANTITY_CPU $value "$1" }}
+    {{- $suffix := mustRegexReplaceAll $const.K8S.QUANTITY_CPU $value "$2" }}
+    {{- printf "%s%s" (include "base.int" $number) $suffix }}
+  {{- else }}
+    {{- fail (printf "[base.quantity.cpu] value: '%v' must be a non-negative integer or an integer with 'm' suffix" .) }}
+  {{- end }}
+{{- end }}
+
+
+{{- /*
+  校验并归一化内存类 Quantity。
+
+  行为:
+    - 接受字符串 <integer><unit>；单位限 Ki、Mi、Gi、Ti、Pi、Ei、k、M、G、T、P、E。
+    - 原生 0 / 0.0 与全零字符串作为零值例外返回 "0"。
+    - 整数部分去除首尾空白并剔除前导零；单位原样保留。
+    - 裸非零整数、小数、指数、符号、m、其他单位与其他类型中断渲染。
+
+  边界: 只做内存类 Quantity 的格式、单位集合、非负整数与零值例外；字段范围与零值省略由调用方负责。
+
+  返回值: 归一化后的内存类 Quantity 字符串；非法输入中断渲染。
+
+  示例:
+    {{- include "base.quantity.memory" "1Gi" }}   // 1Gi
+    {{- include "base.quantity.memory" "01Gi" }}  // 1Gi
+    {{- include "base.quantity.memory" "0" }}     // 0
+    {{- include "base.quantity.memory" "1" }}     // 反例: [base.quantity.memory] value '1' must be <integer><unit>; units: Ki, Mi, Gi, Ti, Pi, Ei, k, M, G, T, P, E
+    {{- /* CPU 裸整数由 base.quantity.cpu 处理，本模板仅接受带单位的内存类 Quantity。 */ -}}
+*/ -}}
+{{- define "base.quantity.memory" -}}
+  {{- $const := include "base.env" "" | fromYaml }}
+  {{- $type := kindOf . }}
+  {{- if eq $type "string" }}
+    {{- $value := trim . }}
+    {{- $zeroCheck := $value }}
+    {{- if ne $value "" }}
+      {{- $zeroCheck = trimAll "0" $value }}
+    {{- end }}
+    {{- if and (ne $value "") (eq $zeroCheck "") }}
+      {{- "0" }}
+    {{- else if mustRegexMatch $const.K8S.QUANTITY_MEMORY $value }}
+      {{- $number := mustRegexReplaceAll $const.K8S.QUANTITY_MEMORY $value "$1" }}
+      {{- $unit := mustRegexReplaceAll $const.K8S.QUANTITY_MEMORY $value "$2" }}
+      {{- printf "%s%s" (include "base.int" $number) $unit }}
+    {{- else }}
+      {{- fail (printf "[base.quantity.memory] value '%v' must be <integer><unit>; units: Ki, Mi, Gi, Ti, Pi, Ei, k, M, G, T, P, E" .) }}
+    {{- end }}
+  {{- else if or (eq $type "int") (eq $type "int64") }}
+    {{- if eq (int .) 0 }}
+      {{- "0" }}
+    {{- else }}
+      {{- fail (printf "[base.quantity.memory] value '%v' must be <integer><unit>; units: Ki, Mi, Gi, Ti, Pi, Ei, k, M, G, T, P, E" .) }}
+    {{- end }}
+  {{- else if eq $type "float64" }}
+    {{- if eq . 0.0 }}
+      {{- "0" }}
+    {{- else }}
+      {{- fail (printf "[base.quantity.memory] value '%v' must be <integer><unit>; units: Ki, Mi, Gi, Ti, Pi, Ei, k, M, G, T, P, E" .) }}
+    {{- end }}
+  {{- else }}
+    {{- fail (printf "[base.quantity.memory] value '%v' must be <integer><unit>; units: Ki, Mi, Gi, Ti, Pi, Ei, k, M, G, T, P, E" .) }}
+  {{- end }}
+{{- end }}
+
+
+{{- /*
+  校验并归一化存储类 Quantity。
+
+  行为: 接受与内存类相同的 <integer><unit> 格式；单位限 Ki、Mi、Gi、Ti、Pi、Ei、k、M、G、T、P、E。
+  边界: 复用 base.quantity.memory 的解析、前导零与零值例外；只提供存储类别入口，不改变格式或失败边界。
+  返回值: 归一化后的存储类 Quantity 字符串；非法输入中断渲染。
+
+  示例:
+    {{- include "base.quantity.storage" "1Gi" }}  // 1Gi
+    {{- include "base.quantity.storage" "01Gi" }} // 1Gi
+*/ -}}
+{{- define "base.quantity.storage" -}}
+  {{- include "base.quantity.memory" . }}
+{{- end }}
+
+
+{{- /*
+  校验并归一化扩展资源 Quantity。
+
+  行为: 接受非负原生整数、无小数 float64 或纯数字字符串；负值、单位、小数、指数、符号与其他类型中断渲染。
+
+  边界: 委托 base.int.positive；不处理单位或字段范围。
+
+  返回值: 非负 int；非法输入中断渲染。
+
+  示例:
+    {{- include "base.quantity.extended" 1 }}    // 1
+    {{- include "base.quantity.extended" "01" }} // 1
+*/ -}}
+{{- define "base.quantity.extended" -}}
+  {{- include "base.int.positive" . }}
+{{- end }}
+
+
+{{- /*
+  比较两个存储类 Quantity 的数值大小。
+
+  行为:
+    - 入参为两个存储类 Quantity 值；先按 base.quantity.storage 校验并归一化。
+    - 裸 0 按 0 处理；其他值解析 <integer><unit>，按 binarySI/decimalSI 换算为 float64 比较。
     - 首个 Quantity 大于或等于第二个时返回 true，其他返回 false。
 
   边界:
     - 参数不是长度 2 的 list 或元素不是 string 时立即中断。
-    - 任一项不是合法 Quantity 时由 base.quantity 中断并保留其自身前缀。
-    - e/E 指数只接受整数指数；非整数指数由本模板中断。
-    - 使用 float64 比较，极端大值可能受精度限制；不判断单位语义或资源类型。
+    - 任一项不是合法存储类 Quantity 时由 base.quantity.storage 中断并保留其自身前缀。
+    - 不支持 m、指数与符号；使用 float64 比较，极端大值可能受精度限制；不判断单位语义或资源类型。
 
-  入参: list [left Quantity string, right Quantity string]。
+  入参: list [left 存储类 Quantity, right 存储类 Quantity]。存储类 Quantity 值以字符串传入。
 
   返回值: "true" 或 "false"。
 
   示例:
     {{- include "base.quantity.ge" (list "1Gi" "1024Mi") }}  // true
-    {{- include "base.quantity.ge" (list "500m" "1") }}      // false
+    {{- include "base.quantity.ge" (list "0" "1Gi") }}       // false
 */ -}}
 {{- define "base.quantity.ge" -}}
 {{- $const := include "base.env" "" | fromYaml }}
@@ -504,40 +655,24 @@
     {{- fail (printf "[base.quantity.ge] parameter 1: must be string type, got '%s'" (kindOf $right)) }}
   {{- end }}
 
-  {{- $_left := include "base.quantity" $left }}
-  {{- $_right := include "base.quantity" $right }}
+  {{- $_left := include "base.quantity.storage" $left }}
+  {{- $_right := include "base.quantity.storage" $right }}
 
-  {{- $factors := dict "k" 1000.0 "K" 1000.0 "M" 1000000.0 "G" 1000000000.0 "T" 1000000000000.0 "P" 1000000000000000.0 "E" 1000000000000000000.0 "Ki" 1024.0 "Mi" 1048576.0 "Gi" 1073741824.0 "Ti" 1099511627776.0 "Pi" 1125899906842624.0 "Ei" 1152921504606846976.0 }}
+  {{- $factors := dict "k" 1000.0 "M" 1000000.0 "G" 1000000000.0 "T" 1000000000000.0 "P" 1000000000000000.0 "E" 1000000000000000000.0 "Ki" 1024.0 "Mi" 1048576.0 "Gi" 1073741824.0 "Ti" 1099511627776.0 "Pi" 1125899906842624.0 "Ei" 1152921504606846976.0 }}
 
   {{- $numbers := list }}
   {{- range $_value := list $_left $_right }}
-    {{- $_sign := 1.0 }}
-    {{- if hasPrefix "-" $_value }}
-      {{- $_sign = -1.0 }}
-    {{- end }}
-
-    {{- $_number := mustRegexReplaceAll $const.K8S.QUANTITY $_value "$1" }}
-    {{- if hasSuffix "." $_number }}
-      {{- $_number = printf "%s0" $_number }}
-    {{- end }}
-    {{- $_suffix := mustRegexReplaceAll $const.K8S.QUANTITY $_value "$2" }}
-
-    {{- $_factor := 1.0 }}
-    {{- if hasSuffix "i" $_suffix }}
-      {{- $_factor = get $factors $_suffix }}
-    {{- else if eq $_suffix "m" }}
-      {{- $_factor = 0.001 }}
-    {{- else if and (or (hasPrefix "e" $_suffix) (hasPrefix "E" $_suffix)) (gt (len $_suffix) 1) }}
-      {{- $_exponent := trim (trimPrefix "e" (trimPrefix "E" $_suffix)) }}
-      {{- if not (mustRegexMatch $const.TYPES.INT $_exponent) }}
-        {{- fail (printf "[base.quantity.ge] exponent: must be integer, got '%s'" $_exponent) }}
+    {{- if eq $_value "0" }}
+      {{- $numbers = mustAppend $numbers 0.0 }}
+    {{- else }}
+      {{- $_number := mustRegexReplaceAll $const.K8S.QUANTITY_MEMORY $_value "$1" }}
+      {{- $_unit := mustRegexReplaceAll $const.K8S.QUANTITY_MEMORY $_value "$2" }}
+      {{- $_factor := 1.0 }}
+      {{- if $_unit }}
+        {{- $_factor = get $factors $_unit }}
       {{- end }}
-      {{- $_factor = float64 (printf "1e%s" $_exponent) }}
-    {{- else if $_suffix }}
-      {{- $_factor = get $factors $_suffix }}
+      {{- $numbers = mustAppend $numbers (mulf (float64 $_number) $_factor) }}
     {{- end }}
-
-    {{- $numbers = mustAppend $numbers (mulf (mulf $_sign (float64 $_number)) $_factor) }}
   {{- end }}
 
   {{- ge (index $numbers 0) (index $numbers 1) }}
@@ -763,7 +898,7 @@
 {{- /*
   归一化调度权重 weight。
 
-  行为: 经 base.get 必填取值并 trim，按 YAML 标量语义归一化后交 base.int 归一化为整数；allowQuoted 控制带引号整数字符串是否接受；再由 base.int.range 校验 1 - 100 闭区间，返回整数值。
+  行为: 经 base.get 必填取值并 trim，按 YAML 标量语义归一化后交 base.int 归一化为无符号十进制整数；allowQuoted 控制带引号整数字符串是否接受；再由 base.int.range 校验 1 - 100 闭区间，返回整数值。
 
   入参: 上下文 map，或 list [上下文, allowQuoted bool]；裸 map 默认 allowQuoted=true。
 
@@ -789,7 +924,7 @@
   {{- end }}
 
   {{- /* weight（integer, 必填）: base.get 承担必填取值，按 YAML 标量语义归一化后交 base.int，再由 base.int.range 校验 1 - 100 闭区间并返回整数值。 */ -}}
-  {{- $_weightRaw := include "base.get" (list $context "weight" "" "" true) | trim }}
+  {{- $_weightRaw := include "base.get" (list $context "weight" "" false true) | trim }}
   {{- $weight := int64 (include "base.scalar.int" (list $_weightRaw $allowQuoted)) }}
   {{- include "base.int.range" (list $weight 1 100) }}
 {{- end }}
@@ -817,7 +952,7 @@
   {{- $requireNonEmpty := .requireNonEmpty }}
 
   {{- /* 术语数据（<结构>, 必填）: base.get 承担必填取值，解析后委托子模板；非 map、子模板非法 YAML 或按契约要求非空但为空时中断，否则返回渲染后的 YAML map。 */ -}}
-  {{- $_term := include "base.get" (list $context $key "" "" true) | fromYaml }}
+  {{- $_term := include "base.get" (list $context $key "" false true) | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $_term) "true" }}
     {{- fail (printf "[%s] %s: must be map type" $owner $key) }}
   {{- end }}
