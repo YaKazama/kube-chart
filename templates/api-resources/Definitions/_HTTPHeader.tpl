@@ -27,7 +27,7 @@
 {{- define "definitions.httpHeader" -}}
   {{- /* name、value（string, 必填）: 按官方字段顺序逐个经 base.string.normalize 解码并 trim；trim 后为空时中断，非空时以带引号标量输出。 */ -}}
   {{- range $field := list "name" "value" }}
-    {{- $value := include "base.string.normalize" (include "base.get" (list $ $field)) | trim }}
+    {{- $value := include "base.string.normalize" (include "base.get" (list $ $field "" false true)) | trim }}
     {{- if not $value }}
       {{- fail (printf "[definitions.httpHeader] %s: required field is missing or empty" $field) }}
     {{- end }}

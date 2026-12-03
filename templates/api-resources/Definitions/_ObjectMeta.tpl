@@ -37,8 +37,8 @@
     {{- include "definitions.objectMeta" (dict "_kind" "Deployment" "name" "demo") }}
 */ -}}
 {{- define "definitions.objectMeta" -}}
-  {{- $_pkind := include "base.get" (list . "_pkind" "" "" false false) }}
-  {{- $_kind := include "base.get" (list . "_kind" "" "" false false) }}
+  {{- $_pkind := include "base.get" (list . "_pkind" "" false false false) }}
+  {{- $_kind := include "base.get" (list . "_kind" "" false false false) }}
   {{- $effectiveKind := coalesce $_pkind $_kind }}
   {{- $isPvcTemplate := eq $effectiveKind "PersistentVolumeClaimTemplate" }}
   {{- $isPvcRestricted := and (eq $_kind "PersistentVolumeClaim") (eq $_pkind "StatefulSetSpec") }}

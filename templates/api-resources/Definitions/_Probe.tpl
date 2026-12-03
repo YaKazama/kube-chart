@@ -20,7 +20,7 @@
     - 生效动作的值为 null 或空 map 时中断；类型既非 map 又非约定简写时中断。
     - exec 简写必须是 string array；grpc、httpGet、tcpSocket 简写必须是 string。
     - httpGet/tcpSocket 简化由 definitions.httpGetAction.fromString / definitions.tcpSocketAction.fromString 解析；httpGet 的 headers 括号内容作为单个原始字符串放入 httpHeaders，由 definitions.httpGetAction 拆分与校验。
-    - integer 字段接受 int、int64、无小数 float64 与整数字符串；bool、带小数 float64、非整数文本、map 与 slice 中断。
+    - integer 字段接受 int、int64、无小数 float64 与无符号十进制整数字符串；bool、带小数 float64、非整数文本、map 与 slice 中断；显式空字符串与仅空白字符串中断。
     - 子模板输出非法 YAML 时中断；子模板无输出时不产生对应字段。
 
   入参: 上下文 map，可包含以下字段:
@@ -193,8 +193,8 @@
   渲染 Probe 的单个 integer 字段。
 
   行为:
-    - 通过 base.get 取值并 trim；缺失或空输出时不渲染。
-    - 回读原生 YAML 标量，接受 int、int64、无小数 float64 与整数字符串，交由 base.int 归一化并以十进制整数输出。
+    - 通过 base.get 取值并 trim；缺失或 null 时不渲染，显式空字符串与仅空白字符串中断。
+    - 回读原生 YAML 标量，接受 int、int64、无小数 float64 与无符号十进制整数字符串，交由 base.int 归一化并以十进制整数输出。
 
   边界:
     - 只处理单个阈值字段，不负责字段顺序或默认值。
@@ -210,7 +210,7 @@
     {{- include "definitions.probe.integer" (dict "context" . "key" "periodSeconds") }}
 */ -}}
 {{- define "definitions.probe.integer" -}}
-  {{- $_raw := include "base.get" (list .context .key) | trim }}
+  {{- $_raw := include "base.get" (list .context .key "" true) | trim }}
   {{- if $_raw }}
     {{- $_parsed := fromYaml (printf "v: %s" $_raw) }}
     {{- if eq (include "base.isFromYamlError" $_parsed) "true" }}

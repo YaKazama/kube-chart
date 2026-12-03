@@ -6,23 +6,32 @@
     - 每个数据源内部，非空同级 <叶子>Alias 先于规范键生效，空别名回退规范键；别名不跨数据源。
     - 标量取首个非空值（显式 null 视为空）；Map 和 slice 按合并模式跨数据源合并，并支持必填校验与类型转换。
     - basic 分支的整数值 float64 以十进制整数文本序列化，避免科学计数法；其他标量保持 YAML 序列化。
+    - empty 为 true 时，去除首尾空白后为空的 string 叶子值按未命中处理并记录；遍历结束后仅记录到显式空字符串而最终无值时中断。
     - 调试模式输出取值过程。
 
   合并模式:
     - Map: "left"(默认) 保留高优先级值并由低优先级补缺；"right" 由低优先级覆盖高优先级。
     - List: "concat"(默认) 按数据源顺序拼接并去重；"replace" 用后命中的非空 list 替换累计结果。
+    - 合并模式为空时按目标类型选择默认值；非空时必须是目标类型的合法值，否则中断。
 
-  入参: list [上下文, 点分路径, 强制类型, 合并模式, 必填校验, 别名, 调试]；前两项必填，后五项可选。
+  入参: list [上下文, 点分路径, 强制类型, empty, 必填校验, 别名, 合并模式, 调试]；前两项必填，后六项可选。
+    - 强制类型: 空字符串或 int、int64、float64、atoi、toString、toStrings、toDecimal、quote、squote。
+    - empty、必填校验、别名、调试: bool；别名默认 true，其余默认 false。
+    - 合并模式: 空字符串或 map 的 left/right、list 的 concat/replace。
+    - 前置可选参数必须按真实语义传入；仅为定位后续参数时，只能传入该参数自身的默认值。
+    - 业务模板必须对规格定义为必填的字段传 true，对可选字段使用默认 false；不得用 false 规避必填语义。
 
-  边界: 只处理取值、合并与序列化；不定义字段默认值或业务校验规则。
+  边界: 只处理取值、合并与序列化；不定义字段默认值或业务校验规则；empty 只影响显式空字符串的追踪与失败，不改变其他字段类型的空值语义。
 
   返回值: 可由 fromYaml 解析的 YAML 字符串。
 
   示例:
     {{- $val := include "base.get" (list . "image.repository") | fromYaml }}
-    {{- $repo := include "base.get" (list . "image.repository" "toString" "" true) | fromYaml }}
-    {{- $repo := include "base.get" (list . "image.repository" "toString" "" true false) | fromYaml }}
-    {{- $labels := include "base.get" (list . "labels" "" "right") | fromYaml }}
+    {{- $repo := include "base.get" (list . "image.repository" "toString") | fromYaml }}
+    {{- $labels := include "base.get" (list . "labels" "" false false true "right") | fromYaml }}
+    {{- $replicas := include "base.get" (list . "replicas" "" true) | fromYaml }}
+    {{- $name := include "base.get" (list . "name" "" false true) | fromYaml }}
+    {{- $internal := include "base.get" (list . "_kind" "" false false false) | fromYaml }}
 */ -}}
 {{- define "base.get" -}}
   {{- /* Step 1: 参数校验 */}}
@@ -32,21 +41,25 @@
   {{- if lt (len .) 2 }}
     {{- fail (printf "[base.get] at least 2 parameters required (context, dot-path), got '%d'" (len .)) }}
   {{- end }}
+  {{- if gt (len .) 8 }}
+    {{- fail (printf "[base.get] at most 8 parameters allowed, got '%d'" (len .)) }}
+  {{- end }}
 
-  {{- /* Step 2: 解析参数 */}}
+  {{- /* Step 2: 按位置解析参数 */}}
   {{- $root := index . 0 }}
   {{- $keyPath := index . 1 }}
   {{- $type := "" }}
-  {{- $mergeMode := "left" }}
+  {{- $empty := false }}
   {{- $required := false }}
   {{- $alias := true }}
+  {{- $mergeMode := "" }}
   {{- $debug := false }}
 
   {{- if ge (len .) 3 }}
     {{- $type = index . 2 }}
   {{- end }}
   {{- if ge (len .) 4 }}
-    {{- $mergeMode = index . 3 }}
+    {{- $empty = index . 3 }}
   {{- end }}
   {{- if ge (len .) 5 }}
     {{- $required = index . 4 }}
@@ -55,11 +68,38 @@
     {{- $alias = index . 5 }}
   {{- end }}
   {{- if ge (len .) 7 }}
-    {{- $debug = index . 6 }}
+    {{- $mergeMode = index . 6 }}
+  {{- end }}
+  {{- if ge (len .) 8 }}
+    {{- $debug = index . 7 }}
   {{- end }}
 
+  {{- if not (kindIs "string" $keyPath) }}
+    {{- fail (printf "[base.get] dot-path: expected string type, got '%v' (kind: %s)" $keyPath (kindOf $keyPath)) }}
+  {{- end }}
+  {{- if eq $keyPath "" }}
+    {{- fail "[base.get] dot-path: must not be empty" }}
+  {{- end }}
+  {{- if not (kindIs "string" $type) }}
+    {{- fail (printf "[base.get] type: expected string type, got '%v' (kind: %s)" $type (kindOf $type)) }}
+  {{- end }}
+  {{- if and $type (not (has $type (list "int" "int64" "float64" "atoi" "toString" "toStrings" "toDecimal" "quote" "squote"))) }}
+    {{- fail (printf "[base.get] type: unknown type '%s'" $type) }}
+  {{- end }}
+  {{- if not (kindIs "bool" $empty) }}
+    {{- fail (printf "[base.get] empty: expected bool type, got '%v' (kind: %s)" $empty (kindOf $empty)) }}
+  {{- end }}
+  {{- if not (kindIs "bool" $required) }}
+    {{- fail (printf "[base.get] required: expected bool type, got '%v' (kind: %s)" $required (kindOf $required)) }}
+  {{- end }}
   {{- if not (kindIs "bool" $alias) }}
     {{- fail (printf "[base.get] alias: expected bool type, got '%v' (kind: %s)" $alias (kindOf $alias)) }}
+  {{- end }}
+  {{- if not (kindIs "string" $mergeMode) }}
+    {{- fail (printf "[base.get] mergeMode: expected string type, got '%v' (kind: %s)" $mergeMode (kindOf $mergeMode)) }}
+  {{- end }}
+  {{- if not (kindIs "bool" $debug) }}
+    {{- fail (printf "[base.get] debug: expected bool type, got '%v' (kind: %s)" $debug (kindOf $debug)) }}
   {{- end }}
 
   {{- /* Step 3: 点分路径拆解，别名只作用于叶子同级键 */ -}}
@@ -70,7 +110,7 @@
   {{- $aliasEnabled := and $alias (not (hasSuffix "Alias" $leaf)) }}
 
   {{- if $debug }}
-    {{- printf "DEBUG[base.get]: keyPath='%s', keys='%v', aliasKey='%s', aliasEnabled='%v', type='%s', mergeMode='%s', required='%v'\n" $keyPath $keys $aliasKey $aliasEnabled $type $mergeMode $required }}
+    {{- printf "DEBUG[base.get]: keyPath='%s', keys='%v', aliasKey='%s', aliasEnabled='%v', type='%s', empty='%v', required='%v', alias='%v', mergeMode='%s'\n" $keyPath $keys $aliasKey $aliasEnabled $type $empty $required $alias $mergeMode }}
   {{- end }}
 
   {{- /* Step 4: 初始化状态变量 */}}
@@ -79,6 +119,7 @@
   {{- $maps := dict }}
   {{- $firstType := "" }}
   {{- $done := false }}
+  {{- $emptyStringSeen := false }}
 
   {{- /* Step 5: 构建数据源列表（优先级从高到低）。数据源: 上下文自身 > .Context > .Values > .Values.global */}}
   {{- $direct := $root }}
@@ -126,7 +167,9 @@
     {{- if and (not $isMissing) (kindIs "map" $parent) }}
       {{- if and $aliasEnabled (hasKey $parent $aliasKey) }}
         {{- $aliasVal = get $parent $aliasKey }}
-        {{- if kindIs "string" $aliasVal }}
+        {{- if and $empty (kindIs "string" $aliasVal) (eq (trim $aliasVal) "") }}
+          {{- $emptyStringSeen = true }}
+        {{- else if kindIs "string" $aliasVal }}
           {{- $found = ne $aliasVal "" }}
         {{- else if or (kindIs "map" $aliasVal) (kindIs "slice" $aliasVal) }}
           {{- $found = gt (len $aliasVal) 0 }}
@@ -139,8 +182,12 @@
       {{- end }}
       {{- if and (not $found) (hasKey $parent $leaf) }}
         {{- $canonicalVal = get $parent $leaf }}
-        {{- $val = $canonicalVal }}
-        {{- $found = true }}
+        {{- if and $empty (kindIs "string" $canonicalVal) (eq (trim $canonicalVal) "") }}
+          {{- $emptyStringSeen = true }}
+        {{- else }}
+          {{- $val = $canonicalVal }}
+          {{- $found = true }}
+        {{- end }}
       {{- end }}
     {{- end }}
     {{- if not $found }}
@@ -175,12 +222,18 @@
           {{- printf "DEBUG[base.get]: basic type assigned: res='%v'\n" $res }}
         {{- end }}
       {{- else if eq $currentType "slice" }}
+        {{- if and $mergeMode (not (has $mergeMode (list "concat" "replace"))) }}
+          {{- fail (printf "[base.get] mergeMode: '%s' is not valid for list, expected concat or replace" $mergeMode) }}
+        {{- end }}
         {{- $slices = mustDeepCopy $val }}
         {{- $firstType = "slice" }}
         {{- if $debug }}
           {{- printf "DEBUG[base.get]: slice type assigned: slices='%v'\n" $slices }}
         {{- end }}
       {{- else if eq $currentType "map" }}
+        {{- if and $mergeMode (not (has $mergeMode (list "left" "right"))) }}
+          {{- fail (printf "[base.get] mergeMode: '%s' is not valid for map, expected left or right" $mergeMode) }}
+        {{- end }}
         {{- $maps = mustDeepCopy $val }}
         {{- $firstType = "map" }}
         {{- if $debug }}
@@ -216,7 +269,12 @@
     {{- end }}
   {{- end }}
 
-  {{- /* Step 7: 必填校验 */}}
+  {{- /* Step 7: 显式空字符串校验 */}}
+  {{- if and $empty $emptyStringSeen (eq $firstType "") }}
+    {{- fail (printf "[base.get] '%s': explicit empty string is not allowed" $keyPath) }}
+  {{- end }}
+
+  {{- /* Step 8: 必填校验 */}}
   {{- if $required }}
     {{- $isEmpty := true }}
     {{- if eq $firstType "basic" }}
@@ -238,7 +296,7 @@
     {{- end }}
   {{- end }}
 
-  {{- /* Step 8: 类型转换 */}}
+  {{- /* Step 9: 类型转换 */}}
   {{- $finalType := $firstType }}
   {{- if and $type (eq $type "toStrings") }}
     {{- if eq $finalType "basic" }}
@@ -271,7 +329,7 @@
     {{- printf "DEBUG[base.get]: finalType='%s', res='%v', slices='%v', maps='%v'\n" $finalType $res $slices $maps }}
   {{- end }}
 
-  {{- /* Step 9: basic 分支的整数值 float64 输出十进制整数，其他结果使用 toYamlPretty */}}
+  {{- /* Step 10: basic 分支的整数值 float64 输出十进制整数，其他结果使用 toYamlPretty */}}
   {{- if eq $finalType "basic" }}
     {{- if and (kindIs "float64" $res) (eq $res (floor $res)) (ge $res -9223372036854775808.0) (lt $res 9223372036854775808.0) }}
       {{- printf "%.0f" $res }}

@@ -3,7 +3,7 @@
 
   行为 (按 K8s API 规范字段顺序):
     - containerName (string, 可选): 非空时以带引号标量输出。
-    - divisor (Quantity, 可选): 形态需与 resource 类型匹配；cpu 的无单位整数保持不带引号的数字，cpu 的小数核值换算为毫核，cpu 整数毫核与字节单位取值以带引号字符串输出。
+    - divisor (Quantity, 可选): 按 YAML 标量语义归一化并 trim；非空时按 resource 类型选择 CPU、内存或存储规则，cpu 只接受非负整数或 <integer>m，memory 与 ephemeral-storage 只接受 <integer><单位>，其中 ephemeral-storage 使用存储类别。
     - resource (string, 必填): 按 EnvVarSource 支持的资源名校验后以带引号标量输出。
     - 输入支持字段 map 或 `<resource> [containerName] [divisor]` 字符串简写；字符串为空时返回空内容。
 
@@ -11,9 +11,8 @@
     - 只输出 containerName、divisor 与 resource，不包含 resourceFieldRef 父键。
     - 字符串简写按空白或逗号切分并去空；超出 divisor 的段忽略。
     - 除上述三个字段以外的入参字段静默忽略。
-    - resource 与 divisor 的允许形态由 base.env 的 K8S.RESOURCE_FIELD、K8S.DIVISOR_CPU、K8S.DIVISOR_SIZE 收口。
-    - cpu 允许无单位整数、无单位小数与整数毫核；memory 与 ephemeral-storage 必须带字节单位。
-    - cpu 小数核值统一换算为毫核，如 1.5 输出 1500m、0.5 输出 500m；量级不限，2Mi、128Mi、1000m 等均为合法输入。
+    - resource 的允许形态由 base.env 的 K8S.RESOURCE_FIELD 收口；divisor 由 base.quantity 按 resource 选择 cpu、memory 或 storage 类别校验，并以 base.rawString 输出。
+    - cpu 不接受小数核值、指数、符号与 m 以外的单位；memory 与 ephemeral-storage 必须带 binarySI 或 decimalSI 单位。
     - divisor 缺省或为空白时不输出，不补官方默认值 1。
     - 不校验 containerName 对应的容器是否存在，不处理 EnvFiles 特性门禁。
 
@@ -27,7 +26,7 @@
   示例:
     {{- include "definitions.resourceFieldSelector" (dict "resource" "limits.cpu") }}
     {{- include "definitions.resourceFieldSelector" (dict "containerName" "app" "divisor" "1m" "resource" "limits.cpu") }}
-    {{- include "definitions.resourceFieldSelector" (dict "divisor" "1.5" "resource" "limits.cpu") }}
+    {{- include "definitions.resourceFieldSelector" (dict "divisor" "500m" "resource" "limits.cpu") }}
 */ -}}
 {{- define "definitions.resourceFieldSelector" -}}
   {{- $const := include "base.env" "" | fromYaml }}
@@ -47,7 +46,7 @@
   {{- else if not (kindIs "map" .) }}
     {{- fail (printf "[definitions.resourceFieldSelector] input: must be object or string, got '%s'" (kindOf .)) }}
   {{- end }}
-  {{- if $ctx }}
+  {{- if or (not (kindIs "string" .)) $ctx }}
 
     {{- /* containerName（string, 可选）: 非空时以带引号标量输出。 */ -}}
     {{- $containerName := include "base.string.normalize" (include "base.get" (list $ctx "containerName")) | trim }}
@@ -56,7 +55,7 @@
     {{- end }}
 
     {{- /* resource（string, 必填）: 解码后判空，再按 K8S.RESOURCE_FIELD 限定为官方支持的资源名；输出调用推迟到 divisor 之后以保持字段顺序。 */ -}}
-    {{- $resource := include "base.string.normalize" (include "base.get" (list $ctx "resource")) | trim }}
+    {{- $resource := include "base.string.normalize" (include "base.get" (list $ctx "resource" "" false true)) | trim }}
     {{- if not $resource }}
       {{- fail "[definitions.resourceFieldSelector] resource: required field is missing or empty" }}
     {{- end }}
@@ -64,24 +63,22 @@
       {{- fail (printf "[definitions.resourceFieldSelector] resource: '%s' is not a supported resource" $resource) }}
     {{- end }}
 
-    {{- /* divisor（Quantity, 可选）: 按 YAML 标量语义归一化并 trim 后为空时按缺省处理；非空时按 resource 类型选择形态白名单并经 base.quantity 复核，cpu 小数核值换算为整数毫核。 */ -}}
+    {{- /* divisor（Quantity, 可选）: 按 YAML 标量语义归一化并 trim 后为空时按缺省处理；非空时按 resource 类型选择 CPU、内存或存储规则，由对应能力校验并输出。 */ -}}
     {{- $divisor := (include "base.scalar" (include "base.get" (list $ctx "divisor") | trim) | fromYaml).value | trim }}
     {{- if $divisor }}
       {{- $isCpu := hasSuffix ".cpu" $resource }}
-      {{- if not (mustRegexMatch (ternary $const.K8S.DIVISOR_CPU $const.K8S.DIVISOR_SIZE $isCpu) $divisor) }}
-        {{- fail (printf "[definitions.resourceFieldSelector] divisor: '%s' is not allowed for resource '%s'" $divisor $resource) }}
+      {{- $isStorage := hasSuffix ".ephemeral-storage" $resource }}
+      {{- if and (not $isCpu) (not (mustRegexMatch $const.K8S.QUANTITY_MEMORY $divisor)) }}
+        {{- fail (printf "[definitions.resourceFieldSelector] divisor: '%s' must be <integer><unit> for resource '%s'" $divisor $resource) }}
       {{- end }}
-
-      {{- /* cpu 小数核值换算为整数毫核；cpu 无单位整数以数字标量输出，其余形态以带引号字符串输出。 */ -}}
-      {{- $hasFraction := and $isCpu (contains "." $divisor) }}
-      {{- $isPlain := and $isCpu (not $hasFraction) (not (hasSuffix "m" $divisor)) }}
-      {{- if $hasFraction }}
-        {{- $_cores := mustRegexReplaceAll $const.K8S.DIVISOR_CPU $divisor "$2" }}
-        {{- $_fraction := mustRegexReplaceAll $const.K8S.DIVISOR_CPU $divisor "$3" }}
-        {{- $_fractionMilli := atoi (replace " " "0" (printf "%-3s" $_fraction)) }}
-        {{- $divisor = printf "%dm" (add (mul (atoi $_cores) 1000) $_fractionMilli) }}
+      {{- $category := "memory" }}
+      {{- if $isCpu }}
+        {{- $category = "cpu" }}
+      {{- else if $isStorage }}
+        {{- $category = "storage" }}
       {{- end }}
-      {{- include "base.field" (list "divisor" $divisor "base.quantity") }}
+      {{- $divisor = include "base.quantity" (list $divisor $category) }}
+      {{- include "base.field" (list "divisor" $divisor "base.rawString") }}
     {{- end }}
 
     {{- include "base.field" (list "resource" $resource "quote") }}

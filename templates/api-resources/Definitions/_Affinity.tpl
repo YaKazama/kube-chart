@@ -8,7 +8,7 @@
 
   边界:
     - 三类子结构各自独立取值，取值不是 map 时中断。
-    - 只解析并委托子结构，不读取 preferred、required、术语字段或同级 *Alias。
+    - 只解析并委托子结构，不读取 preferred、required 或术语字段；同级 *Alias 由 base.get 默认识别。
     - 子模板返回值不是合法 YAML 时中断；三类子结构均无有效内容时输出空字符串，不输出空 map。
 
   入参: 上下文 map，可包含以下字段:
@@ -23,7 +23,7 @@
 */ -}}
 {{- define "definitions.affinity" -}}
   {{- /* nodeAffinity（NodeAffinity, 可选）: 解析为 map 后委托 definitions.nodeAffinity，解析结果非空时输出。 */ -}}
-  {{- $_nodeAffinityRaw := include "base.get" (list . "nodeAffinity" "" "" false false) | trim }}
+  {{- $_nodeAffinityRaw := include "base.get" (list . "nodeAffinity") | trim }}
   {{- if $_nodeAffinityRaw }}
     {{- $_nodeAffinity := fromYaml $_nodeAffinityRaw }}
     {{- if eq (include "base.isFromYamlError" $_nodeAffinity) "true" }}
@@ -41,7 +41,7 @@
   {{- end }}
 
   {{- /* podAffinity（PodAffinity, 可选）: 解析为 map 后委托 definitions.podAffinity，解析结果非空时输出。 */ -}}
-  {{- $_podAffinityRaw := include "base.get" (list . "podAffinity" "" "" false false) | trim }}
+  {{- $_podAffinityRaw := include "base.get" (list . "podAffinity") | trim }}
   {{- if $_podAffinityRaw }}
     {{- $_podAffinity := fromYaml $_podAffinityRaw }}
     {{- if eq (include "base.isFromYamlError" $_podAffinity) "true" }}
@@ -59,7 +59,7 @@
   {{- end }}
 
   {{- /* podAntiAffinity（PodAntiAffinity, 可选）: 解析为 map 后委托 definitions.podAntiAffinity，解析结果非空时输出。 */ -}}
-  {{- $_podAntiAffinityRaw := include "base.get" (list . "podAntiAffinity" "" "" false false) | trim }}
+  {{- $_podAntiAffinityRaw := include "base.get" (list . "podAntiAffinity") | trim }}
   {{- if $_podAntiAffinityRaw }}
     {{- $_podAntiAffinity := fromYaml $_podAntiAffinityRaw }}
     {{- if eq (include "base.isFromYamlError" $_podAntiAffinity) "true" }}

@@ -3,7 +3,7 @@
 
   行为 (按 K8s API 规范字段顺序):
     - key  (string, 必填): 解码后 trim 判空，按 ConfigMap/Secret data key 字符集校验，并以带引号标量输出。
-    - mode (integer, 可选): 接受八进制 0000-0777 或十进制 0-511 的数值/字符串，归一化为十进制 int 输出；空值省略。
+    - mode (integer, 可选): 接受八进制 0000-0777 或十进制 0-511 的数值/字符串，归一化为十进制 int 输出；缺失或 null 时省略，显式空字符串与仅空白字符串中断。
     - path (string, 必填): 解码后 trim 判空，归一化为相对路径并拒绝绝对路径；归一化结果为 `..` 或以 `../` 开头时中断；以带引号标量输出。
 
   边界:
@@ -29,7 +29,7 @@
   {{- $const := include "base.env" "" | fromYaml }}
 
   {{- /* key（string, 必填）: 解码后 trim 判空并按 data key 字符集校验，再以带引号标量输出。 */ -}}
-  {{- $key := include "base.string.normalize" (include "base.get" (list . "key")) | trim }}
+  {{- $key := include "base.string.normalize" (include "base.get" (list . "key" "" false true)) | trim }}
   {{- if not $key }}
     {{- fail "[definitions.keyToPath] key: required field is missing or empty" }}
   {{- end }}
@@ -38,8 +38,8 @@
   {{- end }}
   {{- include "base.field" (list "key" $key "quote") }}
 
-  {{- /* mode（integer, 可选）: 按 YAML 标量语义归一化后归一化为十进制 int，显式 0 有效。 */ -}}
-  {{- $_modeRaw := include "base.get" (list . "mode") | trim }}
+  {{- /* mode（integer, 可选）: 按 YAML 标量语义归一化后归一化为十进制 int，显式 0 有效；缺失或 null 时省略，显式空字符串与仅空白字符串中断。 */ -}}
+  {{- $_modeRaw := include "base.get" (list . "mode" "" true) | trim }}
   {{- if $_modeRaw }}
     {{- $mode := (include "base.scalar" $_modeRaw | fromYaml).value | trim }}
     {{- if $mode }}
@@ -48,7 +48,7 @@
   {{- end }}
 
   {{- /* path（string, 必填）: 解码后 trim 判空，经 rel 模式归一化并拒绝前导 `..`，再以带引号标量输出。 */ -}}
-  {{- $path := include "base.string.normalize" (include "base.get" (list . "path")) | trim }}
+  {{- $path := include "base.string.normalize" (include "base.get" (list . "path" "" false true)) | trim }}
   {{- if not $path }}
     {{- fail "[definitions.keyToPath] path: required field is missing or empty" }}
   {{- end }}

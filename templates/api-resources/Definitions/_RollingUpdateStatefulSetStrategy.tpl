@@ -3,7 +3,7 @@
 
   行为 (按 K8s API 规范字段顺序):
     - maxUnavailable (IntOrString, 可选): 按 0% 至 100% 的百分比或非负整数校验，等价于 0 的取值中断；缺失或为空时省略该字段。
-    - partition (integer, 可选): 接受整数或整数字符串，缺失或为空时不输出，显式 0 输出，限制在 [0, 2147483647]。
+    - partition (integer, 可选): 接受整数或无符号十进制整数字符串，缺失或 null 时不输出，显式空字符串与仅空白字符串中断；显式 0 输出，限制在 [0, 2147483647]。
 
   边界:
     - 入参是父级已清洗的 rollingUpdate map，本模板不解析 updateStrategy 字符串简写，不补充 API 默认值。
@@ -35,8 +35,8 @@
     {{- end }}
   {{- end }}
 
-  {{- /* partition（integer）: 按 YAML 标量语义归一化后按 [0, 2147483647] 校验；缺失或为空时不输出，显式 0 输出。 */ -}}
-  {{- $_partitionRaw := include "base.get" (list . "partition") | trim }}
+  {{- /* partition（integer）: 按 YAML 标量语义归一化后按 [0, 2147483647] 校验；缺失或 null 时不输出，显式空字符串与仅空白字符串中断；显式 0 输出。 */ -}}
+  {{- $_partitionRaw := include "base.get" (list . "partition" "" true) | trim }}
   {{- if $_partitionRaw }}
     {{- $_partitionText := include "base.scalar.int" (list $_partitionRaw true) }}
     {{- include "base.field" (list "partition" (int (include "base.int.range" (list (int (include "base.int" $_partitionText)) 0 2147483647))) "base.int") }}

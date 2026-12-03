@@ -2,25 +2,25 @@
   渲染 Kubernetes SleepAction 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - seconds (integer): 通过 base.get 取值；缺失、null 与空字符串不输出。合法值为 int、int64、无小数 float64 或整数字符串，并位于 [1, 9007199254740991] 闭区间，最终按 integer 渲染。
+    - seconds (integer): 通过 base.get 取值；缺失与 null 不输出，显式空字符串与仅空白字符串中断。合法值为 int、int64、无小数 float64 或无符号十进制整数字符串，并位于 [1, 9007199254740991] 闭区间，最终按 integer 渲染。
 
   边界:
     - 只输出 seconds，不包含 sleep、postStart、preStop 或 lifecycle 父键，也不输出 apiVersion、kind 或 status。
     - base.get 默认识别同级 secondsAlias，本模板不重复处理别名；除此以外的入参字段静默忽略。
-    - seconds 在官方 API 中为必填字段；本模板按调用方约定把缺失、null 与空字符串视为未配置，输出空内容且不中断渲染。
+    - seconds 在官方 API 中为必填字段；本模板按调用方约定把缺失与 null 视为未配置，输出空内容且不中断渲染；显式空字符串与仅空白字符串中断。
     - bool、带小数 float64、非整数文本、slice 与 map 均中断；0、负数与超过安全整数上限的取值同样中断。
     - 不校验 sleep 时长在 Kubernetes 运行时的实际约束。
 
   入参: 上下文 map，可包含 seconds (integer)；同级 secondsAlias 由 base.get 隐式识别。
 
-  返回值: 可嵌入 sleep 位置的 YAML 字段片段；seconds 缺失、为 null 或空字符串时为空内容。
+  返回值: 可嵌入 sleep 位置的 YAML 字段片段；seconds 缺失或为 null 时为空内容。
 
   示例:
     {{- include "definitions.sleepAction" (dict "seconds" 30) }}  // seconds: 30
 */ -}}
 {{- define "definitions.sleepAction" -}}
-  {{- /* seconds（integer）: 取值后跳过缺失、null 与空字符串，回读原生类型并完成整数语义和范围校验。 */ -}}
-  {{- $_raw := include "base.get" (list . "seconds") | trim }}
+  {{- /* seconds（integer）: 缺失或 null 时不输出，显式空字符串与仅空白字符串中断；回读原生类型并完成整数语义和范围校验。 */ -}}
+  {{- $_raw := include "base.get" (list . "seconds" "" true) | trim }}
   {{- if $_raw }}
     {{- $_parsed := fromYaml (printf "seconds: %s" $_raw) }}
     {{- if eq (include "base.isFromYamlError" $_parsed) "true" }}

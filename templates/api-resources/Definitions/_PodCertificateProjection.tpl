@@ -6,7 +6,7 @@
     - credentialBundlePath (string, 可选): 归一化为相对路径并拒绝 `..` 或以 `../` 开头；单文件布局，以带引号标量输出。
     - keyPath             (string, 可选): 归一化为相对路径并拒绝 `..` 或以 `../` 开头；与 certificateChainPath 成对出现，以带引号标量输出。
     - keyType             (string, 必填): 大小写不敏感匹配 RSA3072、RSA4096、ECDSAP256、ECDSAP384、ECDSAP521、ED25519，归一化为官方值。
-    - maxExpirationSeconds (integer, 可选): 3600-7862400 秒，越界或非整数时中断；空值省略。
+    - maxExpirationSeconds (integer, 可选): 3600-7862400 秒，越界或非整数时中断；缺失或 null 时省略，显式空字符串与仅空白字符串中断。
     - signerName          (string, 必填): 解码后 trim 判空，以带引号标量输出。
     - userAnnotations     (object, 可选): 键为带 DNS 子域前缀的限定名，值为 string；键经 trim 与语法校验后输出，空 map 省略。
 
@@ -67,7 +67,7 @@
   {{- end }}
 
   {{- /* keyType（string, 必填）: 解码后 trim 判空，大小写不敏感匹配六个官方枚举值。 */ -}}
-  {{- $keyType := include "base.string.normalize" (include "base.get" (list . "keyType")) | trim }}
+  {{- $keyType := include "base.string.normalize" (include "base.get" (list . "keyType" "" false true)) | trim }}
   {{- if not $keyType }}
     {{- fail "[definitions.podCertificateProjection] keyType: required field is missing or empty" }}
   {{- end }}
@@ -75,8 +75,8 @@
   {{- $keyType = include "base.string.enum" (list $keyType $allows) }}
   {{- include "base.field" (list "keyType" $keyType "" $allows) }}
 
-  {{- /* maxExpirationSeconds（integer, 可选）: 按 YAML 标量语义归一化后归一化为整数并校验 3600-7862400，空值省略。 */ -}}
-  {{- $_maxExpirationSecondsRaw := include "base.get" (list . "maxExpirationSeconds") | trim }}
+  {{- /* maxExpirationSeconds（integer, 可选）: 按 YAML 标量语义归一化后归一化为整数并校验 3600-7862400；缺失或 null 时省略，显式空字符串与仅空白字符串中断。 */ -}}
+  {{- $_maxExpirationSecondsRaw := include "base.get" (list . "maxExpirationSeconds" "" true) | trim }}
   {{- if $_maxExpirationSecondsRaw }}
     {{- $maxExpirationSeconds := include "base.scalar.int" (list $_maxExpirationSecondsRaw true) }}
     {{- if $maxExpirationSeconds }}
@@ -87,7 +87,7 @@
   {{- end }}
 
   {{- /* signerName（string, 必填）: 解码后 trim 判空，以带引号标量输出。 */ -}}
-  {{- $signerName := include "base.string.normalize" (include "base.get" (list . "signerName")) | trim }}
+  {{- $signerName := include "base.string.normalize" (include "base.get" (list . "signerName" "" false true)) | trim }}
   {{- if not $signerName }}
     {{- fail "[definitions.podCertificateProjection] signerName: required field is missing or empty" }}
   {{- end }}

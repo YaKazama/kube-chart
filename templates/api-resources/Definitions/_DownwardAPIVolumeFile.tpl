@@ -3,7 +3,7 @@
 
   行为 (按 K8s API 规范字段顺序):
     - fieldRef (ObjectFieldSelector, 与 resourceFieldRef 互斥): 值为 map 时原样透传；为 string 时按 fieldPath、apiVersion 位次组装；委托 definitions.objectFieldSelector。
-    - mode (integer, 可选): 接受八进制 0000-0777 或十进制 0-511 的数值/字符串，归一化为十进制 int 输出；空值省略。
+    - mode (integer, 可选): 接受八进制 0000-0777 或十进制 0-511 的数值/字符串，归一化为十进制 int 输出；缺失或 null 时省略，显式空字符串与仅空白字符串中断。
     - path (string, 必填): 解码后 trim 判空，归一化为相对路径并拒绝绝对路径；归一化结果为 `..` 或以 `../` 开头时中断；以带引号标量输出。
     - resourceFieldRef (ResourceFieldSelector, 与 fieldRef 互斥): 值为 map 时原样透传；为 string 时按 resource、containerName、divisor 位次组装；委托 definitions.resourceFieldSelector。
     - 输入支持字段 map，或 `<path> [mode] field <fieldPath> [apiVersion]` / `<path> [mode] resource <resource> [containerName] [divisor]` 字符串简写；字符串由本模板解析为字段 map。
@@ -134,9 +134,9 @@
   {{- end }}
   {{- $refFragment := include "base.field" (list $refKey $_selectorRendered "base.map") }}
 
-  {{- /* mode（integer, 可选）: 按 YAML 标量语义归一化后归一化为十进制 int，显式 0 有效。 */ -}}
+  {{- /* mode（integer, 可选）: 按 YAML 标量语义归一化后归一化为十进制 int，显式 0 有效；缺失或 null 时省略，显式空字符串与仅空白字符串中断。 */ -}}
   {{- $modeFragment := "" }}
-  {{- $_modeRaw := include "base.get" (list $ctx "mode") | trim }}
+  {{- $_modeRaw := include "base.get" (list $ctx "mode" "" true) | trim }}
   {{- if $_modeRaw }}
     {{- $mode := (include "base.scalar" $_modeRaw | fromYaml).value | trim }}
     {{- if $mode }}
@@ -145,7 +145,7 @@
   {{- end }}
 
   {{- /* path（string, 必填）: 解码后 trim 判空，经 rel 模式归一化并拒绝前导 `..`，再以带引号标量输出。 */ -}}
-  {{- $path := include "base.string.normalize" (include "base.get" (list $ctx "path")) | trim }}
+  {{- $path := include "base.string.normalize" (include "base.get" (list $ctx "path" "" false true)) | trim }}
   {{- if not $path }}
     {{- fail "[definitions.downwardAPIVolumeFile] path: required field is missing or empty" }}
   {{- end }}

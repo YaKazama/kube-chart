@@ -3,7 +3,7 @@
 
   行为 (按 K8s API 规范字段顺序):
     - metadata (ObjectMeta, 可选): 经 base.get 取值并恢复为 map，缺失、null 或空 map 时省略；非空时设置 _kind 为 PersistentVolumeClaimTemplate 后委托 definitions.objectMeta 渲染，由该模板限制为 annotations 与 labels。
-    - spec (PersistentVolumeClaimSpec, 必填): 经 base.get 取值并恢复为 map，缺失、null 或空 map 时中断；委托 core.persistentVolumeClaimSpec 渲染，子模板返回空内容或非法 YAML 时中断。
+    - spec (PersistentVolumeClaimSpec, 必填): 经 base.get 必填模式取值并恢复为 map，缺失、null 或空 map 时中断；委托 core.persistentVolumeClaimSpec 渲染，子模板返回空内容或非法 YAML 时中断。
 
   边界:
     - 只读取 metadata 与 spec，其他入参字段静默忽略；不输出 volumeClaimTemplate 父键、apiVersion、kind、status 或控制字段。
@@ -43,7 +43,7 @@
   {{- end }}
 
   {{- /* spec（PersistentVolumeClaimSpec, 必填）: 缺失或为空时中断，否则委托 core.persistentVolumeClaimSpec 并校验渲染结果。 */ -}}
-  {{- $_specRaw := include "base.get" (list . "spec") }}
+  {{- $_specRaw := include "base.get" (list . "spec" "" false true) }}
   {{- $spec := $_specRaw | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $spec) "true" }}
     {{- fail "[definitions.persistentVolumeClaimTemplate] spec: must be map type" }}

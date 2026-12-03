@@ -141,7 +141,7 @@
   {{- end }}
 
   {{- /* matchLabels（object, 必填）: 直接渲染 string 键值，内置别名由 base.get 处理。 */ -}}
-  {{- $matchLabels := include "base.get" (list . "matchLabels") | fromYaml }}
+  {{- $matchLabels := include "base.get" (list . "matchLabels" "" false true) | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $matchLabels) "true" }}
     {{- fail "[definitions.labelSelector] matchLabels: must be object type" }}
   {{- end }}

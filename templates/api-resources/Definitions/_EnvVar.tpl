@@ -36,7 +36,7 @@
   {{- end }}
 
   {{- /* name（string, 必填）: 必填取值并按 YAML 标量语义解码后以带引号标量输出，避免数字或布尔外观的名称改变 YAML 类型。 */ -}}
-  {{- $_name := include "base.string.normalize" (include "base.get" (list . "name" "" "" true)) | trim }}
+  {{- $_name := include "base.string.normalize" (include "base.get" (list . "name" "" false true)) | trim }}
   {{- if not $_name }}
     {{- fail "[definitions.envVar] name: required field is missing or empty" }}
   {{- end }}

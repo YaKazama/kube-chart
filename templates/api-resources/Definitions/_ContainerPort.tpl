@@ -4,7 +4,7 @@
   行为 (按 K8s API 规范字段顺序):
     - containerPort (integer, 必填): 必填校验后委托 base.port 校验 1-65535，以 integer 输出。
     - hostIP        (string, 可选): 标准 IPv4 或 IPv6，以带引号标量输出。
-    - hostPort      (integer, 可选): 委托 base.port 校验 1-65535，以 integer 输出。
+    - hostPort      (integer, 可选): 委托 base.port 校验 1-65535，以 integer 输出；缺失或 null 时不输出，显式空字符串与仅空白字符串中断。
     - name          (string, 可选): 按 15 字符上限与完整 IANA_SVC_NAME 规则校验，以带引号标量输出。
     - protocol      (string, 可选): 强制大写后按 SCTP、TCP、UDP 枚举校验，以带引号标量输出。
 
@@ -59,8 +59,8 @@
 
   {{- else if eq $_contextKind "map" }}
     {{- /* 端口为整数或纯数字字符串: 按 YAML 标量语义归一化后 trim，保持 base.port 的纯数字入参契约。 */ -}}
-    {{- $containerPort = (include "base.scalar" (include "base.get" (list . "containerPort")) | fromYaml).value | trim }}
-    {{- $hostPort = (include "base.scalar" (include "base.get" (list . "hostPort")) | fromYaml).value | trim }}
+    {{- $containerPort = (include "base.scalar" (include "base.get" (list . "containerPort" "" false true)) | fromYaml).value | trim }}
+    {{- $hostPort = (include "base.scalar" (include "base.get" (list . "hostPort" "" true)) | fromYaml).value | trim }}
 
     {{- /* 字符串字段: 由 base.string.normalize 解码 YAML 标量后再 trim。 */ -}}
     {{- $hostIP = include "base.string.normalize" (include "base.get" (list . "hostIP")) | trim }}
@@ -85,7 +85,7 @@
     {{- include "base.field" (list "hostIP" $hostIP "quote") }}
   {{- end }}
 
-  {{- /* hostPort（integer, 可选）: 非空时委托 base.port 校验 1-65535 后以 integer 输出。 */ -}}
+  {{- /* hostPort（integer, 可选）: 缺失或 null 时不输出；显式空字符串与仅空白字符串中断；非空时委托 base.port 校验 1-65535 后以 integer 输出。 */ -}}
   {{- if $hostPort }}
     {{- include "base.field" (list "hostPort" (include "base.port" $hostPort) "base.int") }}
   {{- end }}

@@ -2,15 +2,15 @@
   渲染 Kubernetes DaemonSetSpec 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - minReadySeconds (integer, 可选): 接受整数或整数字符串，缺失或为空时不输出，显式 0 与正值输出，上限 2147483647。
-    - revisionHistoryLimit (integer, 可选): 接受整数或整数字符串，缺失或为空时不输出，允许显式 0，上限 2147483647。
+    - minReadySeconds (integer, 可选): 接受整数或无符号十进制整数字符串，缺失或 null 时不输出，显式空字符串与仅空白字符串中断；显式 0 与正值输出，上限 2147483647。
+    - revisionHistoryLimit (integer, 可选): 接受整数或无符号十进制整数字符串，缺失或 null 时不输出，显式空字符串与仅空白字符串中断；允许显式 0，上限 2147483647。
     - selector (LabelSelector, 必填): 清洗字段并以用户标签左优合并基础标签后委托 definitions.labelSelector 渲染。
     - template (PodTemplateSpec, 必填): 透传原始上下文并委托 core.podTemplateSpec 渲染。
     - updateStrategy (DaemonSetUpdateStrategy, 可选): map 原样委托 definitions.daemonSetUpdateStrategy 渲染；字符串简写按 type、maxSurge、maxUnavailable 三段捕获，归一化时折叠引号后下传，由该模板完成 type 归一化与滚动参数渲染。
 
   边界:
     - 只输出 DaemonSetSpec 当前层字段，不包含 spec 父键；其余 DaemonSetSpec 字段静默忽略。
-    - 两个整数字段均不内置默认值，缺失或为空时不输出，由 Kubernetes API 自身默认值生效；负数、越界与其他类型由 base.int 与 base.int.range 中断。
+    - 两个整数字段均不内置默认值，缺失或 null 时不输出，由 Kubernetes API 自身默认值生效；显式空字符串与仅空白字符串中断；负数、越界与其他类型由 base.int 与 base.int.range 中断。
     - selector 缺失或为 null 时中断；恢复为 map 后只保留 matchLabels、matchExpressions 及其同名别名字段。
     - updateStrategy 的 type 归一化、枚举校验与 OnDelete 下的 rollingUpdate 抑制由 definitions.daemonSetUpdateStrategy 负责；本模板只做形态分派、字符串简写语法校验、捕获值引号折叠与字段写入。
     - updateStrategy 子模板返回空输出时省略该字段，不中断。
@@ -26,22 +26,22 @@
 {{- define "apps.daemonSetSpec" -}}
   {{- $_const := include "base.env" "" | fromYaml }}
 
-  {{- /* minReadySeconds（integer）: 缺失或为空时不输出，由 API 默认值生效；显式 0 与正整数渲染，上限 2147483647。 */ -}}
-  {{- $_minReadySecondsRaw := include "base.get" (list . "minReadySeconds") }}
+  {{- /* minReadySeconds（integer）: 缺失或 null 时不输出，由 API 默认值生效；显式空字符串与仅空白字符串中断；显式 0 与正整数渲染，上限 2147483647。 */ -}}
+  {{- $_minReadySecondsRaw := include "base.get" (list . "minReadySeconds" "" true) }}
   {{- if $_minReadySecondsRaw }}
     {{- $_minReadySecondsText := include "base.scalar.int" (list $_minReadySecondsRaw true) }}
     {{- include "base.field" (list "minReadySeconds" (int (include "base.int.range" (list (int (include "base.int" $_minReadySecondsText)) 0 2147483647))) "base.int") }}
   {{- end }}
 
-  {{- /* revisionHistoryLimit（integer）: 缺失或为空时不输出，由 API 默认值生效；允许显式 0 并渲染 0，上限 2147483647。 */ -}}
-  {{- $_revisionHistoryLimitRaw := include "base.get" (list . "revisionHistoryLimit") }}
+  {{- /* revisionHistoryLimit（integer）: 缺失或 null 时不输出，由 API 默认值生效；显式空字符串与仅空白字符串中断；允许显式 0 并渲染 0，上限 2147483647。 */ -}}
+  {{- $_revisionHistoryLimitRaw := include "base.get" (list . "revisionHistoryLimit" "" true) }}
   {{- if $_revisionHistoryLimitRaw }}
     {{- $_revisionHistoryLimitText := include "base.scalar.int" (list $_revisionHistoryLimitRaw true) }}
     {{- include "base.field" (list "revisionHistoryLimit" (int (include "base.int.range" (list (int (include "base.int" $_revisionHistoryLimitText)) 0 2147483647))) "base.int") }}
   {{- end }}
 
   {{- /* selector（LabelSelector）: 必填，清洗字段并以用户标签左优合并基础标签后委托渲染。 */ -}}
-  {{- $_selectorRaw := include "base.get" (list . "selector") }}
+  {{- $_selectorRaw := include "base.get" (list . "selector" "" false true) }}
   {{- if not $_selectorRaw }}
     {{- fail "[apps.daemonSetSpec] selector: required field is missing or null" }}
   {{- end }}

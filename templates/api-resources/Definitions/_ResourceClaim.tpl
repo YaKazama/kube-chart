@@ -7,8 +7,8 @@
 
   边界:
     - 只输出 name 与 request，不包含父级键；resourceClaims 数组的循环、字符串简写拆分、条目合并与去重由调用方负责。
-    - 入参已由父级清洗；除 name、request 以外的键静默忽略，不透传到输出。
-    - 关闭 base.get 的别名识别，因此 nameAlias、requestAlias 不参与取值。
+    - 入参已由父级清洗；除 name、request 及其同级别名以外的键静默忽略，不透传到输出。
+    - 同级 nameAlias、requestAlias 由 base.get 默认识别。
     - name 缺失、为 null 或空字符串时由 base.get 必填校验中断；解码后为空时以本模板前缀中断。
     - 任一字段不是 string 时由 base.string.normalize 中断，失败消息使用其自身前缀。
     - 不校验 name 的名称格式；不输出 status、apiVersion、kind。
@@ -24,14 +24,14 @@
 */ -}}
 {{- define "definitions.resourceClaim" -}}
   {{- /* name（string, 必填）: base.get 承担必填取值，base.string.normalize 按 YAML 标量语义解码并 trim，仅空白等同未设置；校验通过后立即渲染。 */ -}}
-  {{- $_name := include "base.string.normalize" (include "base.get" (list . "name" "" "" true false)) | trim }}
+  {{- $_name := include "base.string.normalize" (include "base.get" (list . "name" "" false true)) | trim }}
   {{- if not $_name }}
     {{- fail "[definitions.resourceClaim] name: required field must not be blank" }}
   {{- end }}
   {{- include "base.field" (list "name" $_name "quote") }}
 
   {{- /* request（string, 可选）: 同 name 的取值与解码方式，解码后为空时视为未设置，非空时立即渲染。 */ -}}
-  {{- $_request := include "base.string.normalize" (include "base.get" (list . "request" "" "" false false)) | trim }}
+  {{- $_request := include "base.string.normalize" (include "base.get" (list . "request")) | trim }}
   {{- if $_request }}
     {{- include "base.field" (list "request" $_request "quote") }}
   {{- end }}

@@ -4,11 +4,11 @@
   行为 (按 K8s API 规范字段顺序):
     - caBundle (string, 可选): 按 YAML 标量语义解码并 trim，缺失或为空时不输出；非空时以带引号标量输出。
     - group (string, 必填): 按 YAML 标量语义解码并 trim，缺失或为空时中断；以带引号标量输出。
-    - groupPriorityMinimum (integer, 必填): 经 base.get 取值并按 YAML 标量语义归一化后由 base.int 归一化，缺失或为空时中断。
+    - groupPriorityMinimum (integer, 必填): 经 base.get 必填模式取值并按 YAML 标量语义归一化后由 base.int 归一化，缺失或为空时中断。
     - insecureSkipTLSVerify (boolean, 可选): 缺失或为空时不输出；非空时按 YAML 标量语义归一化后由 base.bool 校验并渲染。
     - service (ServiceReference, 可选): 缺失时不输出；map 直接委托 old.serviceReference；非 map 输入按字符串简写处理，经 base.string.normalize 确认 string 后按 K8S.SERVICE_REFERENCE 捕获 name、namespace、port 并归一化为 map；非 string 标量或其他类型中断。
     - version (string, 必填): 按 YAML 标量语义解码并 trim，缺失或为空时中断；以带引号标量输出。
-    - versionPriority (integer, 必填): 经 base.get 取值并按 YAML 标量语义归一化后由 base.int 归一化，必须大于 0，否则中断。
+    - versionPriority (integer, 必填): 经 base.get 必填模式取值并按 YAML 标量语义归一化后由 base.int 归一化，必须大于 0，否则中断。
 
   边界:
     - 只输出 APIServiceSpec 当前层字段，不包含 spec 父键；不解析 ServiceReference 的内部结构。
@@ -34,14 +34,14 @@
   {{- end }}
 
   {{- /* group（string, 必填）: 缺失或为空时中断；非空时按 YAML 标量语义解码并以带引号标量输出。 */ -}}
-  {{- $group := include "base.string.normalize" (include "base.get" (list . "group")) | trim }}
+  {{- $group := include "base.string.normalize" (include "base.get" (list . "group" "" false true)) | trim }}
   {{- if not $group }}
     {{- fail "[apiregistration.apiServiceSpec] group: required field is missing or empty" }}
   {{- end }}
   {{- include "base.field" (list "group" $group "quote") }}
 
   {{- /* groupPriorityMinimum（integer, 必填）: 缺失或为空时中断；非空时按 YAML 标量语义归一化后经 base.int 归一化并渲染。 */ -}}
-  {{- $_groupPriorityMinimumRaw := include "base.get" (list . "groupPriorityMinimum") | trim }}
+  {{- $_groupPriorityMinimumRaw := include "base.get" (list . "groupPriorityMinimum" "" false true) | trim }}
   {{- if not $_groupPriorityMinimumRaw }}
     {{- fail "[apiregistration.apiServiceSpec] groupPriorityMinimum: required field is missing or empty" }}
   {{- end }}
@@ -93,14 +93,14 @@
   {{- end }}
 
   {{- /* version（string, 必填）: 缺失或为空时中断；非空时按 YAML 标量语义解码并以带引号标量输出。 */ -}}
-  {{- $version := include "base.string.normalize" (include "base.get" (list . "version")) | trim }}
+  {{- $version := include "base.string.normalize" (include "base.get" (list . "version" "" false true)) | trim }}
   {{- if not $version }}
     {{- fail "[apiregistration.apiServiceSpec] version: required field is missing or empty" }}
   {{- end }}
   {{- include "base.field" (list "version" $version "quote") }}
 
   {{- /* versionPriority（integer, 必填）: 缺失或为空时中断；非空时按 YAML 标量语义归一化后由 base.int 归一化并校验大于 0。 */ -}}
-  {{- $_versionPriorityRaw := include "base.get" (list . "versionPriority") | trim }}
+  {{- $_versionPriorityRaw := include "base.get" (list . "versionPriority" "" false true) | trim }}
   {{- if not $_versionPriorityRaw }}
     {{- fail "[apiregistration.apiServiceSpec] versionPriority: required field is missing or empty" }}
   {{- end }}

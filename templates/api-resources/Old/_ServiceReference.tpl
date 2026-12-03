@@ -4,7 +4,7 @@
   行为 (按 K8s API 规范字段顺序):
     - name (string, 必填): 按 YAML 标量语义解码并 trim，缺失或为空时中断；非空时按 RFC1035 校验后以带引号标量输出。
     - namespace (string, 可选): 缺失或为空时不输出；非空时以标量委托 base.namespace 归一化并按 RFC1123 校验，以带引号标量输出。
-    - port (integer, 可选): 缺失或为空时不输出；非空时经 base.port 校验 1 至 65535，并以 base.int 输出。
+    - port (integer, 可选): 缺失或 null 时不输出，显式空字符串与仅空白字符串中断；非空时经 base.port 校验 1 至 65535，并以 base.int 输出。
 
   边界:
     - 只输出 ServiceReference 当前层字段，不包含 service 父键。
@@ -25,7 +25,7 @@
 */ -}}
 {{- define "old.serviceReference" -}}
   {{- /* name（string, 必填）: 按 YAML 标量语义解码并 trim，缺失或为空时中断；非空时按 RFC1035 校验后以带引号标量输出。 */ -}}
-  {{- $name := include "base.string.normalize" (include "base.get" (list . "name")) | trim }}
+  {{- $name := include "base.string.normalize" (include "base.get" (list . "name" "" false true)) | trim }}
   {{- if not $name }}
     {{- fail "[old.serviceReference] name: required field is missing or empty" }}
   {{- end }}
@@ -37,8 +37,8 @@
     {{- include "base.field" (list "namespace" (include "base.namespace" $namespace) "quote") }}
   {{- end }}
 
-  {{- /* port（integer, 可选）: 缺失或为空时不输出；非空时按 YAML 标量语义归一化后经 base.port 校验并渲染。 */ -}}
-  {{- $_portRaw := include "base.get" (list . "port") | trim }}
+  {{- /* port（integer, 可选）: 缺失或 null 时不输出，显式空字符串与仅空白字符串中断；非空时按 YAML 标量语义归一化后经 base.port 校验并渲染。 */ -}}
+  {{- $_portRaw := include "base.get" (list . "port" "" true) | trim }}
   {{- if $_portRaw }}
     {{- $port := include "base.port" ((include "base.scalar" $_portRaw | fromYaml).value | trim) }}
     {{- include "base.field" (list "port" $port "base.int") }}

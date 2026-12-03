@@ -2,7 +2,7 @@
   渲染 Kubernetes ConfigMapEnvSource 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - name (string, 必填): 经 base.get 取值并解码，trim 后判空；非空时按 RFC1123 Subdomain 校验并以带引号标量输出。
+    - name (string, 必填): 经 base.get 必填模式取值并解码，trim 后判空；非空时按 RFC1123 Subdomain 校验并以带引号标量输出。
     - optional (boolean, 可选): 缺失、null、空字符串或仅空白字符串时省略；有效值经 base.bool 校验后输出，显式 false 也输出。
 
   边界:
@@ -24,7 +24,7 @@
 {{- define "definitions.configMapEnvSource" -}}
 
   {{- /* name（string, 必填）: 解码后 trim 判空，再按 1123sub 校验并以带引号标量输出。 */ -}}
-  {{- $name := include "base.string.normalize" (include "base.get" (list . "name")) | trim }}
+  {{- $name := include "base.string.normalize" (include "base.get" (list . "name" "" false true)) | trim }}
   {{- if not $name }}
     {{- fail "[definitions.configMapEnvSource] name: required field is missing or empty" }}
   {{- end }}
