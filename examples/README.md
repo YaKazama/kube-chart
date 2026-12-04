@@ -86,3 +86,24 @@
 - `persistentVolumeClaimRetentionPolicy` 与 `updateStrategy` 支持字符串简写与原生对象；`updateStrategy.type` 为 `OnDelete` 时忽略 `rollingUpdate`。
 - `volumeClaimTemplates` 每个元素以父模板嵌入形态渲染，只输出 `metadata` 与 `spec`；`metadata` 必填且只接受 `name`、`pvcAnnotations`、`pvcLabels`，其余字段忽略；`spec` 只识别 `PersistentVolumeClaimSpec` 的九个字段，全部无有效输出时中断。
 - 不包含原生 Kubernetes StatefulSet map，不需要 `apiVersion`、`kind`、`metadata`、`spec`、`template` 外层包装。
+
+## `apiregistration.apiService`
+
+[`APIService.yaml`](APIService.yaml) 是 `apiregistration.apiService` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.APIService`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.APIService -}}
+{{- include "apiregistration.apiService" . -}}
+```
+
+### 注意事项
+
+- 不包含原生 Kubernetes APIService map，不需要 `apiVersion`、`kind`、`metadata`、`spec` 外层包装。
+- `spec` 必填，`group`、`groupPriorityMinimum`、`version`、`versionPriority` 为必填字段；`caBundle`、`insecureSkipTLSVerify`、`service` 缺失或为空时不输出。
+- `name` 支持点分小写名称；名称含 `.` 时必须显式提供 `labels`，否则默认 name 标签不符合 RFC1035。
+- `service` 支持原生对象与字符串简写 `<name> [namespace] [port]`，两种写法等价且二选一，不能混用；`namespace` 归一化为小写，缺失时不回退为 `default`。
+- `metadata.namespace` 缺失或为空时按 `default` 输出；APIService 通常为集群级资源，一般省略该字段。
