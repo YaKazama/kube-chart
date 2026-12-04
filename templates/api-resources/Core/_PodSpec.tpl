@@ -434,10 +434,15 @@
     {{- end }}
   {{- end }}
 
-  {{- /* restartPolicy（string, 可选）: 大小写不敏感归一化为官方值后按 Kubernetes 枚举校验。 */ -}}
+  {{- /* restartPolicy（string, 可选）: 按 _rkind 判定 Job 身份决定允许值；Job 身份下缺失或为空时兜底 Never。 */ -}}
+  {{- $_rkind := include "base.get" (list . "_rkind" (dict "alias" false)) | trim }}
+  {{- $isJob := has $_rkind (list "Job" "CronJob") }}
   {{- $restartPolicy := include "base.string.normalize" (include "base.get" (list . "restartPolicy")) | trim }}
+  {{- if and (not $restartPolicy) $isJob }}
+    {{- $restartPolicy = "Never" }}
+  {{- end }}
   {{- if $restartPolicy }}
-    {{- $allows := list "Always" "Never" "OnFailure" }}
+    {{- $allows := ternary (list "Never" "OnFailure") (list "Always" "Never" "OnFailure") $isJob }}
     {{- $restartPolicy = include "base.string.enum" (list $restartPolicy $allows) }}
     {{- include "base.field" (list "restartPolicy" $restartPolicy "base.string" $allows) }}
   {{- end }}

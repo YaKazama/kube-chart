@@ -9,18 +9,18 @@
     - namespace (string, 可选): 除嵌套模板、PersistentVolumeClaimTemplate、PersistentVolumeClaim 与集群级资源外，委托 base.namespace 渲染，并以带引号标量输出。
 
   PVC 模式:
-    - 受限模式 (_kind=PersistentVolumeClaim, _pkind=StatefulSetSpec): 只输出 pvcAnnotations 映射的 annotations、pvcLabels 映射的 labels 与必填 name；generateName、namespace 与其他字段一律忽略。
-    - 全字段模式 (_kind=PersistentVolumeClaim, _pkind 为空): 输出除控制字段、pvcAnnotations / pvcLabels 与输入 annotations 外的全部原生 metadata 字段；pvcAnnotations 输出为 annotations。
+    - 受限模式 (_kind=PersistentVolumeClaim 且 _rkind=StatefulSet 或旧键 _pkind=StatefulSetSpec): 只输出 pvcAnnotations 映射的 annotations、pvcLabels 映射的 labels 与必填 name；generateName、namespace 与其他字段一律忽略。
+    - 全字段模式 (_kind=PersistentVolumeClaim 且 _pkind 为空且 _rkind 为空或为 PersistentVolumeClaim): 输出除控制字段、pvcAnnotations / pvcLabels 与输入 annotations 外的全部原生 metadata 字段；pvcAnnotations 输出为 annotations。
 
   边界:
     - 非 PVC 全字段模式只输出 annotations、generateName、labels、name 和 namespace，不包含 metadata 外层键。
     - PersistentVolumeClaimTemplate 仅渲染 annotations 与 labels，name、generateName、namespace 一律省略。
-    - _pkind 优先于 _kind 决定资源身份，两个控制字段均为内部私有字段，固定按字面键读取且不参与别名识别，只读且不进入输出。
+    - _pkind 优先于 _kind 决定资源身份，_rkind 描述顶层资源 kind 且只参与 PVC 模式判定；三者均为内部私有字段，固定按字面键读取且不参与别名识别，只读且不进入输出。
     - 专用注解来源、专用标签来源、名称模式和 namespace 排除范围由资源身份决定；PVC 两种模式之外的资源身份行为保持不变。
     - podLabels / jobLabels 在 base.labels 结果上覆盖同名键，缺失时不改变 base.labels 输出；pvcLabels 为 PVC 受限模式唯一标签来源。
 
   入参: 上下文 map，可包含以下字段:
-    - _pkind / _kind                  (string, 可选)             内部私有资源身份控制字段，_pkind 优先，不参与别名识别
+    - _pkind / _kind / _rkind         (string, 可选)             内部私有资源身份控制字段，_pkind 优先，不参与别名识别
     - annotations                     (object, 可选)  通用资源注解，值必须为 string 类型
     - podAnnotations                  (object, 可选)  PodTemplateSpec 专用注解，值必须为 string 类型
     - jobAnnotations                  (object, 可选)  JobTemplateSpec 专用注解，值必须为 string 类型
@@ -37,12 +37,13 @@
     {{- include "definitions.objectMeta" (dict "_kind" "Deployment" "name" "demo") }}
 */ -}}
 {{- define "definitions.objectMeta" -}}
+  {{- $_rkind := include "base.get" (list . "_rkind" (dict "alias" false)) }}
   {{- $_pkind := include "base.get" (list . "_pkind" (dict "alias" false)) }}
   {{- $_kind := include "base.get" (list . "_kind" (dict "alias" false)) }}
   {{- $effectiveKind := coalesce $_pkind $_kind }}
   {{- $isPvcTemplate := eq $effectiveKind "PersistentVolumeClaimTemplate" }}
-  {{- $isPvcRestricted := and (eq $_kind "PersistentVolumeClaim") (eq $_pkind "StatefulSetSpec") }}
-  {{- $isPvcFull := and (eq $_kind "PersistentVolumeClaim") (empty $_pkind) }}
+  {{- $isPvcRestricted := and (eq $_kind "PersistentVolumeClaim") (or (eq $_pkind "StatefulSetSpec") (eq $_rkind "StatefulSet")) }}
+  {{- $isPvcFull := and (eq $_kind "PersistentVolumeClaim") (empty $_pkind) (or (empty $_rkind) (eq $_rkind "PersistentVolumeClaim")) }}
 
   {{- if $isPvcFull }}
     {{- /* annotations（object）: PVC 全字段模式唯一注解来源为 pvcAnnotations，输出为 annotations。 */ -}}
@@ -61,7 +62,7 @@
     {{- end }}
 
     {{- /* metadata 全字段: 排除控制字段、pvcAnnotations / pvcLabels 与输入 annotations 及其别名，并将 pvcAnnotations 写回为 annotations。 */ -}}
-    {{- $metadata := omit . "_kind" "_pkind" "pvcAnnotations" "pvcAnnotationsAlias" "pvcLabels" "pvcLabelsAlias" "annotations" "annotationsAlias" }}
+    {{- $metadata := omit . "_kind" "_pkind" "_rkind" "pvcAnnotations" "pvcAnnotationsAlias" "pvcLabels" "pvcLabelsAlias" "annotations" "annotationsAlias" }}
     {{- if $annotations }}
       {{- $_ := set $metadata "annotations" $annotations }}
     {{- end }}

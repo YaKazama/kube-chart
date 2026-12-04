@@ -8,7 +8,7 @@
     - spec (DeploymentSpec, 必填): 委托 apps.deploymentSpec 渲染，并校验返回值为非空 YAML map。
 
   边界:
-    - 固定资源身份并将 _kind 原地设置为 Deployment；不输出 status、文档分隔符或其他资源。
+    - 固定资源身份并将 _kind 与 _rkind 原地设置为 Deployment；_rkind 记录顶层资源 kind 供下游身份判定，不输出 status、文档分隔符或其他资源。
     - metadata 与 spec 的字段内容由下层模板收口；当前模板校验子模板输出的解析错误与必填非空，最终 map 类型由 base.map 校验。
 
   入参: 可写 map 上下文，包含 definitions.objectMeta 与 apps.deploymentSpec 所需字段。
@@ -19,6 +19,7 @@
     {{- include "apps.deployment" . }}
 */ -}}
 {{- define "apps.deployment" -}}
+  {{- $_ := set . "_rkind" "Deployment" -}}
   {{- $_ := set . "_kind" "Deployment" -}}
 
   {{- /* apiVersion（string）：标识资源使用的版本化 Kubernetes API schema。 */ -}}

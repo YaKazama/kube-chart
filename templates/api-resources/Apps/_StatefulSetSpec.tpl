@@ -12,7 +12,7 @@
     - serviceName (string, 必填): 按 YAML 标量语义解码后非空时输出，以带引号标量渲染。
     - template (PodTemplateSpec, 必填): 透传原始上下文并委托 core.podTemplateSpec 渲染。
     - updateStrategy (StatefulSetUpdateStrategy, 可选): map 原样委托；字符串简写按 type、maxUnavailable、partition 三段捕获，归一化时折叠引号后下传，由该模板完成 type 归一化与滚动参数渲染。
-    - volumeClaimTemplates (PersistentVolumeClaim array, 可选): 空数组省略；逐项校验对象类型后设置 _kind=StatefulSetSpec 并委托 core.persistentVolumeClaim 渲染。
+    - volumeClaimTemplates (PersistentVolumeClaim array, 可选): 空数组省略；逐项校验对象类型后把上层 _rkind 注入该元素并委托 core.persistentVolumeClaim 渲染。
 
   边界:
     - 只输出 StatefulSetSpec 当前层字段，不包含 spec 父键；其余字段静默忽略。
@@ -206,7 +206,7 @@
     {{- end }}
   {{- end }}
 
-  {{- /* volumeClaimTemplates（PersistentVolumeClaim array）: 可选，空数组省略；逐项校验对象类型后设置 _kind=StatefulSetSpec 并委托 core.persistentVolumeClaim。 */ -}}
+  {{- /* volumeClaimTemplates（PersistentVolumeClaim array）: 可选，空数组省略；上层 _rkind 读取一次后逐项注入该元素，再委托 core.persistentVolumeClaim。 */ -}}
   {{- $_volumeClaimTemplatesRaw := include "base.get" (list . "volumeClaimTemplates") | trim }}
   {{- if $_volumeClaimTemplatesRaw }}
     {{- $_volumeClaimTemplates := $_volumeClaimTemplatesRaw | fromYamlArray }}
@@ -214,11 +214,12 @@
       {{- fail "[apps.statefulSetSpec] volumeClaimTemplates: must be array type" }}
     {{- end }}
     {{- $volumeClaimTemplates := list }}
+    {{- $rkind := include "base.get" (list . "_rkind" (dict "alias" false)) | trim }}
     {{- range $_item := $_volumeClaimTemplates }}
       {{- if not (kindIs "map" $_item) }}
         {{- fail "[apps.statefulSetSpec] volumeClaimTemplates: each item must be object type" }}
       {{- end }}
-      {{- $_ := set $_item "_kind" "StatefulSetSpec" }}
+      {{- $_ := set $_item "_rkind" $rkind }}
       {{- $_rendered := include "core.persistentVolumeClaim" $_item | fromYaml }}
       {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
         {{- fail "[apps.statefulSetSpec] volumeClaimTemplates: core.persistentVolumeClaim returned invalid YAML" }}
