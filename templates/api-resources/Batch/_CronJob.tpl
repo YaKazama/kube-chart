@@ -8,7 +8,7 @@
     - spec (CronJobSpec, 必填): 透传当前上下文委托 batch.cronJobSpec 渲染，并校验返回值为合法 YAML map。
 
   边界:
-    - 固定资源身份并将 _kind 原地设置为 CronJob；不输出 status、文档分隔符或其他资源。
+    - 固定资源身份并将 _kind 与 _rkind 原地设置为 CronJob；_rkind 记录顶层资源 kind 供下游身份判定，不输出 status、文档分隔符或其他资源。
     - metadata 的字段内容由 definitions.objectMeta 收口；spec 字段内容由 batch.cronJobSpec 收口。
     - spec 必填由子模板必填字段与返回非空校验共同保证；本层透传上下文，不解析 spec 键、不合并上下文。
 
@@ -20,6 +20,7 @@
     {{- include "batch.cronJob" . }}
 */ -}}
 {{- define "batch.cronJob" -}}
+  {{- $_ := set . "_rkind" "CronJob" -}}
   {{- $_ := set . "_kind" "CronJob" -}}
 
   {{- /* apiVersion（string）：标识资源使用的版本化 Kubernetes API schema。 */ -}}
