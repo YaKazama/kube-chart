@@ -299,6 +299,106 @@
 
 
 {{- /*
+  校验数值列表按升序排列，支持严格模式。
+
+  行为:
+    - strict=true 要求每个元素大于前一个元素；strict=false 允许相等，禁止下降。
+    - 元素必须为 int、int64 或无小数 float64；其他类型、小数与顺序不满足时中断。
+
+  入参: list [数值 slice, strict(bool)]。
+
+  边界: 只校验顺序与数值类型，不排序、不去重、不改写元素；空 slice 合法。
+
+  返回值: 原列表的 YAML 文本；非法入参或顺序不满足时中断渲染。
+
+  示例:
+    {{- $sorted := include "base.slice.ascending" (list (list 1 2 3) true) | fromYaml }}
+    {{- include "base.slice.ascending" (list (list 1 1) false) }} // 通过
+    {{- include "base.slice.ascending" (list (list 1 1) true) }}  // [base.slice.ascending] element 1: must be greater than previous '1', got '1'
+*/ -}}
+{{- define "base.slice.ascending" -}}
+  {{- if not (and (kindIs "slice" .) (eq (len .) 2)) }}
+    {{- fail (printf "[base.slice.ascending] parameter: must be slice with 2 elements, format: '[values(slice) strict(bool)]', got '%d'" (len .)) }}
+  {{- end }}
+
+  {{- $data := index . 0 }}
+  {{- if not (kindIs "slice" $data) }}
+    {{- fail (printf "[base.slice.ascending] parameter 0: must be slice type, got '%s'" (kindOf $data)) }}
+  {{- end }}
+  {{- $strict := index . 1 }}
+  {{- if not (kindIs "bool" $strict) }}
+    {{- fail (printf "[base.slice.ascending] parameter 1: must be bool type, got '%s'" (kindOf $strict)) }}
+  {{- end }}
+
+  {{- $prev := 0 }}
+  {{- range $i, $v := $data }}
+    {{- $kind := kindOf $v }}
+    {{- if not (or (eq $kind "int") (eq $kind "int64") (eq $kind "float64")) }}
+      {{- fail (printf "[base.slice.ascending] element %d: must be number type, got '%v' (kind: %s)" $i $v $kind) }}
+    {{- end }}
+    {{- if and (eq $kind "float64") (ne $v (floor $v)) }}
+      {{- fail (printf "[base.slice.ascending] element %d: must be integer, got '%v' (kind: float64)" $i $v) }}
+    {{- end }}
+    {{- if gt $i 0 }}
+      {{- if $strict }}
+        {{- if le (int64 $v) (int64 $prev) }}
+          {{- fail (printf "[base.slice.ascending] element %d: must be greater than previous '%v', got '%v'" $i $prev $v) }}
+        {{- end }}
+      {{- else }}
+        {{- if lt (int64 $v) (int64 $prev) }}
+          {{- fail (printf "[base.slice.ascending] element %d: must not be less than previous '%v', got '%v'" $i $prev $v) }}
+        {{- end }}
+      {{- end }}
+    {{- end }}
+    {{- $prev = $v }}
+  {{- end }}
+  {{- toYamlPretty $data }}
+{{- end }}
+
+
+{{- /*
+  校验列表不包含禁止值。
+
+  行为: 禁止值按字符串比较，兼容 int、int64、float64 与 string 的同一字面值；命中任一禁止值时中断。
+
+  入参: list [数据 slice, 禁止值 slice]。
+
+  边界: 只做存在性检查，不转换、不过滤元素；禁止值列表为空时全部通过。
+
+  返回值: 原列表的 YAML 文本；入参非法或命中禁止值时中断渲染。
+
+  示例:
+    {{- $val := include "base.slice.excludes" (list (list 1 2) (list 0)) | fromYaml }}
+    {{- include "base.slice.excludes" (list (list 0 1) (list 0)) }} // [base.slice.excludes] value '0': must not be one of [0]
+*/ -}}
+{{- define "base.slice.excludes" -}}
+  {{- if not (and (kindIs "slice" .) (eq (len .) 2)) }}
+    {{- fail (printf "[base.slice.excludes] parameter: must be slice with 2 elements, format: '[value(slice) forbidden(slice)]', got '%d'" (len .)) }}
+  {{- end }}
+
+  {{- $data := index . 0 }}
+  {{- if not (kindIs "slice" $data) }}
+    {{- fail (printf "[base.slice.excludes] parameter 0: must be slice type, got '%s'" (kindOf $data)) }}
+  {{- end }}
+  {{- $forbidden := index . 1 }}
+  {{- if not (kindIs "slice" $forbidden) }}
+    {{- fail (printf "[base.slice.excludes] parameter 1: must be slice type, got '%s'" (kindOf $forbidden)) }}
+  {{- end }}
+
+  {{- $labels := list }}
+  {{- range $v := $forbidden }}
+    {{- $labels = mustAppend $labels (toString $v) }}
+  {{- end }}
+  {{- range $v := $data }}
+    {{- if mustHas (toString $v) $labels }}
+      {{- fail (printf "[base.slice.excludes] value '%v': must not be one of %v" $v $forbidden) }}
+    {{- end }}
+  {{- end }}
+  {{- toYamlPretty $data }}
+{{- end }}
+
+
+{{- /*
   递归归一化混合类型数据为标准列表。
 
   行为:
