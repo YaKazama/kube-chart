@@ -119,7 +119,7 @@
   {{- end }}
 
   {{- /* iqn（string, 必填）: 解码后 trim 判空，以带引号标量输出。 */ -}}
-  {{- $iqn := include "base.string.normalize" (include "base.get" (list $ctx "iqn" "" false true)) | trim }}
+  {{- $iqn := include "base.string.normalize" (include "base.get" (list $ctx "iqn" (dict "required" true))) | trim }}
   {{- if not $iqn }}
     {{- fail "[definitions.iscsiVolumeSource] iqn: required field is missing or empty" }}
   {{- end }}
@@ -132,7 +132,7 @@
   {{- end }}
 
   {{- /* lun（integer, 必填）: 非负整数，显式 0 输出。 */ -}}
-  {{- $_lunRaw := include "base.scalar.int" (list (include "base.get" (list $ctx "lun" "" false true) | trim) true) }}
+  {{- $_lunRaw := include "base.scalar.int" (list (include "base.get" (list $ctx "lun" (dict "required" true)) | trim) true) }}
   {{- if not $_lunRaw }}
     {{- fail "[definitions.iscsiVolumeSource] lun: required field is missing or empty" }}
   {{- end }}
@@ -140,7 +140,7 @@
   {{- include "base.field" (list "lun" $lun "base.int") }}
 
   {{- /* portals（string array, 可选）: 清洗后逐项归一化，非法元素丢弃，空列表不输出。 */ -}}
-  {{- $_portalsRaw := include "base.get" (list $ctx "portals" "toStrings") | trim }}
+  {{- $_portalsRaw := include "base.get" (list $ctx "portals" (dict "type" "toStrings")) | trim }}
   {{- if $_portalsRaw }}
     {{- $_portalsParsed := $_portalsRaw | fromYamlArray }}
     {{- if eq (include "base.isFromYamlArrayError" $_portalsParsed) "true" }}
@@ -191,7 +191,7 @@
   {{- end }}
 
   {{- /* targetPortal（string, 必填）: host:port 归一化，省略端口补全 :3260。 */ -}}
-  {{- $targetPortal := include "base.string.normalize" (include "base.get" (list $ctx "targetPortal" "" false true)) | trim }}
+  {{- $targetPortal := include "base.string.normalize" (include "base.get" (list $ctx "targetPortal" (dict "required" true))) | trim }}
   {{- if not $targetPortal }}
     {{- fail "[definitions.iscsiVolumeSource] targetPortal: required field is missing or empty" }}
   {{- end }}

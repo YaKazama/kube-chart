@@ -115,7 +115,7 @@ object 使用 `mustMergeOverwrite`；参数顺序等价、最终仍由高优先�
 `base.get` 返回 YAML 字符串。map/list 恢复后执行错误与类型检查。
 
 ```gotemplate
-{{- $labels := include "base.get" (list . "labels" "" false false true "right") | fromYaml }}
+{{- $labels := include "base.get" (list . "labels" (dict "mergeMode" "right")) | fromYaml }}
 {{- if eq (include "base.isFromYamlError" $labels) "true" }}
   {{- fail "[example.template] labels: must be map type" }}
 {{- end }}

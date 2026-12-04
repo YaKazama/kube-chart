@@ -24,7 +24,7 @@
 */ -}}
 {{- define "definitions.resourceClaim" -}}
   {{- /* name（string, 必填）: base.get 承担必填取值，base.string.normalize 按 YAML 标量语义解码并 trim，仅空白等同未设置；校验通过后立即渲染。 */ -}}
-  {{- $_name := include "base.string.normalize" (include "base.get" (list . "name" "" false true)) | trim }}
+  {{- $_name := include "base.string.normalize" (include "base.get" (list . "name" (dict "required" true))) | trim }}
   {{- if not $_name }}
     {{- fail "[definitions.resourceClaim] name: required field must not be blank" }}
   {{- end }}

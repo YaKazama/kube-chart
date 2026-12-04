@@ -55,7 +55,7 @@
     {{- end }}
 
     {{- /* resource（string, 必填）: 解码后判空，再按 K8S.RESOURCE_FIELD 限定为官方支持的资源名；输出调用推迟到 divisor 之后以保持字段顺序。 */ -}}
-    {{- $resource := include "base.string.normalize" (include "base.get" (list $ctx "resource" "" false true)) | trim }}
+    {{- $resource := include "base.string.normalize" (include "base.get" (list $ctx "resource" (dict "required" true))) | trim }}
     {{- if not $resource }}
       {{- fail "[definitions.resourceFieldSelector] resource: required field is missing or empty" }}
     {{- end }}

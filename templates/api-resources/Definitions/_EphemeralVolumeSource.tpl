@@ -23,7 +23,7 @@
 */ -}}
 {{- define "definitions.ephemeralVolumeSource" -}}
   {{- /* volumeClaimTemplate（PersistentVolumeClaimTemplate, 必填）: 必填取值并恢复为 map 后委托 definitions.persistentVolumeClaimTemplate；子模板输出为空时跳过。 */ -}}
-  {{- $_volumeClaimTemplateRaw := include "base.get" (list . "volumeClaimTemplate" "" false true) | fromYaml }}
+  {{- $_volumeClaimTemplateRaw := include "base.get" (list . "volumeClaimTemplate" (dict "required" true)) | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $_volumeClaimTemplateRaw) "true" }}
     {{- fail "[definitions.ephemeralVolumeSource] volumeClaimTemplate: must be map type" }}
   {{- end }}

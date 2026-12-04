@@ -35,7 +35,7 @@
   {{- end }}
 
   {{- /* reference（string, 必填）: 解码后 trim 判空，以带引号标量输出。 */ -}}
-  {{- $reference := include "base.string.normalize" (include "base.get" (list . "reference" "" false true)) | trim }}
+  {{- $reference := include "base.string.normalize" (include "base.get" (list . "reference" (dict "required" true))) | trim }}
   {{- if not $reference }}
     {{- fail "[definitions.imageVolumeSource] reference: required field is missing or empty" }}
   {{- end }}

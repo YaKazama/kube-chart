@@ -27,21 +27,21 @@
   {{- $_const := include "base.env" "" | fromYaml }}
 
   {{- /* minReadySeconds（integer）: 缺失或 null 时不输出，由 API 默认值生效；显式空字符串与仅空白字符串中断；显式 0 与正整数渲染，上限 2147483647。 */ -}}
-  {{- $_minReadySecondsRaw := include "base.get" (list . "minReadySeconds" "" true) }}
+  {{- $_minReadySecondsRaw := include "base.get" (list . "minReadySeconds" (dict "allowEmpty" false)) }}
   {{- if $_minReadySecondsRaw }}
     {{- $_minReadySecondsText := include "base.scalar.int" (list $_minReadySecondsRaw true) }}
     {{- include "base.field" (list "minReadySeconds" (int (include "base.int.range" (list (int (include "base.int" $_minReadySecondsText)) 0 2147483647))) "base.int") }}
   {{- end }}
 
   {{- /* revisionHistoryLimit（integer）: 缺失或 null 时不输出，由 API 默认值生效；显式空字符串与仅空白字符串中断；允许显式 0 并渲染 0，上限 2147483647。 */ -}}
-  {{- $_revisionHistoryLimitRaw := include "base.get" (list . "revisionHistoryLimit" "" true) }}
+  {{- $_revisionHistoryLimitRaw := include "base.get" (list . "revisionHistoryLimit" (dict "allowEmpty" false)) }}
   {{- if $_revisionHistoryLimitRaw }}
     {{- $_revisionHistoryLimitText := include "base.scalar.int" (list $_revisionHistoryLimitRaw true) }}
     {{- include "base.field" (list "revisionHistoryLimit" (int (include "base.int.range" (list (int (include "base.int" $_revisionHistoryLimitText)) 0 2147483647))) "base.int") }}
   {{- end }}
 
   {{- /* selector（LabelSelector）: 必填，清洗字段并以用户标签左优合并基础标签后委托渲染。 */ -}}
-  {{- $_selectorRaw := include "base.get" (list . "selector" "" false true) }}
+  {{- $_selectorRaw := include "base.get" (list . "selector" (dict "required" true)) }}
   {{- if not $_selectorRaw }}
     {{- fail "[apps.daemonSetSpec] selector: required field is missing or null" }}
   {{- end }}

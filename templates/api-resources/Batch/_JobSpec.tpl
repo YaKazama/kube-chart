@@ -36,21 +36,21 @@
   {{- $_const := include "base.env" "" | fromYaml }}
 
   {{- /* activeDeadlineSeconds（integer）: 正整数 int64，缺失或 null 时不输出；显式空字符串与仅空白字符串中断。 */ -}}
-  {{- $_activeDeadlineSecondsRaw := include "base.get" (list . "activeDeadlineSeconds" "" true) }}
+  {{- $_activeDeadlineSecondsRaw := include "base.get" (list . "activeDeadlineSeconds" (dict "allowEmpty" false)) }}
   {{- if $_activeDeadlineSecondsRaw }}
     {{- $_activeDeadlineSecondsText := include "base.scalar.int" (list $_activeDeadlineSecondsRaw true) }}
     {{- include "base.field" (list "activeDeadlineSeconds" (int (include "base.int.range" (list (int (include "base.int" $_activeDeadlineSecondsText)) 1))) "base.int") }}
   {{- end }}
 
   {{- /* backoffLimit（integer）: 非负 int32，显式 0 输出；缺失或 null 不输出，显式空字符串与仅空白字符串中断。 */ -}}
-  {{- $_backoffLimitRaw := include "base.get" (list . "backoffLimit" "" true) }}
+  {{- $_backoffLimitRaw := include "base.get" (list . "backoffLimit" (dict "allowEmpty" false)) }}
   {{- if $_backoffLimitRaw }}
     {{- $_backoffLimitText := include "base.scalar.int" (list $_backoffLimitRaw true) }}
     {{- include "base.field" (list "backoffLimit" (int (include "base.int.range" (list (int (include "base.int" $_backoffLimitText)) 0 2147483647))) "base.int") }}
   {{- end }}
 
   {{- /* backoffLimitPerIndex（integer）: 非负 int32，显式 0 输出；缺失或 null 不输出，显式空字符串与仅空白字符串中断。 */ -}}
-  {{- $_backoffLimitPerIndexRaw := include "base.get" (list . "backoffLimitPerIndex" "" true) }}
+  {{- $_backoffLimitPerIndexRaw := include "base.get" (list . "backoffLimitPerIndex" (dict "allowEmpty" false)) }}
   {{- if $_backoffLimitPerIndexRaw }}
     {{- $_backoffLimitPerIndexText := include "base.scalar.int" (list $_backoffLimitPerIndexRaw true) }}
     {{- include "base.field" (list "backoffLimitPerIndex" (int (include "base.int.range" (list (int (include "base.int" $_backoffLimitPerIndexText)) 0 2147483647))) "base.int") }}
@@ -65,7 +65,7 @@
   {{- end }}
 
   {{- /* completions（integer）: 非负 int32，显式 0 输出；缺失或 null 不输出，显式空字符串与仅空白字符串中断。 */ -}}
-  {{- $_completionsRaw := include "base.get" (list . "completions" "" true) }}
+  {{- $_completionsRaw := include "base.get" (list . "completions" (dict "allowEmpty" false)) }}
   {{- if $_completionsRaw }}
     {{- $_completionsText := include "base.scalar.int" (list $_completionsRaw true) }}
     {{- include "base.field" (list "completions" (int (include "base.int.range" (list (int (include "base.int" $_completionsText)) 0 2147483647))) "base.int") }}
@@ -93,14 +93,14 @@
   {{- end }}
 
   {{- /* maxFailedIndexes（integer）: 非负 int32，显式 0 输出；缺失或 null 不输出，显式空字符串与仅空白字符串中断。 */ -}}
-  {{- $_maxFailedIndexesRaw := include "base.get" (list . "maxFailedIndexes" "" true) }}
+  {{- $_maxFailedIndexesRaw := include "base.get" (list . "maxFailedIndexes" (dict "allowEmpty" false)) }}
   {{- if $_maxFailedIndexesRaw }}
     {{- $_maxFailedIndexesText := include "base.scalar.int" (list $_maxFailedIndexesRaw true) }}
     {{- include "base.field" (list "maxFailedIndexes" (int (include "base.int.range" (list (int (include "base.int" $_maxFailedIndexesText)) 0 2147483647))) "base.int") }}
   {{- end }}
 
   {{- /* parallelism（integer）: 非负 int32，显式 0 输出；缺失或 null 不输出，显式空字符串与仅空白字符串中断。 */ -}}
-  {{- $_parallelismRaw := include "base.get" (list . "parallelism" "" true) }}
+  {{- $_parallelismRaw := include "base.get" (list . "parallelism" (dict "allowEmpty" false)) }}
   {{- if $_parallelismRaw }}
     {{- $_parallelismText := include "base.scalar.int" (list $_parallelismRaw true) }}
     {{- include "base.field" (list "parallelism" (int (include "base.int.range" (list (int (include "base.int" $_parallelismText)) 0 2147483647))) "base.int") }}
@@ -182,7 +182,7 @@
   {{- include "base.field" (list "template" $template "base.map") }}
 
   {{- /* ttlSecondsAfterFinished（integer）: 非负 int32，显式 0 输出；缺失或 null 不输出，显式空字符串与仅空白字符串中断。 */ -}}
-  {{- $_ttlSecondsAfterFinishedRaw := include "base.get" (list . "ttlSecondsAfterFinished" "" true) }}
+  {{- $_ttlSecondsAfterFinishedRaw := include "base.get" (list . "ttlSecondsAfterFinished" (dict "allowEmpty" false)) }}
   {{- if $_ttlSecondsAfterFinishedRaw }}
     {{- $_ttlSecondsAfterFinishedText := include "base.scalar.int" (list $_ttlSecondsAfterFinishedRaw true) }}
     {{- include "base.field" (list "ttlSecondsAfterFinished" (int (include "base.int.range" (list (int (include "base.int" $_ttlSecondsAfterFinishedText)) 0 2147483647))) "base.int") }}

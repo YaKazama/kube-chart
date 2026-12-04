@@ -24,7 +24,7 @@
 {{- define "definitions.configMapEnvSource" -}}
 
   {{- /* name（string, 必填）: 解码后 trim 判空，再按 1123sub 校验并以带引号标量输出。 */ -}}
-  {{- $name := include "base.string.normalize" (include "base.get" (list . "name" "" false true)) | trim }}
+  {{- $name := include "base.string.normalize" (include "base.get" (list . "name" (dict "required" true))) | trim }}
   {{- if not $name }}
     {{- fail "[definitions.configMapEnvSource] name: required field is missing or empty" }}
   {{- end }}

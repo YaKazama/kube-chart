@@ -87,7 +87,7 @@
   {{- end }}
 
   {{- /* path（string, 必填）: 解码后 trim 判空，经 rel 模式归一化并拒绝前导 `..`，再以带引号标量输出。 */ -}}
-  {{- $path := include "base.string.normalize" (include "base.get" (list . "path" "" false true)) | trim }}
+  {{- $path := include "base.string.normalize" (include "base.get" (list . "path" (dict "required" true))) | trim }}
   {{- if not $path }}
     {{- fail "[definitions.clusterTrustBundleProjection] path: required field is missing or empty" }}
   {{- end }}

@@ -46,7 +46,7 @@
   {{- if or (not (kindIs "string" .)) $ctx }}
 
     {{- /* key（string, 必填）: 解码后判空，再按 K8S.DATA_KEY 限定字符集，最后以带引号标量输出。 */ -}}
-    {{- $key := include "base.string.normalize" (include "base.get" (list $ctx "key" "" false true)) | trim }}
+    {{- $key := include "base.string.normalize" (include "base.get" (list $ctx "key" (dict "required" true))) | trim }}
     {{- if not $key }}
       {{- fail "[definitions.secretKeySelector] key: required field is missing or empty" }}
     {{- end }}
@@ -56,7 +56,7 @@
     {{- include "base.field" (list "key" $key "quote") }}
 
     {{- /* name（string, 必填）: 解码后判空，非空时委托 base.rfc 的 1123sub 模式做 RFC1123 Subdomain 与长度校验。 */ -}}
-    {{- $name := include "base.string.normalize" (include "base.get" (list $ctx "name" "" false true)) | trim }}
+    {{- $name := include "base.string.normalize" (include "base.get" (list $ctx "name" (dict "required" true))) | trim }}
     {{- if not $name }}
       {{- fail "[definitions.secretKeySelector] name: required field is missing or empty" }}
     {{- end }}

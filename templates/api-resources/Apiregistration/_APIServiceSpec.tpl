@@ -34,14 +34,14 @@
   {{- end }}
 
   {{- /* group（string, 必填）: 缺失或为空时中断；非空时按 YAML 标量语义解码并以带引号标量输出。 */ -}}
-  {{- $group := include "base.string.normalize" (include "base.get" (list . "group" "" false true)) | trim }}
+  {{- $group := include "base.string.normalize" (include "base.get" (list . "group" (dict "required" true))) | trim }}
   {{- if not $group }}
     {{- fail "[apiregistration.apiServiceSpec] group: required field is missing or empty" }}
   {{- end }}
   {{- include "base.field" (list "group" $group "quote") }}
 
   {{- /* groupPriorityMinimum（integer, 必填）: 缺失或为空时中断；非空时按 YAML 标量语义归一化后经 base.int 归一化并渲染。 */ -}}
-  {{- $_groupPriorityMinimumRaw := include "base.get" (list . "groupPriorityMinimum" "" false true) | trim }}
+  {{- $_groupPriorityMinimumRaw := include "base.get" (list . "groupPriorityMinimum" (dict "required" true)) | trim }}
   {{- if not $_groupPriorityMinimumRaw }}
     {{- fail "[apiregistration.apiServiceSpec] groupPriorityMinimum: required field is missing or empty" }}
   {{- end }}
@@ -93,14 +93,14 @@
   {{- end }}
 
   {{- /* version（string, 必填）: 缺失或为空时中断；非空时按 YAML 标量语义解码并以带引号标量输出。 */ -}}
-  {{- $version := include "base.string.normalize" (include "base.get" (list . "version" "" false true)) | trim }}
+  {{- $version := include "base.string.normalize" (include "base.get" (list . "version" (dict "required" true))) | trim }}
   {{- if not $version }}
     {{- fail "[apiregistration.apiServiceSpec] version: required field is missing or empty" }}
   {{- end }}
   {{- include "base.field" (list "version" $version "quote") }}
 
   {{- /* versionPriority（integer, 必填）: 缺失或为空时中断；非空时按 YAML 标量语义归一化后由 base.int 归一化并校验大于 0。 */ -}}
-  {{- $_versionPriorityRaw := include "base.get" (list . "versionPriority" "" false true) | trim }}
+  {{- $_versionPriorityRaw := include "base.get" (list . "versionPriority" (dict "required" true)) | trim }}
   {{- if not $_versionPriorityRaw }}
     {{- fail "[apiregistration.apiServiceSpec] versionPriority: required field is missing or empty" }}
   {{- end }}

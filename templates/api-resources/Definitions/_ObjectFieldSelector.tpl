@@ -49,7 +49,7 @@
     {{- end }}
 
     {{- /* fieldPath（string, 必填）: 解码后判空，再按 K8S.FIELD_REF 限定为官方支持的路径并集。 */ -}}
-    {{- $fieldPath := include "base.string.normalize" (include "base.get" (list $ctx "fieldPath" "" false true)) | trim }}
+    {{- $fieldPath := include "base.string.normalize" (include "base.get" (list $ctx "fieldPath" (dict "required" true))) | trim }}
     {{- if not $fieldPath }}
       {{- fail "[definitions.objectFieldSelector] fieldPath: required field is missing or empty" }}
     {{- end }}

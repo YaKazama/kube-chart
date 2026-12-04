@@ -28,12 +28,12 @@
 */ -}}
 {{- define "definitions.labelSelectorRequirement" -}}
   {{- /* key（string, 必填）: base.get 承担多层取值、别名识别与必填校验，base.string.normalize 按 YAML 标量语义解码，标签键语法交由 base.labelKey 校验后以带引号标量输出。 */ -}}
-  {{- $key := include "base.labelKey" (list (include "base.string.normalize" (include "base.get" (list . "key" "" false true)) | trim) "definitions.labelSelectorRequirement" "key") }}
+  {{- $key := include "base.labelKey" (list (include "base.string.normalize" (include "base.get" (list . "key" (dict "required" true))) | trim) "definitions.labelSelectorRequirement" "key") }}
   {{- include "base.field" (list "key" (quote $key) "base.rawString") }}
 
   {{- /* operator（string, 必填）: base.get 承担取值与必填校验，base.string.normalize 解码后大小写不敏感归一化为官方枚举值。 */ -}}
   {{- $allows := list "In" "NotIn" "Exists" "DoesNotExist" }}
-  {{- $operator := include "base.string.enum" (list (include "base.string.normalize" (include "base.get" (list . "operator" "" false true)) | trim) $allows) }}
+  {{- $operator := include "base.string.enum" (list (include "base.string.normalize" (include "base.get" (list . "operator" (dict "required" true))) | trim) $allows) }}
   {{- include "base.field" (list "operator" $operator "" $allows) }}
 
   {{- /* values（string array, 可选）: 缺失、空 array 与 null 均不输出；非 array 中断，元素统一转为 string，转换后为空也按空处理。 */ -}}

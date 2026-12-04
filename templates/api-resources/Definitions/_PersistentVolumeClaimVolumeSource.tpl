@@ -29,7 +29,7 @@
 {{- define "definitions.persistentVolumeClaimVolumeSource" -}}
 
   {{- /* claimName（string, 必填）: 解码后 trim 判空，以带引号标量输出。 */ -}}
-  {{- $claimName := include "base.string.normalize" (include "base.get" (list . "claimName" "" false true)) | trim }}
+  {{- $claimName := include "base.string.normalize" (include "base.get" (list . "claimName" (dict "required" true))) | trim }}
   {{- if not $claimName }}
     {{- fail "[definitions.persistentVolumeClaimVolumeSource] claimName: required field is missing or empty" }}
   {{- end }}

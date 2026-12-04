@@ -31,7 +31,7 @@
   {{- $_ := "" }}
 
   {{- /* defaultMode（integer, 可选）: 按 YAML 标量语义归一化后归一化为十进制 int，显式 0 有效；缺失或 null 时省略，显式空字符串与仅空白字符串中断。 */ -}}
-  {{- $_defaultModeRaw := include "base.get" (list . "defaultMode" "" true) | trim }}
+  {{- $_defaultModeRaw := include "base.get" (list . "defaultMode" (dict "allowEmpty" false)) | trim }}
   {{- if $_defaultModeRaw }}
     {{- $defaultMode := (include "base.scalar" $_defaultModeRaw | fromYaml).value | trim }}
     {{- if $defaultMode }}
@@ -66,7 +66,7 @@
   {{- end }}
 
   {{- /* name（string, 必填）: 解码后 trim 判空，再按 1123sub 校验并以带引号标量输出。 */ -}}
-  {{- $name := include "base.string.normalize" (include "base.get" (list . "name" "" false true)) | trim }}
+  {{- $name := include "base.string.normalize" (include "base.get" (list . "name" (dict "required" true))) | trim }}
   {{- if not $name }}
     {{- fail "[definitions.configMapVolumeSource] name: required field is missing or empty" }}
   {{- end }}

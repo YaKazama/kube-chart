@@ -26,7 +26,7 @@
 */ -}}
 {{- define "definitions.podResourceClaim" -}}
   {{- /* name（string, 必填）: base.get 承担必填取值与别名识别，base.string.normalize 按 YAML 标量语义解码并 trim，仅空白等同未设置。 */ -}}
-  {{- $name := include "base.string.normalize" (include "base.get" (list . "name" "" false true)) | trim }}
+  {{- $name := include "base.string.normalize" (include "base.get" (list . "name" (dict "required" true))) | trim }}
   {{- if not $name }}
     {{- fail "[definitions.podResourceClaim] name: required field must not be blank" }}
   {{- end }}

@@ -36,7 +36,7 @@
   {{- end }}
 
   {{- /* failedJobsHistoryLimit（integer, 可选）: 非负 int32，显式 0 输出；缺失或 null 不输出，显式空字符串与仅空白字符串中断。 */ -}}
-  {{- $_failedJobsHistoryLimitRaw := include "base.get" (list . "failedJobsHistoryLimit" "" true) }}
+  {{- $_failedJobsHistoryLimitRaw := include "base.get" (list . "failedJobsHistoryLimit" (dict "allowEmpty" false)) }}
   {{- if $_failedJobsHistoryLimitRaw }}
     {{- $_failedJobsHistoryLimitText := include "base.scalar.int" (list $_failedJobsHistoryLimitRaw true) }}
     {{- include "base.field" (list "failedJobsHistoryLimit" (int (include "base.int.range" (list (int (include "base.int" $_failedJobsHistoryLimitText)) 0 2147483647))) "base.int") }}
@@ -53,7 +53,7 @@
   {{- include "base.field" (list "jobTemplate" $jobTemplate "base.map") }}
 
   {{- /* schedule（string, 必填）: 7 个时间宏或 5 字段 Linux crontab，正则校验失败时中断。 */ -}}
-  {{- $schedule := include "base.string.normalize" (include "base.get" (list . "schedule" "" false true)) | trim }}
+  {{- $schedule := include "base.string.normalize" (include "base.get" (list . "schedule" (dict "required" true))) | trim }}
   {{- if not $schedule }}
     {{- fail "[batch.cronJobSpec] schedule: required field is missing or empty" }}
   {{- end }}
@@ -63,14 +63,14 @@
   {{- include "base.field" (list "schedule" $schedule "quote") }}
 
   {{- /* startingDeadlineSeconds（integer, 可选）: 非负 int64，显式 0 输出；缺失或 null 不输出，显式空字符串与仅空白字符串中断。 */ -}}
-  {{- $_startingDeadlineSecondsRaw := include "base.get" (list . "startingDeadlineSeconds" "" true) }}
+  {{- $_startingDeadlineSecondsRaw := include "base.get" (list . "startingDeadlineSeconds" (dict "allowEmpty" false)) }}
   {{- if $_startingDeadlineSecondsRaw }}
     {{- $_startingDeadlineSecondsText := include "base.scalar.int" (list $_startingDeadlineSecondsRaw true) }}
     {{- include "base.field" (list "startingDeadlineSeconds" (int (include "base.int.range" (list (int (include "base.int" $_startingDeadlineSecondsText)) 0))) "base.int") }}
   {{- end }}
 
   {{- /* successfulJobsHistoryLimit（integer, 可选）: 非负 int32，显式 0 输出；缺失或 null 不输出，显式空字符串与仅空白字符串中断。 */ -}}
-  {{- $_successfulJobsHistoryLimitRaw := include "base.get" (list . "successfulJobsHistoryLimit" "" true) }}
+  {{- $_successfulJobsHistoryLimitRaw := include "base.get" (list . "successfulJobsHistoryLimit" (dict "allowEmpty" false)) }}
   {{- if $_successfulJobsHistoryLimitRaw }}
     {{- $_successfulJobsHistoryLimitText := include "base.scalar.int" (list $_successfulJobsHistoryLimitRaw true) }}
     {{- include "base.field" (list "successfulJobsHistoryLimit" (int (include "base.int.range" (list (int (include "base.int" $_successfulJobsHistoryLimitText)) 0 2147483647))) "base.int") }}

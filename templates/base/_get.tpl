@@ -6,7 +6,7 @@
     - 每个数据源内部，非空同级 <叶子>Alias 先于规范键生效，空别名回退规范键；别名不跨数据源。
     - 标量取首个非空值（显式 null 视为空）；Map 和 slice 按合并模式跨数据源合并，并支持必填校验与类型转换。
     - basic 分支的整数值 float64 以十进制整数文本序列化，避免科学计数法；其他标量保持 YAML 序列化。
-    - empty 为 true 时，去除首尾空白后为空的 string 叶子值按未命中处理并记录；遍历结束后仅记录到显式空字符串而最终无值时中断。
+    - allowEmpty 为 false 时，去除首尾空白后为空的 string 叶子值按未命中处理并记录；遍历结束后仅记录到显式空字符串而最终无值时中断。
     - 调试模式输出取值过程。
 
   合并模式:
@@ -14,24 +14,24 @@
     - List: "concat"(默认) 按数据源顺序拼接并去重；"replace" 用后命中的非空 list 替换累计结果。
     - 合并模式为空时按目标类型选择默认值；非空时必须是目标类型的合法值，否则中断。
 
-  入参: list [上下文, 点分路径, 强制类型, empty, 必填校验, 别名, 合并模式, 调试]；前两项必填，后六项可选。
-    - 强制类型: 空字符串或 int、int64、float64、atoi、toString、toStrings、toDecimal、quote、squote。
-    - empty、必填校验、别名、调试: bool；别名默认 true，其余默认 false。
-    - 合并模式: 空字符串或 map 的 left/right、list 的 concat/replace。
-    - 前置可选参数必须按真实语义传入；仅为定位后续参数时，只能传入该参数自身的默认值。
-    - 业务模板必须对规格定义为必填的字段传 true，对可选字段使用默认 false；不得用 false 规避必填语义。
+  入参: list [上下文, 点分路径, (dict 选项)]；前两项必填，选项 dict 可省略，省略等价于空 dict。
+    - 选项键严格为 type、allowEmpty、required、alias、mergeMode、debug，大小写敏感；出现未知键时中断。
+    - type: 空字符串或 int、int64、float64、atoi、toString、toStrings、toDecimal、quote、squote。
+    - allowEmpty、required、alias、debug: bool，默认分别为 true、false、true、false。
+    - mergeMode: 空字符串或 map 的 left/right、list 的 concat/replace。
+    - 业务模板必须对规格定义为必填的字段传 required=true，对可选字段使用默认 false；不得用 false 规避必填语义。
 
-  边界: 只处理取值、合并与序列化；不定义字段默认值或业务校验规则；empty 只影响显式空字符串的追踪与失败，不改变其他字段类型的空值语义。
+  边界: 只处理取值、合并与序列化；不定义字段默认值或业务校验规则；allowEmpty 只影响显式空字符串的追踪与失败，不改变其他字段类型的空值语义。
 
   返回值: 可由 fromYaml 解析的 YAML 字符串。
 
   示例:
     {{- $val := include "base.get" (list . "image.repository") | fromYaml }}
-    {{- $repo := include "base.get" (list . "image.repository" "toString") | fromYaml }}
-    {{- $labels := include "base.get" (list . "labels" "" false false true "right") | fromYaml }}
-    {{- $replicas := include "base.get" (list . "replicas" "" true) | fromYaml }}
-    {{- $name := include "base.get" (list . "name" "" false true) | fromYaml }}
-    {{- $internal := include "base.get" (list . "_kind" "" false false false) | fromYaml }}
+    {{- $repo := include "base.get" (list . "image.repository" (dict "type" "toString")) | fromYaml }}
+    {{- $labels := include "base.get" (list . "labels" (dict "mergeMode" "right")) | fromYaml }}
+    {{- $replicas := include "base.get" (list . "replicas" (dict "allowEmpty" false)) | fromYaml }}
+    {{- $name := include "base.get" (list . "name" (dict "required" true)) | fromYaml }}
+    {{- $internal := include "base.get" (list . "_kind" (dict "alias" false)) | fromYaml }}
 */ -}}
 {{- define "base.get" -}}
   {{- /* Step 1: 参数校验 */}}
@@ -41,38 +41,35 @@
   {{- if lt (len .) 2 }}
     {{- fail (printf "[base.get] at least 2 parameters required (context, dot-path), got '%d'" (len .)) }}
   {{- end }}
-  {{- if gt (len .) 8 }}
-    {{- fail (printf "[base.get] at most 8 parameters allowed, got '%d'" (len .)) }}
+  {{- if gt (len .) 3 }}
+    {{- fail (printf "[base.get] at most 3 parameters allowed, got '%d'" (len .)) }}
   {{- end }}
 
-  {{- /* Step 2: 按位置解析参数 */}}
+  {{- /* Step 2: 解析选项 dict */}}
   {{- $root := index . 0 }}
   {{- $keyPath := index . 1 }}
-  {{- $type := "" }}
-  {{- $empty := false }}
-  {{- $required := false }}
-  {{- $alias := true }}
-  {{- $mergeMode := "" }}
-  {{- $debug := false }}
+  {{- $opts := dict "type" "" "allowEmpty" true "required" false "alias" true "mergeMode" "" "debug" false }}
 
   {{- if ge (len .) 3 }}
-    {{- $type = index . 2 }}
+    {{- $input := index . 2 }}
+    {{- if not (kindIs "map" $input) }}
+      {{- fail (printf "[base.get] options: expected dict type, got '%v' (kind: %s)" $input (kindOf $input)) }}
+    {{- end }}
+    {{- range $k, $v := $input }}
+      {{- if not (hasKey $opts $k) }}
+        {{- fail (printf "[base.get] options: unknown key '%s' with value '%v' (kind: %s)" $k $v (kindOf $v)) }}
+      {{- end }}
+      {{- $_ := set $opts $k $v }}
+    {{- end }}
   {{- end }}
-  {{- if ge (len .) 4 }}
-    {{- $empty = index . 3 }}
-  {{- end }}
-  {{- if ge (len .) 5 }}
-    {{- $required = index . 4 }}
-  {{- end }}
-  {{- if ge (len .) 6 }}
-    {{- $alias = index . 5 }}
-  {{- end }}
-  {{- if ge (len .) 7 }}
-    {{- $mergeMode = index . 6 }}
-  {{- end }}
-  {{- if ge (len .) 8 }}
-    {{- $debug = index . 7 }}
-  {{- end }}
+
+  {{- $type := get $opts "type" }}
+  {{- $allowEmpty := get $opts "allowEmpty" }}
+  {{- $required := get $opts "required" }}
+  {{- $alias := get $opts "alias" }}
+  {{- $mergeMode := get $opts "mergeMode" }}
+  {{- $debug := get $opts "debug" }}
+  {{- $empty := not $allowEmpty }}
 
   {{- if not (kindIs "string" $keyPath) }}
     {{- fail (printf "[base.get] dot-path: expected string type, got '%v' (kind: %s)" $keyPath (kindOf $keyPath)) }}
@@ -84,10 +81,10 @@
     {{- fail (printf "[base.get] type: expected string type, got '%v' (kind: %s)" $type (kindOf $type)) }}
   {{- end }}
   {{- if and $type (not (has $type (list "int" "int64" "float64" "atoi" "toString" "toStrings" "toDecimal" "quote" "squote"))) }}
-    {{- fail (printf "[base.get] type: unknown type '%s'" $type) }}
+    {{- fail (printf "[base.get] type: unknown type '%s', expected one of: int, int64, float64, atoi, toString, toStrings, toDecimal, quote, squote" $type) }}
   {{- end }}
-  {{- if not (kindIs "bool" $empty) }}
-    {{- fail (printf "[base.get] empty: expected bool type, got '%v' (kind: %s)" $empty (kindOf $empty)) }}
+  {{- if not (kindIs "bool" $allowEmpty) }}
+    {{- fail (printf "[base.get] allowEmpty: expected bool type, got '%v' (kind: %s)" $allowEmpty (kindOf $allowEmpty)) }}
   {{- end }}
   {{- if not (kindIs "bool" $required) }}
     {{- fail (printf "[base.get] required: expected bool type, got '%v' (kind: %s)" $required (kindOf $required)) }}

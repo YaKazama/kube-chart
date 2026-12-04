@@ -89,7 +89,7 @@
   {{- end }}
 
   {{- /* tolerationSeconds（integer, 可选）: 缺失或 null 时不输出，显式空字符串与仅空白字符串中断；原生负整数按 0 输出，其他非法形态中断。 */ -}}
-  {{- $_tolerationSecondsRaw := include "base.get" (list . "tolerationSeconds" "" true) | trim }}
+  {{- $_tolerationSecondsRaw := include "base.get" (list . "tolerationSeconds" (dict "allowEmpty" false)) | trim }}
   {{- $_tolerationSecondsText := "" }}
   {{- if $_tolerationSecondsRaw }}
     {{- $_tolerationSecondsScalar := include "base.scalar" $_tolerationSecondsRaw | fromYaml }}

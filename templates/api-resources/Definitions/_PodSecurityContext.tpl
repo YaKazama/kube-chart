@@ -73,7 +73,7 @@
   {{- include "definitions.podSecurityContext.struct" (dict "key" "appArmorProfile" "define" "definitions.appArmorProfile" "raw" (include "base.get" (list . "appArmorProfile"))) }}
 
   {{- /* fsGroup（integer, 可选）: 缺失或 null 时不输出，显式空字符串与仅空白字符串中断；按 YAML 标量语义归一化后交 base.int.positive，显式 0 有效，负值中断。 */ -}}
-  {{- $_fsGroupRaw := include "base.get" (list . "fsGroup" "" true) | trim }}
+  {{- $_fsGroupRaw := include "base.get" (list . "fsGroup" (dict "allowEmpty" false)) | trim }}
   {{- $_fsGroupText := include "base.scalar.int" (list $_fsGroupRaw true) }}
   {{- if $_fsGroupText }}
     {{- $_fsGroupValue := include "base.int.positive" $_fsGroupText }}
@@ -89,7 +89,7 @@
   {{- end }}
 
   {{- /* runAsGroup（integer, 可选）: 同 fsGroup。 */ -}}
-  {{- $_runAsGroupRaw := include "base.get" (list . "runAsGroup" "" true) | trim }}
+  {{- $_runAsGroupRaw := include "base.get" (list . "runAsGroup" (dict "allowEmpty" false)) | trim }}
   {{- $_runAsGroupText := include "base.scalar.int" (list $_runAsGroupRaw true) }}
   {{- if $_runAsGroupText }}
     {{- $_runAsGroupValue := include "base.int.positive" $_runAsGroupText }}
@@ -103,7 +103,7 @@
   {{- end }}
 
   {{- /* runAsUser（integer, 可选）: 同 fsGroup。 */ -}}
-  {{- $_runAsUserRaw := include "base.get" (list . "runAsUser" "" true) | trim }}
+  {{- $_runAsUserRaw := include "base.get" (list . "runAsUser" (dict "allowEmpty" false)) | trim }}
   {{- $_runAsUserText := include "base.scalar.int" (list $_runAsUserRaw true) }}
   {{- if $_runAsUserText }}
     {{- $_runAsUserValue := include "base.int.positive" $_runAsUserText }}
@@ -172,7 +172,7 @@
 
       {{- $sysctl := dict }}
       {{- range $_name := list "name" "value" }}
-        {{- $_value := include "base.string.normalize" (include "base.get" (list $_item $_name "toString")) | trim }}
+        {{- $_value := include "base.string.normalize" (include "base.get" (list $_item $_name (dict "type" "toString"))) | trim }}
         {{- $_ := set $sysctl $_name $_value }}
       {{- end }}
 

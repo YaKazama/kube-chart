@@ -1,0 +1,86 @@
+# 修正 base.get 入参格式任务
+
+## 实施
+
+- [x] T1 `templates/base/_get.tpl`：改为选项 dict 入参协议，新增严格键集（含 `allowEmpty`）、默认值读取与未知键校验，`type` 非法值失败信息包含允许类型集合；Step 6.2 与 Step 7 的空字符串开关改为 `allowEmpty=false`；同步契约注释的「行为」「入参」「边界」说明与 6 个示例；对应 `选项 dict 取代位置式可选参数`、`严格键集与单处默认值`、`取值流程不变`、`迁移映射`。
+- [x] T2 `templates/api-resources/Apiregistration/_APIServiceSpec.tpl`：改写 4 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T3 `templates/api-resources/Apps/_DaemonSetSpec.tpl`：改写 2 处 `allowEmpty=false`、1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T4 `templates/api-resources/Apps/_DeploymentSpec.tpl`：改写 4 处 `allowEmpty=false`、1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T5 `templates/api-resources/Apps/_ReplicaSetSpec.tpl`：改写 2 处 `allowEmpty=false`、1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T6 `templates/api-resources/Apps/_StatefulSetSpec.tpl`：改写 4 处 `allowEmpty=false`、2 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T7 `templates/api-resources/Batch/_CronJobSpec.tpl`：改写 3 处 `allowEmpty=false`、1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T8 `templates/api-resources/Batch/_JobSpec.tpl`：改写 7 处 `allowEmpty=false` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T9 `templates/api-resources/Core/_PersistentVolumeClaim.tpl`：改写 1 处 `required=true`、1 处 `alias=false` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T10 `templates/api-resources/Core/_PodSpec.tpl`：改写 2 处 `allowEmpty=false`、1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T11 `templates/api-resources/Definitions/_AppArmorProfile.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T12 `templates/api-resources/Definitions/_CSIVolumeSource.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T13 `templates/api-resources/Definitions/_ClusterTrustBundleProjection.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T14 `templates/api-resources/Definitions/_ConfigMapEnvSource.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T15 `templates/api-resources/Definitions/_ConfigMapKeySelector.tpl`：改写 2 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T16 `templates/api-resources/Definitions/_ConfigMapProjection.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T17 `templates/api-resources/Definitions/_ConfigMapVolumeSource.tpl`：改写 1 处 `allowEmpty=false`、1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T18 `templates/api-resources/Definitions/_Container.tpl`：改写 2 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T19 `templates/api-resources/Definitions/_ContainerPort.tpl`：改写 1 处 `allowEmpty=false`、1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T20 `templates/api-resources/Definitions/_ContainerRestartRule.tpl`：改写 2 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T21 `templates/api-resources/Definitions/_ContainerRestartRuleOnExitCodes.tpl`：改写 2 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T22 `templates/api-resources/Definitions/_DownwardAPIVolumeFile.tpl`：改写 1 处 `allowEmpty=false`、1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T23 `templates/api-resources/Definitions/_DownwardAPIVolumeSource.tpl`：改写 1 处 `allowEmpty=false` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T24 `templates/api-resources/Definitions/_EnvVar.tpl`：改写 1 处 `type="toString"`、1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T25 `templates/api-resources/Definitions/_EphemeralVolumeSource.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T26 `templates/api-resources/Definitions/_ExecAction.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T27 `templates/api-resources/Definitions/_FileKeySelector.tpl`：改写 3 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T28 `templates/api-resources/Definitions/_GRPCAction.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T29 `templates/api-resources/Definitions/_HTTPGetAction.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T30 `templates/api-resources/Definitions/_HTTPHeader.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T31 `templates/api-resources/Definitions/_HostPathVolumeSource.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T32 `templates/api-resources/Definitions/_ISCSIVolumeSource.tpl`：改写 1 处 `type="toStrings"`、3 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T33 `templates/api-resources/Definitions/_ImageVolumeSource.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T34 `templates/api-resources/Definitions/_KeyToPath.tpl`：改写 1 处 `allowEmpty=false`、2 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T35 `templates/api-resources/Definitions/_LabelSelector.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T36 `templates/api-resources/Definitions/_LabelSelectorRequirement.tpl`：改写 2 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T37 `templates/api-resources/Definitions/_NFSVolumeSource.tpl`：改写 2 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T38 `templates/api-resources/Definitions/_NodeSelector.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T39 `templates/api-resources/Definitions/_NodeSelectorRequirement.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T40 `templates/api-resources/Definitions/_ObjectFieldSelector.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T41 `templates/api-resources/Definitions/_ObjectMeta.tpl`：改写 2 处 `alias=false` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T42 `templates/api-resources/Definitions/_PersistentVolumeClaimTemplate.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T43 `templates/api-resources/Definitions/_PersistentVolumeClaimVolumeSource.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T44 `templates/api-resources/Definitions/_PodAffinityTerm.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T45 `templates/api-resources/Definitions/_PodCertificateProjection.tpl`：改写 1 处 `allowEmpty=false`、2 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T46 `templates/api-resources/Definitions/_PodResourceClaim.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T47 `templates/api-resources/Definitions/_PodSecurityContext.tpl`：改写 1 处 `type="toString"`、3 处 `allowEmpty=false` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T48 `templates/api-resources/Definitions/_Probe.tpl`：改写 1 处 `allowEmpty=false` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T49 `templates/api-resources/Definitions/_ProjectedVolumeSource.tpl`：改写 1 处 `allowEmpty=false` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T50 `templates/api-resources/Definitions/_ResourceClaim.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T51 `templates/api-resources/Definitions/_ResourceFieldSelector.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T52 `templates/api-resources/Definitions/_ResourceRequirements.tpl`：改写 1 处 `alias=false` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T53 `templates/api-resources/Definitions/_RollingUpdateStatefulSetStrategy.tpl`：改写 1 处 `allowEmpty=false` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T54 `templates/api-resources/Definitions/_SeccompProfile.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T55 `templates/api-resources/Definitions/_SecretEnvSource.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T56 `templates/api-resources/Definitions/_SecretKeySelector.tpl`：改写 2 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T57 `templates/api-resources/Definitions/_SecretProjection.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T58 `templates/api-resources/Definitions/_SecretVolumeSource.tpl`：改写 1 处 `allowEmpty=false`、1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T59 `templates/api-resources/Definitions/_SecurityContext.tpl`：改写 2 处 `allowEmpty=false` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T60 `templates/api-resources/Definitions/_ServiceAccountTokenProjection.tpl`：改写 1 处 `allowEmpty=false`、1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T61 `templates/api-resources/Definitions/_SleepAction.tpl`：改写 1 处 `allowEmpty=false` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T62 `templates/api-resources/Definitions/_StatefulSetOrdinals.tpl`：改写 1 处 `allowEmpty=false` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T63 `templates/api-resources/Definitions/_Sysctl.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T64 `templates/api-resources/Definitions/_TCPSocketAction.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T65 `templates/api-resources/Definitions/_Toleration.tpl`：改写 1 处 `allowEmpty=false` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T66 `templates/api-resources/Definitions/_TopologySpreadConstraint.tpl`：改写 1 处 `allowEmpty=false`、3 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T67 `templates/api-resources/Definitions/_TypedLocalObjectReference.tpl`：改写 2 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T68 `templates/api-resources/Definitions/_TypedObjectReference.tpl`：改写 2 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T69 `templates/api-resources/Definitions/_Volume.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T70 `templates/api-resources/Definitions/_WeightedPodAffinityTerm.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T71 `templates/api-resources/Old/_ServiceReference.tpl`：改写 1 处 `allowEmpty=false`、1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T72 `templates/base/_fileRefs.tpl`：改写 1 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T73 `templates/base/_k8s.tpl`：改写 2 处 `type="toString"`、2 处 `required=true` 的 `base.get` 调用为选项 dict；对应 `调用点迁移`、`迁移映射`。
+- [x] T74 `openspec/references/core-capabilities.md`：把 `## base.get` 的调用格式、必填/别名/强制类型、中断边界与 `allowEmpty` 语义条目改为选项 dict 描述，删除位置参数与占位值说明；对应 `参考文档同步`。
+- [x] T75 `openspec/references/template-snippets.md`：把 `### base.get 取值` 示例改为选项 dict；对应 `参考文档同步`。
+
+## 验证
+
+- [x] V1 `/tmp/sd-kube-chart/` 成功矩阵：验证两项入参、空选项 dict、`type` 的 9 个合法值、`allowEmpty`、`required`、`alias`、map 的 `left`/`right`、list 的 `concat`/`replace`、`debug`，以及 6 个头注释示例的等价调用渲染。
+- [x] V2 `/tmp/sd-kube-chart/` 失败矩阵：验证 1 项与 4 项入参、第三项非 dict、未知键、大小写不符键、bool 选项非 bool、`type` 非法枚举（失败信息包含允许类型集合）、`mergeMode` 与集合类型不匹配均按预期中断，失败信息包含 `[base.get]`、选项名与实际值/类型。
+- [x] V3 `/tmp/sd-kube-chart/` 回归矩阵：对 72 个受影响文件的 136 处迁移调用，以迁移前记录的 `helm template` 输出为基线，迁移后重放并逐字比较；覆盖 `type=toString`、`type=toStrings`、`allowEmpty=false`、`required=true`、`alias=false` 与 `mergeMode=right`。
+- [x] V4 `/tmp/sd-kube-chart/` 静态核对：执行 `helm lint`；扫描 `templates/` 确认不存在第三项非 dict 或超过 3 项的 `base.get` 调用；扫描两份参考文档确认只描述新格式。

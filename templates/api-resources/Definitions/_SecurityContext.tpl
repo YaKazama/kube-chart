@@ -100,7 +100,7 @@
   {{- end }}
 
   {{- /* runAsGroup（integer, 可选）: 缺失或 null 时不输出，显式空字符串与仅空白字符串中断；按 YAML 标量语义归一化后交 base.int.positive，显式 0 有效，负值中断。 */ -}}
-  {{- $_runAsGroupRaw := include "base.get" (list . "runAsGroup" "" true) | trim }}
+  {{- $_runAsGroupRaw := include "base.get" (list . "runAsGroup" (dict "allowEmpty" false)) | trim }}
   {{- $_runAsGroupText := include "base.scalar.int" (list $_runAsGroupRaw true) }}
   {{- if $_runAsGroupText }}
     {{- $_runAsGroupValue := include "base.int.positive" $_runAsGroupText }}
@@ -114,7 +114,7 @@
   {{- end }}
 
   {{- /* runAsUser（integer, 可选）: 同 runAsGroup，非负整数，负值中断。 */ -}}
-  {{- $_runAsUserRaw := include "base.get" (list . "runAsUser" "" true) | trim }}
+  {{- $_runAsUserRaw := include "base.get" (list . "runAsUser" (dict "allowEmpty" false)) | trim }}
   {{- $_runAsUserText := include "base.scalar.int" (list $_runAsUserRaw true) }}
   {{- if $_runAsUserText }}
     {{- $_runAsUserValue := include "base.int.positive" $_runAsUserText }}

@@ -31,7 +31,7 @@
   {{- $const := include "base.env" "" | fromYaml }}
 
   {{- /* _kind（string, 可选）: 由 core.podSpec 写入的内部私有 PodSpec 标记，固定按字面键读取且不参与别名识别，用于收窄资源键范围并忽略 claims。 */ -}}
-  {{- $kind := include "base.get" (list . "_kind" "" false false false) | trim }}
+  {{- $kind := include "base.get" (list . "_kind" (dict "alias" false)) | trim }}
 
   {{- /* claims（ResourceClaim array, 可选）: string 简写按空格和逗号拆分为 name、request，map 项原样委托；Pod 级调用直接忽略。 */ -}}
   {{- $_claimsRaw := include "base.get" (list . "claims") | trim }}

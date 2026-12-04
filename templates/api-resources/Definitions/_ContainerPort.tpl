@@ -59,8 +59,8 @@
 
   {{- else if eq $_contextKind "map" }}
     {{- /* 端口为整数或纯数字字符串: 按 YAML 标量语义归一化后 trim，保持 base.port 的纯数字入参契约。 */ -}}
-    {{- $containerPort = (include "base.scalar" (include "base.get" (list . "containerPort" "" false true)) | fromYaml).value | trim }}
-    {{- $hostPort = (include "base.scalar" (include "base.get" (list . "hostPort" "" true)) | fromYaml).value | trim }}
+    {{- $containerPort = (include "base.scalar" (include "base.get" (list . "containerPort" (dict "required" true))) | fromYaml).value | trim }}
+    {{- $hostPort = (include "base.scalar" (include "base.get" (list . "hostPort" (dict "allowEmpty" false))) | fromYaml).value | trim }}
 
     {{- /* 字符串字段: 由 base.string.normalize 解码 YAML 标量后再 trim。 */ -}}
     {{- $hostIP = include "base.string.normalize" (include "base.get" (list . "hostIP")) | trim }}

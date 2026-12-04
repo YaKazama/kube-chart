@@ -48,7 +48,7 @@
   {{- $_ := "" }}
 
   {{- /* name（string, 必填）: 小写后按 RFC1123 Label 校验。 */ -}}
-  {{- $name := include "base.string.normalize" (include "base.get" (list . "name" "" false true)) | trim | lower }}
+  {{- $name := include "base.string.normalize" (include "base.get" (list . "name" (dict "required" true))) | trim | lower }}
   {{- if not $name }}
     {{- fail "[definitions.volume] name: required field is missing or empty" }}
   {{- end }}

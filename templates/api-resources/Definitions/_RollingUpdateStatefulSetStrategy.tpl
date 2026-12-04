@@ -36,7 +36,7 @@
   {{- end }}
 
   {{- /* partition（integer）: 按 YAML 标量语义归一化后按 [0, 2147483647] 校验；缺失或 null 时不输出，显式空字符串与仅空白字符串中断；显式 0 输出。 */ -}}
-  {{- $_partitionRaw := include "base.get" (list . "partition" "" true) | trim }}
+  {{- $_partitionRaw := include "base.get" (list . "partition" (dict "allowEmpty" false)) | trim }}
   {{- if $_partitionRaw }}
     {{- $_partitionText := include "base.scalar.int" (list $_partitionRaw true) }}
     {{- include "base.field" (list "partition" (int (include "base.int.range" (list (int (include "base.int" $_partitionText)) 0 2147483647))) "base.int") }}

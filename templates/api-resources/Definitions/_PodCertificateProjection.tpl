@@ -67,7 +67,7 @@
   {{- end }}
 
   {{- /* keyType（string, 必填）: 解码后 trim 判空，大小写不敏感匹配六个官方枚举值。 */ -}}
-  {{- $keyType := include "base.string.normalize" (include "base.get" (list . "keyType" "" false true)) | trim }}
+  {{- $keyType := include "base.string.normalize" (include "base.get" (list . "keyType" (dict "required" true))) | trim }}
   {{- if not $keyType }}
     {{- fail "[definitions.podCertificateProjection] keyType: required field is missing or empty" }}
   {{- end }}
@@ -76,7 +76,7 @@
   {{- include "base.field" (list "keyType" $keyType "" $allows) }}
 
   {{- /* maxExpirationSeconds（integer, 可选）: 按 YAML 标量语义归一化后归一化为整数并校验 3600-7862400；缺失或 null 时省略，显式空字符串与仅空白字符串中断。 */ -}}
-  {{- $_maxExpirationSecondsRaw := include "base.get" (list . "maxExpirationSeconds" "" true) | trim }}
+  {{- $_maxExpirationSecondsRaw := include "base.get" (list . "maxExpirationSeconds" (dict "allowEmpty" false)) | trim }}
   {{- if $_maxExpirationSecondsRaw }}
     {{- $maxExpirationSeconds := include "base.scalar.int" (list $_maxExpirationSecondsRaw true) }}
     {{- if $maxExpirationSeconds }}
@@ -87,7 +87,7 @@
   {{- end }}
 
   {{- /* signerName（string, 必填）: 解码后 trim 判空，以带引号标量输出。 */ -}}
-  {{- $signerName := include "base.string.normalize" (include "base.get" (list . "signerName" "" false true)) | trim }}
+  {{- $signerName := include "base.string.normalize" (include "base.get" (list . "signerName" (dict "required" true))) | trim }}
   {{- if not $signerName }}
     {{- fail "[definitions.podCertificateProjection] signerName: required field is missing or empty" }}
   {{- end }}

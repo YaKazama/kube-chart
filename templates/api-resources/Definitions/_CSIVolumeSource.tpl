@@ -40,7 +40,7 @@
 {{- define "definitions.csiVolumeSource" -}}
 
   {{- /* driver（string, 必填）: 经 base.get 与 YAML 标量解码后 trim 判空；非空时以带引号标量输出。 */ -}}
-  {{- $driver := include "base.string.normalize" (include "base.get" (list . "driver" "" false true)) | trim }}
+  {{- $driver := include "base.string.normalize" (include "base.get" (list . "driver" (dict "required" true))) | trim }}
   {{- if not $driver }}
     {{- fail "[definitions.csiVolumeSource] driver: required field is missing or empty" }}
   {{- end }}
