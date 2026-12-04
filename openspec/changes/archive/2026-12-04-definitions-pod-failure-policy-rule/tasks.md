@@ -14,3 +14,5 @@
 - [x] V5 同上：`onPodConditions` 提供 1 项、3 项、20 项时渲染成功，输出顺序与输入一致且项数相同；`[]` 与 21 项分别渲染失败并给出元素数量；元素为 string 时渲染失败并指出 `onPodConditions[<index>]`；string、number、object 输入渲染失败并指出 `onPodConditions`。
 - [x] V6 同上：上下文额外包含 `foo` 时渲染不中断且输出不含 `foo`；成功输出不含 `podFailurePolicy`、`rules`、`status`、`apiVersion`、`kind`。
 - [x] V7 同上（加载真实 `_PodFailurePolicy.tpl` 与 `definitions.podFailurePolicyRule` 同名 fixture）：`rules` 20 项渲染成功；21 项以 `[definitions.podFailurePolicy] rules: must contain 1-20 items, got '21'` 中断；空数组以 `[base.get] 'rules'` 中断。
+- [x] V8 同上（加载真实 `_PodFailurePolicy.tpl`、真实 `_PodFailurePolicyRule.tpl` 与两个孙级同名 fixture）：`rules` 中 4 种合法 `action` 均渲染成功并输出对应官方拼写；把子模板 fixture 替换为返回非法 YAML 时以 `[definitions.podFailurePolicy] rules[0]: definitions.podFailurePolicyRule returned invalid YAML` 中断；不验证已删除的空输出分支。
+- [x] V9 静态检查两个写文件 `templates/api-resources/Definitions/_PodFailurePolicy.tpl` 与 `templates/api-resources/Definitions/_PodFailurePolicyRule.tpl` 的注释位置、空白、冲突标记、块开闭与文件末尾换行；均无冲突标记、无 tab、无 CRLF、块开闭匹配且末尾单换行；不声明完整 Chart 发布检查。
