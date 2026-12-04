@@ -11,10 +11,10 @@
     - manualSelector (boolean, 可选): 仅接受 true/false，缺失时不输出。
     - maxFailedIndexes (integer, 可选): 非负 int32，显式 0 输出；缺失或 null 时不输出，显式空字符串与仅空白字符串中断。
     - parallelism (integer, 可选): 非负 int32，显式 0 输出；缺失或 null 时不输出，显式空字符串与仅空白字符串中断。
-    - podFailurePolicy (PodFailurePolicy, 可选): 原生 map 委托 definitions.podFailurePolicy 渲染；空输出省略。
+    - podFailurePolicy (PodFailurePolicy, 可选): 原生 map 委托 definitions.podFailurePolicy 渲染；恢复为空 map 或子模板空输出时省略，非 map 中断。
     - podReplacementPolicy (string, 可选): 大小写不敏感归一化为 Failed 或 TerminatingOrFailed；缺失时不输出。
-    - selector (LabelSelector, 可选): 原生 map 委托 definitions.labelSelector 渲染；空输出省略。
-    - successPolicy (SuccessPolicy, 可选): 原生 map 委托 definitions.successPolicy 渲染；空输出省略。
+    - selector (LabelSelector, 可选): 原生 map 委托 definitions.labelSelector 渲染；恢复为空 map 或子模板空输出时省略，非 map 中断。
+    - successPolicy (SuccessPolicy, 可选): 原生 map 委托 definitions.successPolicy 渲染；恢复为空 map 或子模板空输出时省略，非 map 中断。
     - suspend (boolean, 可选): 仅接受 true/false，缺失时不输出。
     - template (PodTemplateSpec, 必填): 透传当前上下文委托 core.podTemplateSpec 渲染；空输出时中断。
     - ttlSecondsAfterFinished (integer, 可选): 非负 int32，显式 0 输出；缺失或 null 时不输出，显式空字符串与仅空白字符串中断。
@@ -106,19 +106,18 @@
     {{- include "base.field" (list "parallelism" (int (include "base.int.range" (list (int (include "base.int" $_parallelismText)) 0 2147483647))) "base.int") }}
   {{- end }}
 
-  {{- /* podFailurePolicy（PodFailurePolicy）: 原生 map 委托 definitions.podFailurePolicy 渲染；空输出省略。 */ -}}
-  {{- $_podFailurePolicyRaw := include "base.get" (list . "podFailurePolicy") }}
-  {{- if $_podFailurePolicyRaw }}
-    {{- $podFailurePolicy := $_podFailurePolicyRaw | fromYaml }}
-    {{- if eq (include "base.isFromYamlError" $podFailurePolicy) "true" }}
-      {{- fail "[batch.jobSpec] podFailurePolicy: must be map type" }}
-    {{- end }}
-    {{- $podFailurePolicyOutput := include "definitions.podFailurePolicy" $podFailurePolicy | fromYaml }}
-    {{- if eq (include "base.isFromYamlError" $podFailurePolicyOutput) "true" }}
+  {{- /* podFailurePolicy（PodFailurePolicy）: 原生 map 委托 definitions.podFailurePolicy 渲染；恢复为空 map 时省略，非 map 中断，子模板空输出省略。 */ -}}
+  {{- $podFailurePolicy := include "base.get" (list . "podFailurePolicy") | fromYaml }}
+  {{- if eq (include "base.isFromYamlError" $podFailurePolicy) "true" }}
+    {{- fail "[batch.jobSpec] podFailurePolicy: must be map type" }}
+  {{- end }}
+  {{- if $podFailurePolicy }}
+    {{- $_podFailurePolicyRendered := include "definitions.podFailurePolicy" $podFailurePolicy | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_podFailurePolicyRendered) "true" }}
       {{- fail "[batch.jobSpec] podFailurePolicy: definitions.podFailurePolicy returned invalid YAML" }}
     {{- end }}
-    {{- if $podFailurePolicyOutput }}
-      {{- include "base.field" (list "podFailurePolicy" $podFailurePolicyOutput "base.map") }}
+    {{- if $_podFailurePolicyRendered }}
+      {{- include "base.field" (list "podFailurePolicy" $_podFailurePolicyRendered "base.map") }}
     {{- end }}
   {{- end }}
 
@@ -130,35 +129,33 @@
     {{- include "base.field" (list "podReplacementPolicy" $podReplacementPolicy "" $podReplacementPolicyAllows) }}
   {{- end }}
 
-  {{- /* selector（LabelSelector）: 原生 map 委托 definitions.labelSelector 渲染；空输出省略。 */ -}}
-  {{- $_selectorRaw := include "base.get" (list . "selector") }}
-  {{- if $_selectorRaw }}
-    {{- $selector := $_selectorRaw | fromYaml }}
-    {{- if eq (include "base.isFromYamlError" $selector) "true" }}
-      {{- fail "[batch.jobSpec] selector: must be map type" }}
-    {{- end }}
-    {{- $selectorOutput := include "definitions.labelSelector" $selector | fromYaml }}
-    {{- if eq (include "base.isFromYamlError" $selectorOutput) "true" }}
+  {{- /* selector（LabelSelector）: 原生 map 委托 definitions.labelSelector 渲染；恢复为空 map 时省略，非 map 中断，子模板空输出省略。 */ -}}
+  {{- $selector := include "base.get" (list . "selector") | fromYaml }}
+  {{- if eq (include "base.isFromYamlError" $selector) "true" }}
+    {{- fail "[batch.jobSpec] selector: must be map type" }}
+  {{- end }}
+  {{- if $selector }}
+    {{- $_selectorRendered := include "definitions.labelSelector" $selector | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_selectorRendered) "true" }}
       {{- fail "[batch.jobSpec] selector: definitions.labelSelector returned invalid YAML" }}
     {{- end }}
-    {{- if $selectorOutput }}
-      {{- include "base.field" (list "selector" $selectorOutput "base.map") }}
+    {{- if $_selectorRendered }}
+      {{- include "base.field" (list "selector" $_selectorRendered "base.map") }}
     {{- end }}
   {{- end }}
 
-  {{- /* successPolicy（SuccessPolicy）: 原生 map 委托 definitions.successPolicy 渲染；空输出省略。 */ -}}
-  {{- $_successPolicyRaw := include "base.get" (list . "successPolicy") }}
-  {{- if $_successPolicyRaw }}
-    {{- $successPolicy := $_successPolicyRaw | fromYaml }}
-    {{- if eq (include "base.isFromYamlError" $successPolicy) "true" }}
-      {{- fail "[batch.jobSpec] successPolicy: must be map type" }}
-    {{- end }}
-    {{- $successPolicyOutput := include "definitions.successPolicy" $successPolicy | fromYaml }}
-    {{- if eq (include "base.isFromYamlError" $successPolicyOutput) "true" }}
+  {{- /* successPolicy（SuccessPolicy）: 原生 map 委托 definitions.successPolicy 渲染；恢复为空 map 时省略，非 map 中断，子模板空输出省略。 */ -}}
+  {{- $successPolicy := include "base.get" (list . "successPolicy") | fromYaml }}
+  {{- if eq (include "base.isFromYamlError" $successPolicy) "true" }}
+    {{- fail "[batch.jobSpec] successPolicy: must be map type" }}
+  {{- end }}
+  {{- if $successPolicy }}
+    {{- $_successPolicyRendered := include "definitions.successPolicy" $successPolicy | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_successPolicyRendered) "true" }}
       {{- fail "[batch.jobSpec] successPolicy: definitions.successPolicy returned invalid YAML" }}
     {{- end }}
-    {{- if $successPolicyOutput }}
-      {{- include "base.field" (list "successPolicy" $successPolicyOutput "base.map") }}
+    {{- if $_successPolicyRendered }}
+      {{- include "base.field" (list "successPolicy" $_successPolicyRendered "base.map") }}
     {{- end }}
   {{- end }}
 
