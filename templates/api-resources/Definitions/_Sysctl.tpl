@@ -28,7 +28,7 @@
 */ -}}
 {{- define "definitions.sysctl" -}}
   {{- /* name（string, 必填）: 经 base.get 必填模式取值与别名识别、base.string.normalize 解码后 trim，为空则中断；恒以带引号标量输出。 */ -}}
-  {{- $name := include "base.string.normalize" (include "base.get" (list . "name" "" false true)) | trim }}
+  {{- $name := include "base.string.normalize" (include "base.get" (list . "name" (dict "required" true))) | trim }}
   {{- if not $name }}
     {{- fail "[definitions.sysctl] name: required field is missing or empty" }}
   {{- end }}

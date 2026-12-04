@@ -18,7 +18,7 @@
 */ -}}
 {{- define "definitions.execAction" -}}
   {{- /* command（string array, 必填）: base.get 以必填模式取得原始 YAML，fromYamlArray 恢复后校验全部元素。 */ -}}
-  {{- $_commandRaw := include "base.get" (list . "command" "" false true) | trim }}
+  {{- $_commandRaw := include "base.get" (list . "command" (dict "required" true)) | trim }}
   {{- $command := fromYamlArray $_commandRaw }}
   {{- if eq (include "base.isFromYamlArrayError" $command) "true" }}
     {{- fail "[definitions.execAction] command: must be array type" }}

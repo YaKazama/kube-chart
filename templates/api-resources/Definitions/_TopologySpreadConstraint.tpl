@@ -84,12 +84,12 @@
   {{- end }}
 
   {{- /* maxSkew（integer, 必填）: 必填取值后按 YAML 标量语义归一化，由 base.int 完成整数门禁，再由 base.int.range 拒绝小于 1 的取值，最后按整数输出。 */ -}}
-  {{- $_maxSkewRaw := include "base.get" (list . "maxSkew" "" false true) | trim }}
+  {{- $_maxSkewRaw := include "base.get" (list . "maxSkew" (dict "required" true)) | trim }}
   {{- $maxSkew := int (include "base.int.range" (list (int (include "base.scalar.int" (list $_maxSkewRaw true))) 1)) }}
   {{- include "base.field" (list "maxSkew" $maxSkew "base.int") }}
 
   {{- /* minDomains（integer, 可选）: 取值非空时按 YAML 标量语义归一化，类型门禁与大于 0 的下限校验同 maxSkew，随后按整数输出；缺失或 null 不输出，显式空字符串与仅空白字符串中断。 */ -}}
-  {{- $_minDomainsRaw := include "base.get" (list . "minDomains" "" true) | trim }}
+  {{- $_minDomainsRaw := include "base.get" (list . "minDomains" (dict "allowEmpty" false)) | trim }}
   {{- if $_minDomainsRaw }}
     {{- $_minDomainsText := include "base.scalar.int" (list $_minDomainsRaw true) }}
     {{- if $_minDomainsText }}
@@ -115,14 +115,14 @@
   {{- end }}
 
   {{- /* topologyKey（string, 必填）: 必填取值并解码，归一后为空时中断，非空时按标签键语法校验并以带引号标量输出。 */ -}}
-  {{- $topologyKey := include "base.string.normalize" (include "base.get" (list . "topologyKey" "" false true)) | trim }}
+  {{- $topologyKey := include "base.string.normalize" (include "base.get" (list . "topologyKey" (dict "required" true))) | trim }}
   {{- if not $topologyKey }}
     {{- fail "[definitions.topologySpreadConstraint] topologyKey: required field is missing or empty" }}
   {{- end }}
   {{- include "base.field" (list "topologyKey" (quote (include "base.labelKey" (list $topologyKey "definitions.topologySpreadConstraint" "topologyKey"))) "base.rawString") }}
 
   {{- /* whenUnsatisfiable（string, 必填）: 必填取值并解码，为空时中断，非空时大小写不敏感匹配 DoNotSchedule、ScheduleAnyway 并以带引号标量输出官方值。 */ -}}
-  {{- $whenUnsatisfiable := include "base.string.normalize" (include "base.get" (list . "whenUnsatisfiable" "" false true)) | trim }}
+  {{- $whenUnsatisfiable := include "base.string.normalize" (include "base.get" (list . "whenUnsatisfiable" (dict "required" true))) | trim }}
   {{- if not $whenUnsatisfiable }}
     {{- fail "[definitions.topologySpreadConstraint] whenUnsatisfiable: required field is missing or empty" }}
   {{- end }}

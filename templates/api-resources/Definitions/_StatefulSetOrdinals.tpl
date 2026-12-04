@@ -20,7 +20,7 @@
 {{- define "definitions.statefulSetOrdinals" -}}
 
   {{- /* start（integer）: 按 YAML 标量语义归一化后按 [0, 2147483647] 校验；缺失或 null 时不输出，显式空字符串与仅空白字符串中断；显式 0 输出。 */ -}}
-  {{- $_startRaw := include "base.get" (list . "start" "" true) | trim }}
+  {{- $_startRaw := include "base.get" (list . "start" (dict "allowEmpty" false)) | trim }}
   {{- if $_startRaw }}
     {{- $_startText := include "base.scalar.int" (list $_startRaw true) }}
     {{- include "base.field" (list "start" (int (include "base.int.range" (list (int (include "base.int" $_startText)) 0 2147483647))) "base.int") }}

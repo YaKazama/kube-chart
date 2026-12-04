@@ -24,7 +24,7 @@
   {{- $_ := "" }}
 
   {{- /* defaultMode（integer, 可选）: 按 YAML 标量语义归一化后归一化为十进制 int，显式 0 有效；缺失或 null 时省略，显式空字符串与仅空白字符串中断。 */ -}}
-  {{- $_defaultModeRaw := include "base.get" (list . "defaultMode" "" true) | trim }}
+  {{- $_defaultModeRaw := include "base.get" (list . "defaultMode" (dict "allowEmpty" false)) | trim }}
   {{- if $_defaultModeRaw }}
     {{- $defaultMode := (include "base.scalar" $_defaultModeRaw | fromYaml).value | trim }}
     {{- if $defaultMode }}

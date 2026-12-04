@@ -210,7 +210,7 @@
     {{- include "definitions.probe.integer" (dict "context" . "key" "periodSeconds") }}
 */ -}}
 {{- define "definitions.probe.integer" -}}
-  {{- $_raw := include "base.get" (list .context .key "" true) | trim }}
+  {{- $_raw := include "base.get" (list .context .key (dict "allowEmpty" false)) | trim }}
   {{- if $_raw }}
     {{- $_parsed := fromYaml (printf "v: %s" $_raw) }}
     {{- if eq (include "base.isFromYamlError" $_parsed) "true" }}

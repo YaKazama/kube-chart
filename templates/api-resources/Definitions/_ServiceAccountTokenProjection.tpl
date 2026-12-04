@@ -33,7 +33,7 @@
   {{- end }}
 
   {{- /* expirationSeconds（integer, 可选）: 按 YAML 标量语义归一化后归一化为整数并校验最小 600；缺失或 null 时省略，显式空字符串与仅空白字符串中断。 */ -}}
-  {{- $_expirationSecondsRaw := include "base.get" (list . "expirationSeconds" "" true) | trim }}
+  {{- $_expirationSecondsRaw := include "base.get" (list . "expirationSeconds" (dict "allowEmpty" false)) | trim }}
   {{- if $_expirationSecondsRaw }}
     {{- $expirationSeconds := include "base.scalar.int" (list $_expirationSecondsRaw true) }}
     {{- if $expirationSeconds }}
@@ -44,7 +44,7 @@
   {{- end }}
 
   {{- /* path（string, 必填）: 解码后 trim 判空，经 rel 模式归一化并拒绝前导 `..`，再以带引号标量输出。 */ -}}
-  {{- $path := include "base.string.normalize" (include "base.get" (list . "path" "" false true)) | trim }}
+  {{- $path := include "base.string.normalize" (include "base.get" (list . "path" (dict "required" true))) | trim }}
   {{- if not $path }}
     {{- fail "[definitions.serviceAccountTokenProjection] path: required field is missing or empty" }}
   {{- end }}

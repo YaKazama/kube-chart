@@ -25,7 +25,7 @@
 */ -}}
 {{- define "old.serviceReference" -}}
   {{- /* name（string, 必填）: 按 YAML 标量语义解码并 trim，缺失或为空时中断；非空时按 RFC1035 校验后以带引号标量输出。 */ -}}
-  {{- $name := include "base.string.normalize" (include "base.get" (list . "name" "" false true)) | trim }}
+  {{- $name := include "base.string.normalize" (include "base.get" (list . "name" (dict "required" true))) | trim }}
   {{- if not $name }}
     {{- fail "[old.serviceReference] name: required field is missing or empty" }}
   {{- end }}
@@ -38,7 +38,7 @@
   {{- end }}
 
   {{- /* port（integer, 可选）: 缺失或 null 时不输出，显式空字符串与仅空白字符串中断；非空时按 YAML 标量语义归一化后经 base.port 校验并渲染。 */ -}}
-  {{- $_portRaw := include "base.get" (list . "port" "" true) | trim }}
+  {{- $_portRaw := include "base.get" (list . "port" (dict "allowEmpty" false)) | trim }}
   {{- if $_portRaw }}
     {{- $port := include "base.port" ((include "base.scalar" $_portRaw | fromYaml).value | trim) }}
     {{- include "base.field" (list "port" $port "base.int") }}

@@ -33,7 +33,7 @@
   {{- /* key、operator（string, 必填）: base.get 承担取值、别名识别与必填校验，base.string.normalize 按 YAML 标量语义解码并 trim 后暂存；类型不符或归一化后为空时中断。 */ -}}
   {{- $scalars := dict }}
   {{- range $_name := list "key" "operator" }}
-    {{- $_value := include "base.string.normalize" (include "base.get" (list $ $_name "" false true)) | trim }}
+    {{- $_value := include "base.string.normalize" (include "base.get" (list $ $_name (dict "required" true))) | trim }}
     {{- if eq $_value "" }}
       {{- fail (printf "[definitions.nodeSelectorRequirement] %s: required field is missing or empty" $_name) }}
     {{- end }}

@@ -28,7 +28,7 @@
 */ -}}
 {{- define "definitions.containerRestartRuleOnExitCodes" -}}
   {{- /* operator（string, 必填）: base.get 以必填模式取值并默认识别同级别名，base.string.normalize 按 YAML 标量解码并 trim；空值中断，大小写不敏感归一化为官方值后由 base.field 校验并带引号输出。 */ -}}
-  {{- $operator := include "base.string.normalize" (include "base.get" (list . "operator" "" false true)) | trim }}
+  {{- $operator := include "base.string.normalize" (include "base.get" (list . "operator" (dict "required" true))) | trim }}
   {{- if eq $operator "" }}
     {{- fail "[definitions.containerRestartRuleOnExitCodes] operator: required field is missing or empty" }}
   {{- end }}
@@ -37,7 +37,7 @@
   {{- include "base.field" (list "operator" $operator "quote" $allows) }}
 
   {{- /* values（integer array, 必填）: base.get 以必填模式取值并默认识别同级别名，fromYamlArray 恢复后先排除解析错误；空数组或元素超过 255 个时中断，元素逐项经 base.int 归一化为整数并保留显式 0，最终由 base.slice 输出。 */ -}}
-  {{- $_valuesParsed := include "base.get" (list . "values" "" false true) | fromYamlArray }}
+  {{- $_valuesParsed := include "base.get" (list . "values" (dict "required" true)) | fromYamlArray }}
   {{- if eq (include "base.isFromYamlArrayError" $_valuesParsed) "true" }}
     {{- fail "[definitions.containerRestartRuleOnExitCodes] values: must be integer array type" }}
   {{- end }}

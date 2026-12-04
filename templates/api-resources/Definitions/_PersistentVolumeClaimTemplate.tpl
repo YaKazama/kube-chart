@@ -43,7 +43,7 @@
   {{- end }}
 
   {{- /* spec（PersistentVolumeClaimSpec, 必填）: 缺失或为空时中断，否则委托 core.persistentVolumeClaimSpec 并校验渲染结果。 */ -}}
-  {{- $_specRaw := include "base.get" (list . "spec" "" false true) }}
+  {{- $_specRaw := include "base.get" (list . "spec" (dict "required" true)) }}
   {{- $spec := $_specRaw | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $spec) "true" }}
     {{- fail "[definitions.persistentVolumeClaimTemplate] spec: must be map type" }}

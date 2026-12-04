@@ -29,14 +29,14 @@
   {{- $const := include "base.env" "" | fromYaml }}
 
   {{- /* value 与 valueFrom（关联字段）: 先取原始输出，空输出统一视为未提供；value 以 toString 强制标量转字符串；两者同时非空时中断。 */ -}}
-  {{- $_valueRaw := include "base.get" (list . "value" "toString") | trim }}
+  {{- $_valueRaw := include "base.get" (list . "value" (dict "type" "toString")) | trim }}
   {{- $_valueFromRaw := include "base.get" (list . "valueFrom") | trim }}
   {{- if and $_valueRaw $_valueFromRaw }}
     {{- fail "[definitions.envVar] valueFrom: mutually exclusive with 'value'" }}
   {{- end }}
 
   {{- /* name（string, 必填）: 必填取值并按 YAML 标量语义解码后以带引号标量输出，避免数字或布尔外观的名称改变 YAML 类型。 */ -}}
-  {{- $_name := include "base.string.normalize" (include "base.get" (list . "name" "" false true)) | trim }}
+  {{- $_name := include "base.string.normalize" (include "base.get" (list . "name" (dict "required" true))) | trim }}
   {{- if not $_name }}
     {{- fail "[definitions.envVar] name: required field is missing or empty" }}
   {{- end }}

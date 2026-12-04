@@ -55,7 +55,7 @@
   {{- $owner := index . 3 }}
 
   {{- /* weight（integer, 必填）: base.get 以必填模式取值并默认识别 weightAlias；按 YAML 标量语义归一化并接受带引号的无符号十进制整数字符串，带符号、小数浮点与其他类型中断，范围由子模板校验。 */ -}}
-  {{- $_weightRaw := include "base.get" (list $term "weight" "" false true) | trim }}
+  {{- $_weightRaw := include "base.get" (list $term "weight" (dict "required" true)) | trim }}
   {{- $weight := int64 (include "base.scalar.int" (list $_weightRaw true)) }}
 
   {{- /* podAffinityTerm（PodAffinityTerm, 可选）: 原生取值按 map 解析；与同级术语字段同时存在非空取值时中断。 */ -}}

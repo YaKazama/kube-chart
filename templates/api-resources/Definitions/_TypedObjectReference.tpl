@@ -35,14 +35,14 @@
   {{- end }}
 
   {{- /* kind（string, 必填）: 解码并 trim 后为空时中断，非空时以带引号标量输出。 */ -}}
-  {{- $kind := include "base.string.normalize" (include "base.get" (list . "kind" "" false true)) | trim }}
+  {{- $kind := include "base.string.normalize" (include "base.get" (list . "kind" (dict "required" true))) | trim }}
   {{- if not $kind }}
     {{- fail "[definitions.typedObjectReference] kind: required field is missing or empty" }}
   {{- end }}
   {{- include "base.field" (list "kind" $kind "quote") }}
 
   {{- /* name（string, 必填）: 解码并 trim 后为空时中断，非空时以带引号标量输出。 */ -}}
-  {{- $name := include "base.string.normalize" (include "base.get" (list . "name" "" false true)) | trim }}
+  {{- $name := include "base.string.normalize" (include "base.get" (list . "name" (dict "required" true))) | trim }}
   {{- if not $name }}
     {{- fail "[definitions.typedObjectReference] name: required field is missing or empty" }}
   {{- end }}

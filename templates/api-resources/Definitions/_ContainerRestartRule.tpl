@@ -56,7 +56,7 @@
     {{- $_exitCodes = dict "operator" $_operator "values" $values }}
 
   {{- else if eq $_contextKind "map" }}
-    {{- $_action := include "base.string.normalize" (include "base.get" (list . "action" "" false true)) | trim }}
+    {{- $_action := include "base.string.normalize" (include "base.get" (list . "action" (dict "required" true))) | trim }}
     {{- if not $_action }}
       {{- fail "[definitions.containerRestartRule] action: required field is missing or empty" }}
     {{- end }}
@@ -65,7 +65,7 @@
     {{- end }}
     {{- $action = "Restart" }}
 
-    {{- $_exitCodesParsed := include "base.get" (list . "exitCodes" "" false true) | fromYaml }}
+    {{- $_exitCodesParsed := include "base.get" (list . "exitCodes" (dict "required" true)) | fromYaml }}
     {{- if eq (include "base.isFromYamlError" $_exitCodesParsed) "true" }}
       {{- fail "[definitions.containerRestartRule] exitCodes: must be object type" }}
     {{- end }}

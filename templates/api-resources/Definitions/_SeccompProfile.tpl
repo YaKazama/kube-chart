@@ -30,7 +30,7 @@
 */ -}}
 {{- define "definitions.seccompProfile" -}}
   {{- /* type（string, 必填）: 经 base.string.normalize 解码并 trim，大小写不敏感归一化为官方值后供必填判断、Localhost 分支与枚举输出共用。 */ -}}
-  {{- $type := include "base.string.normalize" (include "base.get" (list . "type" "" false true)) | trim }}
+  {{- $type := include "base.string.normalize" (include "base.get" (list . "type" (dict "required" true))) | trim }}
   {{- if not $type }}
     {{- fail "[definitions.seccompProfile] type: required field is missing or empty" }}
   {{- end }}

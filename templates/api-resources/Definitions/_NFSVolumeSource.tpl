@@ -33,7 +33,7 @@
 {{- define "definitions.nfsVolumeSource" -}}
 
   {{- /* path（string, 必填）: 解码后 trim 判空，经 abs 模式归一化后以带引号标量输出。 */ -}}
-  {{- $path := include "base.string.normalize" (include "base.get" (list . "path" "" false true)) | trim }}
+  {{- $path := include "base.string.normalize" (include "base.get" (list . "path" (dict "required" true))) | trim }}
   {{- if not $path }}
     {{- fail "[definitions.nfsVolumeSource] path: required field is missing or empty" }}
   {{- end }}
@@ -46,7 +46,7 @@
   {{- end }}
 
   {{- /* server（string, 必填）: 解码后 trim 判空，经 dns 模式校验，以带引号标量输出。 */ -}}
-  {{- $server := include "base.string.normalize" (include "base.get" (list . "server" "" false true)) | trim }}
+  {{- $server := include "base.string.normalize" (include "base.get" (list . "server" (dict "required" true))) | trim }}
   {{- if not $server }}
     {{- fail "[definitions.nfsVolumeSource] server: required field is missing or empty" }}
   {{- end }}

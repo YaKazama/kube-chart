@@ -48,8 +48,8 @@
   {{- $ctxType := kindOf $ctx }}
   {{- if eq $ctxType "map" }}
     {{- /* 纯空白视为缺失：trim 只参与空值判定与 name 回退，最终输出仍由 nospace 统一去空白。 */ -}}
-    {{- $_fullname := include "base.string.normalize" (include "base.get" (list $ctx "fullname" "toString")) | trim }}
-    {{- $_name := include "base.string.normalize" (include "base.get" (list $ctx "name" "toString")) | trim }}
+    {{- $_fullname := include "base.string.normalize" (include "base.get" (list $ctx "fullname" (dict "type" "toString"))) | trim }}
+    {{- $_name := include "base.string.normalize" (include "base.get" (list $ctx "name" (dict "type" "toString"))) | trim }}
     {{- $raw := coalesce $_fullname $_name }}
     {{- if not $raw }}
       {{- fail "[base.name] name/fullname: required field is missing or empty" }}
@@ -924,7 +924,7 @@
   {{- end }}
 
   {{- /* weight（integer, 必填）: base.get 承担必填取值，按 YAML 标量语义归一化后交 base.int，再由 base.int.range 校验 1 - 100 闭区间并返回整数值。 */ -}}
-  {{- $_weightRaw := include "base.get" (list $context "weight" "" false true) | trim }}
+  {{- $_weightRaw := include "base.get" (list $context "weight" (dict "required" true)) | trim }}
   {{- $weight := int64 (include "base.scalar.int" (list $_weightRaw $allowQuoted)) }}
   {{- include "base.int.range" (list $weight 1 100) }}
 {{- end }}
@@ -952,7 +952,7 @@
   {{- $requireNonEmpty := .requireNonEmpty }}
 
   {{- /* 术语数据（<结构>, 必填）: base.get 承担必填取值，解析后委托子模板；非 map、子模板非法 YAML 或按契约要求非空但为空时中断，否则返回渲染后的 YAML map。 */ -}}
-  {{- $_term := include "base.get" (list $context $key "" false true) | fromYaml }}
+  {{- $_term := include "base.get" (list $context $key (dict "required" true)) | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $_term) "true" }}
     {{- fail (printf "[%s] %s: must be map type" $owner $key) }}
   {{- end }}

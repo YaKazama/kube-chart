@@ -63,7 +63,7 @@
     {{- end }}
 
     {{- /* filePath（string, 必填）: 解码后判空；绝对路径由 base.path 的 rel 模式中断，根目录逃逸在此补充拒绝。 */ -}}
-    {{- $filePath := include "base.string.normalize" (include "base.get" (list $_item "filePath" "" false true)) | trim }}
+    {{- $filePath := include "base.string.normalize" (include "base.get" (list $_item "filePath" (dict "required" true))) | trim }}
     {{- if not $filePath }}
       {{- fail (printf "[base.fileRefs] items[%d].filePath: required field must not be blank" $index) }}
     {{- end }}

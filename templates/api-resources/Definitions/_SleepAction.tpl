@@ -20,7 +20,7 @@
 */ -}}
 {{- define "definitions.sleepAction" -}}
   {{- /* seconds（integer）: 缺失或 null 时不输出，显式空字符串与仅空白字符串中断；回读原生类型并完成整数语义和范围校验。 */ -}}
-  {{- $_raw := include "base.get" (list . "seconds" "" true) | trim }}
+  {{- $_raw := include "base.get" (list . "seconds" (dict "allowEmpty" false)) | trim }}
   {{- if $_raw }}
     {{- $_parsed := fromYaml (printf "seconds: %s" $_raw) }}
     {{- if eq (include "base.isFromYamlError" $_parsed) "true" }}

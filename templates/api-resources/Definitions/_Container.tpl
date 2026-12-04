@@ -111,7 +111,7 @@
     {{- end }}
   {{- end }}
   {{- if not $image }}
-    {{- $image = include "base.string.normalize" (include "base.get" (list . "image" "" false true)) | trim }}
+    {{- $image = include "base.string.normalize" (include "base.get" (list . "image" (dict "required" true))) | trim }}
   {{- end }}
   {{- if not $image }}
     {{- fail "[definitions.container] image: required field is missing or empty" }}
@@ -137,7 +137,7 @@
   {{- include "definitions.container.struct" (dict "key" "livenessProbe" "define" "definitions.probe" "raw" (include "base.get" (list . "livenessProbe"))) }}
 
   {{- /* name（string, 必填）: 必填取值并按 DNS_LABEL 校验，以带引号标量输出。 */ -}}
-  {{- $name := include "base.string.normalize" (include "base.get" (list . "name" "" false true)) | trim }}
+  {{- $name := include "base.string.normalize" (include "base.get" (list . "name" (dict "required" true))) | trim }}
   {{- if not $name }}
     {{- fail "[definitions.container] name: required field is missing or empty" }}
   {{- end }}
