@@ -14,7 +14,7 @@
     - podFailurePolicy (PodFailurePolicy, 可选): 原生 map 委托 definitions.podFailurePolicy 渲染；恢复为空 map 或子模板空输出时省略，非 map 中断。
     - podReplacementPolicy (string, 可选): 大小写不敏感归一化为 Failed 或 TerminatingOrFailed；缺失时不输出。
     - selector (LabelSelector, 可选): 原生 map 委托 definitions.labelSelector 渲染；恢复为空 map 或子模板空输出时省略，非 map 中断。
-    - successPolicy (SuccessPolicy, 可选): 原生 map 委托 definitions.successPolicy 渲染；恢复为空 map 或子模板空输出时省略，非 map 中断。
+    - successPolicy (SuccessPolicy, 可选): 原生 map 委托 definitions.successPolicy 渲染；委托前注入本层 completions 作为索引上界；恢复为空 map 或子模板空输出时省略，非 map 中断。
     - suspend (boolean, 可选): 仅接受 true/false，缺失时不输出。
     - template (PodTemplateSpec, 必填): 透传当前上下文委托 core.podTemplateSpec 渲染；空输出时中断。
     - ttlSecondsAfterFinished (integer, 可选): 非负 int32，显式 0 输出；缺失或 null 时不输出，显式空字符串与仅空白字符串中断。
@@ -144,12 +144,17 @@
     {{- end }}
   {{- end }}
 
-  {{- /* successPolicy（SuccessPolicy）: 原生 map 委托 definitions.successPolicy 渲染；恢复为空 map 时省略，非 map 中断，子模板空输出省略。 */ -}}
+  {{- /* successPolicy（SuccessPolicy）: 原生 map 委托 definitions.successPolicy 渲染；非空分支内注入 completions（缺失按 1）供规则计算索引上界，恢复为空 map 时省略，非 map 中断，子模板空输出省略。 */ -}}
   {{- $successPolicy := include "base.get" (list . "successPolicy") | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $successPolicy) "true" }}
     {{- fail "[batch.jobSpec] successPolicy: must be map type" }}
   {{- end }}
   {{- if $successPolicy }}
+    {{- $_successPolicyCompletions := 1 }}
+    {{- if $_completionsRaw }}
+      {{- $_successPolicyCompletions = int (include "base.int" (include "base.scalar.int" (list $_completionsRaw true))) }}
+    {{- end }}
+    {{- $_ := set $successPolicy "completions" $_successPolicyCompletions }}
     {{- $_successPolicyRendered := include "definitions.successPolicy" $successPolicy | fromYaml }}
     {{- if eq (include "base.isFromYamlError" $_successPolicyRendered) "true" }}
       {{- fail "[batch.jobSpec] successPolicy: definitions.successPolicy returned invalid YAML" }}
