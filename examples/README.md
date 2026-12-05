@@ -171,3 +171,47 @@
 - `maxExpirationSeconds` 可选，整数区间 3600–7862400；缺失或 null 时不输出。
 - `unverifiedUserAnnotations` 可选，key 必须为 domain-prefixed，value 必须为 string；空对象不输出。
 - `pkixPublicKey`、`proofOfPossession` 与 `status` 不渲染；不需要原生 Kubernetes PodCertificateRequest map 的 `apiVersion`、`kind`、`metadata`、`spec` 外层包装。
+
+## `core.configMap`
+
+[`ConfigMap.yaml`](ConfigMap.yaml) 是 `core.configMap` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.ConfigMap`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.ConfigMap -}}
+{{- include "core.configMap" . -}}
+```
+
+### 注意事项
+
+- `data` 明文输出，`binaryData` 每个值统一 Base64；两者都只接受 `object<string,string>`。
+- `data` / `binaryData` 的键非空，仅 ASCII 字母、数字、`-`、`_`、`.`，且不得以 `..` 开头；不校验两者键是否重叠。
+- `dataFileRefs` / `binaryDataFileRefs` 支持 array 或 map，`filePath` 相对 Chart 根目录，`fieldPaths` 缺省取文件名去掉最后一个扩展名；有效结果优先，空对象结果省略字段且不回退。
+- `immutable` 接受 boolean 或字符串 `true` / `false`，显式 `false` 也输出。
+- 输出顺序为 `apiVersion → kind → binaryData → data → immutable → metadata`；不输出 `status`。
+
+## `core.secret`
+
+[`Secret.yaml`](Secret.yaml) 是 `core.secret` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.Secret`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.Secret -}}
+{{- include "core.secret" . -}}
+```
+
+### 注意事项
+
+- `type` 只接受 8 个内置值，缺失时输出 `Opaque`；空字符串、null、非 string 或自定义值中断。
+- `data` 值统一 Base64，`stringData` 明文；两者只接受 `object<string,string>`，同名键中断。
+- 键非空，仅 ASCII 字母、数字、`-`、`_`、`.`；`.`、`..`、`..foo` 等字符集内键合法。
+- 类型必需键按 `data` / `stringData` 合并键集合校验；额外键保留。
+- `dockerRegistry` 仅在 `dockercfg` / `dockerconfigjson` 下生效，生成 `.dockercfg` / `.dockerconfigjson`；`registry`、`username`、`password` 必填非空 string，`email` 默认 `""`；与两个默认键互斥；其他 type 忽略。
+- `dataFileRefs` / `stringDataFileRefs` 的 array/map、`filePath` / `fieldPaths` 与优先/回退语义同 ConfigMap。
+- 输出顺序为 `apiVersion → kind → data → immutable → metadata → stringData → type`；不输出 `status`。
