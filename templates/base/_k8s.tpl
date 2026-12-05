@@ -5,11 +5,12 @@
     - 接受单一上下文，或 list [context, mode]。
     - context 为字典时，按 fullname > name 的优先级取值；两者均缺失或为空时立即失败，不生成默认值。
       取值经 base.string.normalize 按 YAML 标量语义解码，避免把 base.get 输出的引号带入名称。
-    - 名称解析结果统一转小写、去除空白、去除尾部连字符。
+    - 名称解析结果按模式标准化：默认模式转小写、去除空白、去除尾部连字符；`rbac` 仅去空白保留大小写；`clustertrustbundle` 保持原值。
     - context 为字符串时，按同样规则标准化后直接校验。
     - mode 选择校验规则:
         "name"       RFC1035 Label（默认），最多 63 字符
         "rbac"       允许大小写字母、数字、点、下划线、中划线、冒号，最多 253 字符
+        "clustertrustbundle" 冒号分隔的 RFC1123 子域名序列，最多 253 字符
         "apiservice" 至少包含一个点号；核心组形态为 "v1."，扩展组为 "<version>.<group>"，
                      每个点分段最多 63 字符且首尾为字母或数字，总长不超过 253
         "label"      标签值规则，≤ 63 字符且首尾为字母或数字，中间允许 "-"、"_"、"."；
@@ -17,7 +18,7 @@
     - 未知 mode 立即失败。
     - 除 label 外，不符合规则时立即失败。
 
-  入参: map 或 string；也可传 list [上下文, 模式]，模式为 name、rbac、apiservice 或 label。
+  入参: map 或 string；也可传 list [上下文, 模式]，模式为 name、rbac、clustertrustbundle、apiservice 或 label。
 
   边界: 仅生成和校验名称；不处理对象间的名称唯一性或引用关系。输出始终确定，名称缺失时中断渲染；
   label 模式在名称不满足标签值规则时返回空串，由调用方决定省略。
@@ -27,6 +28,7 @@
   示例:
     {{- include "base.name" (dict "fullname" "My-App") }}                       // my-app
     {{- include "base.name" (list (dict "name" "role:admin") "rbac") }}          // role:admin
+    {{- include "base.name" (list (dict "name" "example.com:team:signer:abc") "clustertrustbundle") }} // example.com:team:signer:abc
     {{- include "base.name" (list "v1beta1.metrics.k8s.io" "apiservice") }}      // v1beta1.metrics.k8s.io
     {{- include "base.name" (list "v1." "label") }}                              // 空串：v1. 不是合法标签值
     {{- include "base.name" (dict "name" "bad_name") }}                         // [base.name] 'bad_name' does not match RFC1035 (...)
@@ -61,12 +63,16 @@
     {{- end }}
     {{- if eq $mode "rbac" }}
       {{- $name = $raw | nospace }}
+    {{- else if eq $mode "clustertrustbundle" }}
+      {{- $name = $raw }}
     {{- else }}
       {{- $name = $raw | lower | nospace | trimSuffix "-" }}
     {{- end }}
   {{- else if eq $ctxType "string" }}
     {{- if eq $mode "rbac" }}
       {{- $name = $ctx | nospace }}
+    {{- else if eq $mode "clustertrustbundle" }}
+      {{- $name = $ctx | trim }}
     {{- else }}
       {{- $name = $ctx | lower | nospace | trimSuffix "-" }}
     {{- end }}
@@ -93,11 +99,15 @@
     {{- $regex = $const.RFC.APISERVICE }}
     {{- $modeLabel = "APISERVICE" }}
     {{- $maxLen = 253 }}
+  {{- else if eq $mode "clustertrustbundle" }}
+    {{- $regex = $const.RFC.CLUSTER_TRUST_BUNDLE }}
+    {{- $modeLabel = "ClusterTrustBundle" }}
+    {{- $maxLen = 253 }}
   {{- else if eq $mode "label" }}
     {{- $regex = $const.RFC.LABEL_VALUE }}
     {{- $modeLabel = "LABEL_VALUE" }}
   {{- else }}
-    {{- fail (printf "[base.name] unknown mode '%s', expected one of: name, rbac, apiservice, label" $mode) }}
+    {{- fail (printf "[base.name] unknown mode '%s', expected one of: name, rbac, clustertrustbundle, apiservice, label" $mode) }}
   {{- end }}
 
   {{- /* 正则校验；label 模式以空串表示不匹配，供调用方省略标签，其余模式中断 */ -}}
@@ -109,7 +119,7 @@
     {{- end }}
   {{- end }}
 
-  {{- /* 长度校验: name 最多 63，rbac/apiservice 最多 253 */ -}}
+  {{- /* 长度校验: name 最多 63，rbac/apiservice/clustertrustbundle 最多 253 */ -}}
   {{- if and (gt $maxLen 0) (gt (len $name) $maxLen) }}
     {{- fail (printf "[base.name] '%s' exceeds %d characters" $name $maxLen) }}
   {{- end }}

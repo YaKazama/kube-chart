@@ -41,6 +41,8 @@ RFC:
   RFC1123_SUBDOMAIN: "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)*$"
   RFC1035_RBAC: "^[a-zA-Z0-9]([a-zA-Z0-9._:-]{0,251}[a-zA-Z0-9])?$|^[a-zA-Z0-9]$"
   APISERVICE: "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?\\.([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)*)?$"
+  # ClusterTrustBundle 名称：冒号分隔的 RFC 1123 子域名序列；总长 253 由调用方校验
+  CLUSTER_TRUST_BUNDLE: "^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*(:[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*)*$"
   LABEL_VALUE: "^([a-zA-Z0-9]([-a-zA-Z0-9_.]{0,61}[a-zA-Z0-9])?)?$"
 K8S:
   # APIService ServiceReference 字符串简写，依次捕获 name、可选 namespace 与可选 port；分隔符为空白或逗号，允许首尾空白

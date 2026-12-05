@@ -6,7 +6,7 @@
     - generateName (string, 可选): 仅在非 PersistentVolumeClaimTemplate、name 为空且 generateName 非空时，按 YAML 标量语义解码后委托 base.rfc 按 RFC1035 校验，并以带引号标量渲染。
     - labels (object, 可选): 按资源身份选择标签来源，并校验值为 string 类型；PodTemplateSpec 与 JobTemplateSpec 委托 base.labels 后覆盖合并 podLabels / jobLabels，PVC 受限模式以 pvcLabels 为唯一来源，PersistentVolumeClaimTemplate 只渲染显式 labels，其余资源原样委托 base.labels。
     - name (string, 可选): generateName 未生效且资源不是嵌套模板或 PersistentVolumeClaimTemplate 时，按资源身份委托 base.name 渲染，并以带引号标量输出；name 与 fullname 均缺失或为空时由 base.name 中断渲染。
-    - namespace (string, 可选): 除嵌套模板、PersistentVolumeClaimTemplate、PersistentVolumeClaim、CertificateSigningRequest 与其他集群级资源外，委托 base.namespace 渲染，并以带引号标量输出。
+    - namespace (string, 可选): 除嵌套模板、PersistentVolumeClaimTemplate、PersistentVolumeClaim、CertificateSigningRequest、ClusterTrustBundle 与其他集群级资源外，委托 base.namespace 渲染，并以带引号标量输出。
 
   PVC 模式:
     - 受限模式 (_kind=PersistentVolumeClaim 且 _rkind=StatefulSet 或旧键 _pkind=StatefulSetSpec): 只输出 pvcAnnotations 映射的 annotations、pvcLabels 映射的 labels 与必填 name；generateName、namespace 与其他字段一律忽略。
@@ -178,6 +178,9 @@
 
       {{- else if eq $effectiveKind "APIService" }}
         {{- $nameMode = "apiservice" }}
+
+      {{- else if eq $effectiveKind "ClusterTrustBundle" }}
+        {{- $nameMode = "clustertrustbundle" }}
       {{- end }}
 
       {{- $name := "" }}
@@ -193,8 +196,8 @@
       {{- include "base.field" (list "name" (quote $name) "base.rawString") }}
     {{- end }}
 
-    {{- /* namespace（string）: 除嵌套模板、PVC 模板、PVC、CertificateSigningRequest 与其他集群级对象外原样委托 base.namespace。 */ -}}
-    {{- if and (not $isPvcRestricted) (not (has $effectiveKind (list "PodTemplateSpec" "JobTemplateSpec" "PersistentVolumeClaimTemplate" "PersistentVolumeClaim" "ClusterRole" "ClusterRoleBinding" "CertificateSigningRequest"))) }}
+    {{- /* namespace（string）: 除嵌套模板、PVC 模板、PVC、CertificateSigningRequest、ClusterTrustBundle 与其他集群级对象外原样委托 base.namespace。 */ -}}
+    {{- if and (not $isPvcRestricted) (not (has $effectiveKind (list "PodTemplateSpec" "JobTemplateSpec" "PersistentVolumeClaimTemplate" "PersistentVolumeClaim" "ClusterRole" "ClusterRoleBinding" "CertificateSigningRequest" "ClusterTrustBundle"))) }}
       {{- $namespace := include "base.namespace" . }}
       {{- include "base.field" (list "namespace" (quote $namespace) "base.rawString") }}
     {{- end }}
