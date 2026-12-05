@@ -61,6 +61,8 @@ K8S:
   RESOURCE_FIELD: "^(limits|requests)\\.(cpu|memory|ephemeral-storage)$"
   # Secret.data 与 ConfigMap.data 的键字符集，不限首尾字符与长度
   DATA_KEY: "^[-._a-zA-Z0-9]+$"
+  # ConfigMap.data / binaryData 的完整键规则：非空、字符集为 [-._a-zA-Z0-9]，且不得以 .. 开头
+  CONFIG_MAP_KEY: "^(?:\\.?[-_a-zA-Z0-9][-._a-zA-Z0-9]*|\\.)$"
   # Linux capability 名称：可选 CAP_ 前缀，大小写不敏感；只校验字符形态，不校验已知集合
   CAPABILITY_NAME: "^(?i:cap_)?[A-Za-z][A-Za-z0-9_]*$"
   # ContainerPort 字符串简写，依次捕获 hostIP、hostPort、containerPort、protocol 与 name；分隔符 , / # 两侧不允许空白，hostIP 段必须含 . 或 :
