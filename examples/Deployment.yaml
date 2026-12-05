@@ -99,7 +99,8 @@ Deployment:
   # 校验：RFC1035 标签，≤ 63；枚举：无。
   # generateName: <string>
 
-  # labels（object<string,string>，可选）：通用标签；为空且未启用 helmLabels 时回退为 name 标签。
+  # labels（object<string,string>，可选）：通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签，
+  #   名称不满足标签值规则（首尾非字母数字、含非法字符或超过 63 字符等）时不输出该标签。
   # 优先级：labels > helmLabels > .Values.global.labels；同级 labelsAlias > labels。
   # 写法：`<键>: <值>`；键为标签键 `<prefix>/<name>`（prefix 为小写 DNS 子域，
   #   name ≤ 63 个字母、数字与 - _ .），值为 ≤ 63 个字母、数字与 - _ .；枚举：无。

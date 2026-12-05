@@ -10,20 +10,25 @@
     - mode 选择校验规则:
         "name"       RFC1035 Label（默认），最多 63 字符
         "rbac"       允许大小写字母、数字、点、下划线、中划线、冒号，最多 253 字符
-        "apiservice" DNS-1123 Subdomain 风格，允许数字开头/结尾，每段最多 63 字符，总长不超过 253
+        "apiservice" 至少包含一个点号；核心组形态为 "v1."，扩展组为 "<version>.<group>"，
+                     每个点分段最多 63 字符且首尾为字母或数字，总长不超过 253
+        "label"      标签值规则，≤ 63 字符且首尾为字母或数字，中间允许 "-"、"_"、"."；
+                     不匹配时返回空串，不中断渲染
     - 未知 mode 立即失败。
-    - 不符合规则时立即失败。
+    - 除 label 外，不符合规则时立即失败。
 
-  入参: map 或 string；也可传 list [上下文, 模式]，模式为 name、rbac 或 apiservice。
+  入参: map 或 string；也可传 list [上下文, 模式]，模式为 name、rbac、apiservice 或 label。
 
-  边界: 仅生成和校验名称；不处理对象间的名称唯一性或引用关系。输出始终确定，名称缺失时中断渲染。
+  边界: 仅生成和校验名称；不处理对象间的名称唯一性或引用关系。输出始终确定，名称缺失时中断渲染；
+  label 模式在名称不满足标签值规则时返回空串，由调用方决定省略。
 
-  返回值: 校验通过的标准化名称字符串；非法入参中断渲染。
+  返回值: 校验通过的标准化名称字符串；label 模式在不匹配时返回空串；其余非法入参中断渲染。
 
   示例:
     {{- include "base.name" (dict "fullname" "My-App") }}                       // my-app
     {{- include "base.name" (list (dict "name" "role:admin") "rbac") }}          // role:admin
     {{- include "base.name" (list "v1beta1.metrics.k8s.io" "apiservice") }}      // v1beta1.metrics.k8s.io
+    {{- include "base.name" (list "v1." "label") }}                              // 空串：v1. 不是合法标签值
     {{- include "base.name" (dict "name" "bad_name") }}                         // [base.name] 'bad_name' does not match RFC1035 (...)
     {{- include "base.name" (dict) }}                                           // [base.name] name/fullname: required field is missing or empty
 */ -}}
@@ -88,13 +93,20 @@
     {{- $regex = $const.RFC.APISERVICE }}
     {{- $modeLabel = "APISERVICE" }}
     {{- $maxLen = 253 }}
+  {{- else if eq $mode "label" }}
+    {{- $regex = $const.RFC.LABEL_VALUE }}
+    {{- $modeLabel = "LABEL_VALUE" }}
   {{- else }}
-    {{- fail (printf "[base.name] unknown mode '%s', expected one of: name, rbac, apiservice" $mode) }}
+    {{- fail (printf "[base.name] unknown mode '%s', expected one of: name, rbac, apiservice, label" $mode) }}
   {{- end }}
 
-  {{- /* 正则校验 */ -}}
+  {{- /* 正则校验；label 模式以空串表示不匹配，供调用方省略标签，其余模式中断 */ -}}
   {{- if not (mustRegexMatch $regex $name) }}
-    {{- fail (printf "[base.name] '%s' does not match %s (%s)" $name $modeLabel $regex) }}
+    {{- if eq $mode "label" }}
+      {{- $name = "" }}
+    {{- else }}
+      {{- fail (printf "[base.name] '%s' does not match %s (%s)" $name $modeLabel $regex) }}
+    {{- end }}
   {{- end }}
 
   {{- /* 长度校验: name 最多 63，rbac/apiservice 最多 253 */ -}}
@@ -369,23 +381,28 @@
 
   行为:
     - 支持三种模式，按优先级互斥:
-      1. justNameLabel=true: 仅输出 name 标签（调用 base.name 生成）
+      1. justNameLabel=true: 跳过自定义标签与标准标签合并
       2. labels 存在: 合并用户自定义 labels，若 helmLabels=true 则追加标准标签
-      3. 兜底: 若以上均不满足，强制输出 name 标签
+      3. 兜底: 若以上均不满足，进入默认 name 标签派生
+    - 默认 name 标签派生在最终标签集合为空时执行一次：委托 base.name 的 label 模式取得标签值；
+      该模式在名称不满足标签值规则时返回空串，此时省略 name 标签，不中断渲染、不截断、不改写。
+    - 最终标签集合非空时不派生 name 标签，因此仅启用 helmLabels 时只有标准标签。
     - helmLabels 与 justNameLabel 接受 bool 或字符串 true/false，由 base.bool 校验并归一化。
     - 所有字典合并均使用 mustDeepCopy 隔离，严禁污染 .Values。
 
-  入参: 包含 justNameLabel、labels、helmLabels 的 map 上下文。
+  入参: 包含 justNameLabel、labels、helmLabels、name 的 map 上下文。
 
   边界:
     - 只构建标签 Map；不渲染 metadata 外层字段，也不修改输入上下文。
     - labels 必须是 map，解析失败或不是 map 时中断；helmLabels、justNameLabel 不是 bool 且不是 true/false 字符串时由 base.bool 中断。
+    - 名称取值优先级、标准化与标签值判定全部由 base.name 承担，本模板不复制。
 
-  返回值: toYamlPretty 格式化后的标签 YAML 字符串
+  返回值: toYamlPretty 格式化后的标签 YAML 字符串；默认 name 标签被省略且无其他标签时返回空字符串
 
   示例:
     {{- include "base.labels" (dict "justNameLabel" true) }}  // name: my-app
     {{- include "base.labels" (dict "labels" (dict "app" "test")) }}  // app: test
+    {{- include "base.labels" (dict "name" "v1.") }}  // 空字符串：v1. 不满足标签值
 */ -}}
 {{- define "base.labels" -}}
 
@@ -403,9 +420,7 @@
   {{- end }}
 
   {{- $labels := dict }}
-  {{- if $isJustNameLabel }}
-    {{- $_ := set $labels "name" (include "base.name" .) }}
-  {{- else }}
+  {{- if not $isJustNameLabel }}
     {{- $customLabels := dict }}
     {{- $_clRaw := include "base.get" (list . "labels") | trim }}
     {{- if $_clRaw }}
@@ -425,9 +440,12 @@
     {{- end }}
   {{- end }}
 
-  {{- /* 保底：如果最终字典为空，强制写入 name */ -}}
+  {{- /* 默认 name 标签：最终集合为空时派生一次。base.name 的 label 模式在名称不满足标签值规则时返回空串，据此省略该标签，不中断渲染。 */ -}}
   {{- if empty $labels }}
-    {{- $_ := set $labels "name" (include "base.name" .) }}
+    {{- $_labelValue := include "base.name" (list . "label") }}
+    {{- if $_labelValue }}
+      {{- $_ := set $labels "name" $_labelValue }}
+    {{- end }}
   {{- end }}
 
   {{- /* 输出最终的 YAML 字符串 */ -}}

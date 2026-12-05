@@ -79,8 +79,8 @@ APIService:
 
   # name（string，与 fullname 至少提供一个）：APIService 名称。
   # 优先级：fullname > name；同级 nameAlias > name。
-  # 校验：小写字母、数字、`-`、`.` 组成，每个点分标签 ≤ 63，总长 ≤ 253；枚举：无。
-  # 名称含 `.` 时必须提供 labels，否则默认 name 标签会因 RFC1035 校验失败。
+  # 校验：小写字母、数字、`-`、`.` 组成，必须至少包含一个 `.`，每个点分标签 ≤ 63，总长 ≤ 253；枚举：无。
+  # 名称不满足标签值规则（如含 `.` 结尾或超过 63 字符）时省略默认 name 标签，不影响渲染。
   name: <string>
 
   # namespace（string，可选）：命名空间；缺失或为空时使用 default。
@@ -94,7 +94,8 @@ APIService:
   # 校验：RFC1035 标签，≤ 63；枚举：无。
   # generateName: <string>
 
-  # labels（object<string,string>，可选）：通用标签；为空且未启用 helmLabels 时回退为 name 标签。
+  # labels（object<string,string>，可选）：通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签，
+  #   名称不满足标签值规则（首尾非字母数字、含非法字符或超过 63 字符等）时不输出该标签。
   # 优先级：labels > helmLabels > .Values.global.labels；同级 labelsAlias > labels。
   # 写法：`<键>: <值>`；键为标签键 `<prefix>/<name>`（prefix 为小写 DNS 子域，
   #   name ≤ 63 个字母、数字与 - _ .），值为 ≤ 63 个字母、数字与 - _ .；枚举：无。
