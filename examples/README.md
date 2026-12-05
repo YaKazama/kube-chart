@@ -107,3 +107,67 @@
 - `name` 支持点分小写名称；名称含 `.` 时必须显式提供 `labels`，否则默认 name 标签不符合 RFC1035。
 - `service` 支持原生对象与字符串简写 `<name> [namespace] [port]`，两种写法等价且二选一，不能混用；`namespace` 归一化为小写，缺失时不回退为 `default`。
 - `metadata.namespace` 缺失或为空时按 `default` 输出；APIService 通常为集群级资源，一般省略该字段。
+
+## `certificates.certificateSigningRequest`
+
+[`CertificateSigningRequest.yaml`](CertificateSigningRequest.yaml) 是 `certificates.certificateSigningRequest` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.CertificateSigningRequest`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.CertificateSigningRequest -}}
+{{- include "certificates.certificateSigningRequest" . -}}
+```
+
+### 注意事项
+
+- CertificateSigningRequest 为集群级资源，模板不输出 `namespace`；输入该字段不会生效。
+- `request` 与 `signerName` 必填；`request` 只校验非空字符串并原样透传，不解析 base64/PEM/ASN.1；`signerName` 按 domain-prefixed path 校验。
+- `expirationSeconds` 可选，整数且 ≥ 600；缺失或 null 时不输出。
+- `usages` 可选，元素按 23 个官方 KeyUsage 值大小写不敏感归一化；空数组不输出。
+- 不输出 `status`，也不需要原生 Kubernetes CertificateSigningRequest map 的 `apiVersion`、`kind`、`metadata`、`spec` 外层包装。
+
+## `certificates.clusterTrustBundle`
+
+[`ClusterTrustBundle.yaml`](ClusterTrustBundle.yaml) 是 `certificates.clusterTrustBundle` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.ClusterTrustBundle`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.ClusterTrustBundle -}}
+{{- include "certificates.clusterTrustBundle" . -}}
+```
+
+### 注意事项
+
+- ClusterTrustBundle 为集群级资源，模板不输出 `namespace`；输入该字段不会生效。
+- `trustBundle` 必填，只校验非空字符串并原样透传，不解析 PEM/X.509/CA 结构。
+- `signerName` 可选，非空时按 domain-prefixed path 校验，并要求 `name`/`fullname` 以其 `/` 转 `:` 形式为前缀。
+- `name` 使用冒号分隔的 RFC1123 子域名序列，≤ 253，拒绝大写、下划线、内部空格与空冒号段；首尾空白会被去除。
+- 不输出 `status`，也不需要原生 Kubernetes ClusterTrustBundle map 的 `apiVersion`、`kind`、`metadata`、`spec` 外层包装。
+
+## `certificates.podCertificateRequest`
+
+[`PodCertificateRequest.yaml`](PodCertificateRequest.yaml) 是 `certificates.podCertificateRequest` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.PodCertificateRequest`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.PodCertificateRequest -}}
+{{- include "certificates.podCertificateRequest" . -}}
+```
+
+### 注意事项
+
+- PodCertificateRequest 为命名空间级资源；`namespace` 缺失或为空时按 `default` 输出。
+- `nodeName`、`nodeUID`、`podName`、`podUID`、`serviceAccountName`、`serviceAccountUID`、`signerName`、`stubPKCS10Request` 必填；UID 字段只校验非空字符串，不校验 UUID 格式。
+- `signerName` 按 domain-prefixed path 校验；`stubPKCS10Request` 原样透传，不解析 base64/DER/ASN.1。
+- `maxExpirationSeconds` 可选，整数区间 3600–7862400；缺失或 null 时不输出。
+- `unverifiedUserAnnotations` 可选，key 必须为 domain-prefixed，value 必须为 string；空对象不输出。
+- `pkixPublicKey`、`proofOfPossession` 与 `status` 不渲染；不需要原生 Kubernetes PodCertificateRequest map 的 `apiVersion`、`kind`、`metadata`、`spec` 外层包装。

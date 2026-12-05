@@ -1,0 +1,111 @@
+# kube-chart / examples / ClusterTrustBundle.yaml
+# `certificates.clusterTrustBundle` values 数据结构示例（抽象格式，类型声明）。
+#
+# 推荐调用方式：本资源字段放 `.Values.ClusterTrustBundle`，通过 `Context` 注入。
+#   {{- $_ := set . "Context" .Values.ClusterTrustBundle -}}
+#   {{- include "certificates.clusterTrustBundle" . -}}
+#
+# 取值顺序由 base.get 统一维护：上下文自身 > .Context > .Values > .Values.global；
+# 同一数据源内：非空 `<key>Alias` > `<key>`，空别名回退规范键，别名不跨数据源。
+#
+# 本文件把字段集中在 `.Values.ClusterTrustBundle`；它们都可以原样上提到
+# `.Values` 或 `.Values.global`（见下方两节），优先级更低，因此 `.Values` 中的
+# 字段天然是跨资源的全局默认值。
+#
+# 本文件不使用原生 Kubernetes ClusterTrustBundle map：metadata 与 spec 的字段直接
+# 位于 `.Values.ClusterTrustBundle`，不需要 apiVersion、kind、metadata、spec 等外层包装。
+# 本文件只声明每个键的可用类型，不写具体取值，因此不能直接作为 values 渲染；
+# 渲染验证使用等价具体值。
+#
+# 注释约定：
+#   类型     写在值位置，如 <string>、<integer>、<boolean>、<object>、<array<object>>；
+#   写法     抽象字符串或数组用 `<占位> [可选占位] (<子项>, ...)` 描述；
+#   分隔符   明确写出可用的分隔符；
+#   枚举     列出全部合法取值；
+#   校验     只写结论（如 RFC1123、≤ 253），不写正则表达式。
+#
+# 官方字段定义：Kubernetes API v1.36
+#   https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/
+# 完整子项：
+#   本资源形如 `#clustertrustbundle-v1beta1-certificates-k8s-io`，
+#   spec 形如 `#clustertrustbundlespec-v1beta1-certificates-k8s-io`，
+#   meta 组形如 `#objectmeta-v1-meta`。
+# 标注「完整子项」只说明去哪里查官方字段；模板实际支持范围仍以本文件列出的键为准。
+
+# ---------------------------------------------------------------------------
+# .Values.global：跨子 Chart 全局默认值（仅说明，字段统一写在 ClusterTrustBundle 下）
+# ---------------------------------------------------------------------------
+# `ClusterTrustBundle` 下的所有字段都支持原样提级到这里：优先级最低，可被本
+# Chart 与所有子 Chart 复用；同一字段在多个层级出现时按优先级取值。
+
+# ---------------------------------------------------------------------------
+# .Values：本 Chart 共享默认值（仅说明，字段统一写在 ClusterTrustBundle 下）
+# ---------------------------------------------------------------------------
+# `ClusterTrustBundle` 下的所有字段同样可以原样提级到这里，优先级高于
+# `.Values.global`、低于 `.Context`。
+
+# ---------------------------------------------------------------------------
+# .Values.ClusterTrustBundle：本资源字段（通过 Context 注入）
+# ---------------------------------------------------------------------------
+ClusterTrustBundle:
+  # 完整子项：`#clustertrustbundle-v1beta1-certificates-k8s-io`（本资源）、
+  #   `#clustertrustbundlespec-v1beta1-certificates-k8s-io`（spec 字段）；
+  #   本文件只列模板支持的键。
+
+  # -------------------------------------------------------------------------
+  # ObjectMeta
+  # -------------------------------------------------------------------------
+  # 完整子项：`#objectmeta-v1-meta`。
+
+  # fullname（string，可选）：资源全名。
+  # 优先级：fullname > name；同级 fullnameAlias > fullname。
+  # 校验：冒号分隔的 RFC1123 子域名序列，≤ 253；保留原值（仅去除首尾空白），拒绝大写、下划线、内部空格与空冒号段。
+  # fullname: <string>
+
+  # name（string，与 fullname 至少提供一个；signerName 为空时可仅使用 generateName）：ClusterTrustBundle 名称。
+  # 优先级：fullname > name；同级 nameAlias > name。
+  # 校验：冒号分隔的 RFC1123 子域名序列，≤ 253；保留原值（仅去除首尾空白），拒绝大写、下划线、内部空格与空冒号段。
+  # signerName 非空时，name（或 fullname）必须存在且以 signerName 的 '/' 转 ':' 形式为前缀。
+  name: <string>
+
+  # generateName（string，可选）：name 为空时生成名称。
+  # 优先级：name 非空时忽略；同级 generateNameAlias > generateName。
+  # 校验：RFC1035 标签，≤ 63；枚举：无。
+  # signerName 非空时必须提供 name/fullname；仅提供 generateName 不能满足前缀校验。
+  # generateName: <string>
+
+  # labels（object<string,string>，可选）：通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签。
+  # 优先级：labels > helmLabels > .Values.global.labels；同级 labelsAlias > labels。
+  # 名称含 `:` 时不满足标签值规则，默认 name 标签会被省略。
+  labels:
+    <string>: <string>
+
+  # helmLabels（boolean，可选）：输出 Helm 标准标签；同名键由 labels 覆盖。
+  # 优先级：labels > helmLabels。枚举：true | false。
+  # helmLabels: <boolean>
+
+  # justNameLabel（boolean，可选）：仅输出 name 标签，忽略 labels 与 helmLabels。
+  # 优先级：justNameLabel > labels > helmLabels。枚举：true | false。
+  # justNameLabel: <boolean>
+
+  # annotations（object<string,string>，可选）：ClusterTrustBundle 注解；值必须为 string。
+  # 优先级：同级 annotationsAlias > annotations > .Values.global.annotations。
+  annotations:
+    <string>: <string>
+
+  # ClusterTrustBundle 为集群级资源，模板不输出 namespace；输入 namespace 被忽略。
+
+  # -------------------------------------------------------------------------
+  # ClusterTrustBundleSpec
+  # -------------------------------------------------------------------------
+
+  # signerName（string，可选）：签名者名称；缺失或为空时不输出。
+  # 校验：domain-prefixed path；首个 `/` 前为 RFC1123 子域（1–253），后为 RFC3986 path（1–317），总长 ≤ 571。
+  # 交叉校验：非空时 metadata.name（name/fullname）必须以 signerName 的 '/' 转 ':' 形式为前缀。
+  # signerName: <string>
+
+  # trustBundle（string，必填）：PEM 编码的信任锚 bundle。
+  # 校验：string、非空且不能仅为空白；不解析 PEM、X.509 或 CA 结构，内容原样透传。
+  trustBundle: <string>
+
+  # status 不渲染；模板固定输出 apiVersion certificates.k8s.io/v1beta1、kind 与 metadata/spec。
