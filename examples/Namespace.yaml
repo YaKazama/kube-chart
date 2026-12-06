@@ -1,0 +1,95 @@
+# kube-chart / examples / Namespace.yaml
+# `core.namespace` values 数据结构示例（抽象格式，类型声明）。
+#
+# 推荐调用方式：本资源字段放 `.Values.Namespace`，通过 `Context` 注入。
+#   {{- $_ := set . "Context" .Values.Namespace -}}
+#   {{- include "core.namespace" . -}}
+#
+# 取值顺序由 base.get 统一维护：上下文自身 > .Context > .Values > .Values.global；
+# 同一数据源内：非空 `<key>Alias` > `<key>`，空别名回退规范键，别名不跨数据源。
+#
+# 本文件把字段集中在 `.Values.Namespace`；它们都可以原样上提到 `.Values`
+# 或 `.Values.global`（见下方两节），优先级更低，因此 `.Values` 中的字段
+# 天然是跨资源的全局默认值。
+#
+# 本文件不使用原生 Kubernetes Namespace map：字段直接位于 `.Values.Namespace`，
+# 不需要 apiVersion、kind、metadata 等外层包装。
+# 本文件只声明每个键的可用类型，不写具体取值，因此不能直接作为 values 渲染；
+# 渲染验证使用等价具体值。
+#
+# 注释约定：
+#   类型     写在值位置，如 <string>、<boolean>、<object>；
+#   写法     抽象字符串或数组用 `<占位> [可选占位] (<子项>, ...)` 描述；
+#   分隔符   明确写出可用的分隔符；
+#   枚举     列出全部合法取值；
+#   校验     只写结论（如 RFC1123、≤ 63），不写正则表达式。
+#
+# 官方字段定义：Kubernetes API v1.36
+#   https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/
+# 完整子项：
+#   本资源形如 `#namespace-v1-core`，meta 组形如 `#objectmeta-v1-meta`。
+# 标注「完整子项」只说明去哪里查官方字段；模板实际支持范围仍以本文件列出的键为准。
+
+# ---------------------------------------------------------------------------
+# .Values.global：跨子 Chart 全局默认值（仅说明，字段统一写在 Namespace 下）
+# ---------------------------------------------------------------------------
+# `Namespace` 下的所有字段都支持原样提级到这里：优先级最低，可被本 Chart
+# 与所有子 Chart 复用；同一字段在多个层级出现时按优先级取值。
+
+# ---------------------------------------------------------------------------
+# .Values：本 Chart 共享默认值（仅说明，字段统一写在 Namespace 下）
+# ---------------------------------------------------------------------------
+# `Namespace` 下的所有字段同样可以原样提级到这里，优先级高于 `.Values.global`、
+# 低于 `.Context`。
+
+# ---------------------------------------------------------------------------
+# .Values.Namespace：本资源字段（通过 Context 注入）
+# ---------------------------------------------------------------------------
+Namespace:
+  # 完整子项：`#namespace-v1-core`（本资源）；本文件只列模板支持的键。
+
+  # -------------------------------------------------------------------------
+  # ObjectMeta
+  # -------------------------------------------------------------------------
+  # 完整子项：`#objectmeta-v1-meta`。
+
+  # 名称候选按 namespace > fullname > name 取值；三者均缺失或为空时中断。
+  # 最终名称按 RFC1123 DNS Label 校验：小写字母、数字与中划线，首尾为字母或数字，≤ 63；
+  # 保留名称 default 与 kube-* 前缀中断；大写、下划线、点分段均不合法。
+
+  # namespace（string，可选）：Namespace 对象名称候选，优先级最高。
+  # 注意：这是名称字段，不是 metadata.namespace；模板不会输出 metadata.namespace。
+  # 优先级：同级 namespaceAlias > namespace；最终名称优先级 namespace > fullname > name。
+  # base.get 会回退到 .Context / .Values / .Values.global；其中的通用 namespace 也会成为名称候选。
+  # namespace: <string>
+
+  # fullname（string，可选）：Namespace 对象名称候选，优先级低于 namespace、高于 name。
+  # 优先级：同级 fullnameAlias > fullname。
+  # 校验：最终名称按 RFC1123 DNS Label，≤ 63。
+  # fullname: <string>
+
+  # name（string，与 namespace、fullname 至少提供一个）：Namespace 对象名称候选，优先级最低。
+  # 优先级：同级 nameAlias > name。
+  # 校验：最终名称按 RFC1123 DNS Label，≤ 63。
+  name: <string>
+
+  # labels（object<string,string>，可选）：通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签。
+  # 优先级：labels > helmLabels > .Values.global.labels；同级 labelsAlias > labels。
+  labels:
+    <string>: <string>
+
+  # helmLabels（boolean，可选）：输出 Helm 标准标签；同名键由 labels 覆盖。
+  # 优先级：labels > helmLabels。枚举：true | false。
+  # helmLabels: <boolean>
+
+  # justNameLabel（boolean，可选）：仅输出 name 标签，忽略 labels 与 helmLabels。
+  # 优先级：justNameLabel > labels > helmLabels。枚举：true | false。
+  # justNameLabel: <boolean>
+
+  # annotations（object<string,string>，可选）：Namespace 注解；值必须为 string。
+  # 优先级：同级 annotationsAlias > annotations > .Values.global.annotations。
+  annotations:
+    <string>: <string>
+
+  # Namespace 为集群级资源；模板不输出 metadata.namespace，输入 namespace 只作为名称候选。
+  # 不处理 spec 与 status；输出顺序固定为 apiVersion、kind、metadata。

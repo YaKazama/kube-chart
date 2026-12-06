@@ -193,6 +193,28 @@
 - `immutable` 接受 boolean 或字符串 `true` / `false`，显式 `false` 也输出。
 - 输出顺序为 `apiVersion → kind → binaryData → data → immutable → metadata`；不输出 `status`。
 
+## `core.namespace`
+
+[`Namespace.yaml`](Namespace.yaml) 是 `core.namespace` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.Namespace`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.Namespace -}}
+{{- include "core.namespace" . -}}
+```
+
+### 注意事项
+
+- 名称候选按 `namespace` > `fullname` > `name` 取值；三者均缺失或为空时中断。
+- `namespace` 是 Namespace 对象名称候选，不是 `metadata.namespace`；模板不输出 `metadata.namespace`。
+- `base.get` 会回退到 `.Context`、`.Values` 与 `.Values.global`；其中的通用 `namespace` 也会成为名称候选并优先于 `fullname` / `name`。
+- 最终名称按 RFC1123 DNS Label 校验：小写字母、数字与中划线，首尾为字母或数字，≤ 63；`default` 与 `kube-*` 前缀中断。
+- `labels`、`annotations` 等 metadata 字段由 `definitions.objectMeta` 处理；`labels` 为空时按既有规则派生 `name` 标签。
+- 输出顺序为 `apiVersion → kind → metadata`；不输出 `spec` 与 `status`。
+
 ## `core.secret`
 
 [`Secret.yaml`](Secret.yaml) 是 `core.secret` 的 values 数据结构参考，按上述约定只声明类型。
