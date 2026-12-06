@@ -11,7 +11,7 @@
     - 名称按 RFC 1123 DNS Label 校验，最多 63 字符；default 与 kube-* 前缀中断渲染。
     - 三个名称字段均缺失或为空时中断渲染。
     - metadata 的 labels、annotations 等非名称字段原样透传给 definitions.objectMeta。
-    - 固定资源身份并将 _kind、_rkind 设置为 Namespace，移除 _pkind；控制键不进入输出。
+    - 在根上下文固定 _kind、_rkind 为 Namespace 并移除 _pkind；控制键不进入输出。
     - 不校验 Namespace 是否已存在于集群。
 
   入参: 可写 map 上下文，包含 name、fullname、namespace 以及可选 labels、annotations 等 metadata 字段。
@@ -22,6 +22,11 @@
     {{- include "core.namespace" (dict "namespace" "demo") }}
 */ -}}
 {{- define "core.namespace" -}}
+  {{- /* _rkind / _kind（string）: 固定根上下文资源身份；_pkind 为用户数据中的兼容键，在此移除。 */ -}}
+  {{- $_ := set . "_rkind" "Namespace" -}}
+  {{- $_ := set . "_kind" "Namespace" -}}
+  {{- $_ := unset . "_pkind" -}}
+
   {{- /* name / fullname / namespace（string, 可选）: 按 namespace > fullname > name 取首个非空值。 */ -}}
   {{- $_namespace := include "base.string.normalize" (include "base.get" (list . "namespace")) | trim }}
   {{- $_fullname := include "base.string.normalize" (include "base.get" (list . "fullname")) | trim }}
@@ -40,12 +45,9 @@
     {{- fail (printf "[core.namespace] name: '%s' uses the reserved 'kube-' prefix" $name) }}
   {{- end }}
 
-  {{- /* metadata（ObjectMeta）: 移除名称字段与 namespace，固定资源身份后委托 definitions.objectMeta。 */ -}}
-  {{- $metadataCtx := omit . "name" "nameAlias" "fullname" "fullnameAlias" "namespace" "namespaceAlias" "_pkind" }}
-  {{- $_ := set $metadataCtx "_rkind" "Namespace" }}
-  {{- $_ := set $metadataCtx "_kind" "Namespace" }}
+  {{- /* metadata（ObjectMeta）: 移除名称字段与 namespace，只写入解析后的 name 后委托 definitions.objectMeta；资源身份由根上下文继承。 */ -}}
+  {{- $metadataCtx := omit . "name" "nameAlias" "fullname" "fullnameAlias" "namespace" "namespaceAlias" }}
   {{- $_ := set $metadataCtx "name" $name }}
-  {{- $_ := set $metadataCtx "fullname" $name }}
   {{- $metadata := include "definitions.objectMeta" $metadataCtx | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $metadata) "true" }}
     {{- fail "[core.namespace] metadata: definitions.objectMeta returned invalid YAML" }}

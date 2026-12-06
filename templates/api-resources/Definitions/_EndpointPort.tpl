@@ -5,7 +5,7 @@
     - appProtocol (string, 可选): 解码并 trim；非空时按 Kubernetes label 语法校验，以带引号标量输出。
     - name (string, 可选): 解码并 trim；非空时按 DNS_LABEL 校验，以带引号标量输出。
     - port (integer, 必填): 解码后经 base.port 校验 1-65535，以 integer 输出。
-    - protocol (string, 可选): 解码并 trim；非空时大小写不敏感归一化为 SCTP/TCP/UDP 并以带引号标量输出；缺失时不输出，由 API 默认 TCP 生效。
+    - protocol (string, 可选): 解码并 trim；非空时大小写不敏感归一化为 SCTP/TCP/UDP 并输出官方拼写；缺失时不输出，由 API 默认 TCP 生效。
 
   边界:
     - 只输出上述字段，不包含父级键。
@@ -57,10 +57,11 @@
   {{- $port = include "base.port" $port }}
   {{- include "base.field" (list "port" $port "base.int") }}
 
-  {{- /* protocol（string, 可选）: 取值、trim，按 SCTP/TCP/UDP 归一化后渲染。 */ -}}
+  {{- /* protocol（string, 可选）: 取值、trim，按 SCTP/TCP/UDP 归一化后输出官方拼写。 */ -}}
   {{- $protocol := include "base.string.normalize" (include "base.get" (list . "protocol")) | trim }}
   {{- if $protocol }}
-    {{- $protocol = include "base.string.enum" (list $protocol (list "SCTP" "TCP" "UDP")) }}
-    {{- include "base.field" (list "protocol" $protocol "quote" (list "SCTP" "TCP" "UDP")) }}
+    {{- $allows := list "SCTP" "TCP" "UDP" }}
+    {{- $protocol = include "base.string.enum" (list $protocol $allows) }}
+    {{- include "base.field" (list "protocol" $protocol "base.string" $allows) }}
   {{- end }}
 {{- end }}
