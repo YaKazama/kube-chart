@@ -5,8 +5,8 @@
     - annotations (object, 可选): 按资源身份选择 annotations、podAnnotations、jobAnnotations 或 pvcAnnotations，并校验值为 string 类型；PersistentVolumeClaimTemplate 使用 annotations。
     - generateName (string, 可选): 仅在非 PersistentVolumeClaimTemplate、name 为空且 generateName 非空时，按 YAML 标量语义解码后委托 base.rfc 按 RFC1035 校验，并以带引号标量渲染。
     - labels (object, 可选): 按资源身份选择标签来源，并校验值为 string 类型；PodTemplateSpec 与 JobTemplateSpec 委托 base.labels 后覆盖合并 podLabels / jobLabels，PVC 受限模式以 pvcLabels 为唯一来源，PersistentVolumeClaimTemplate 只渲染显式 labels，其余资源原样委托 base.labels。
-    - name (string, 可选): generateName 未生效且资源不是嵌套模板或 PersistentVolumeClaimTemplate 时，按资源身份委托 base.name 渲染，并以带引号标量输出；name 与 fullname 均缺失或为空时由 base.name 中断渲染。
-    - namespace (string, 可选): 除嵌套模板、PersistentVolumeClaimTemplate、PersistentVolumeClaim、CertificateSigningRequest、ClusterTrustBundle 与其他集群级资源外，委托 base.namespace 渲染，并以带引号标量输出。
+    - name (string, 可选): generateName 未生效且资源不是嵌套模板或 PersistentVolumeClaimTemplate 时，Namespace 委托 base.rfc 按 RFC1123 校验，其余资源按资源身份委托 base.name 渲染，并以带引号标量输出；name 与 fullname 均缺失或为空时中断渲染。
+    - namespace (string, 可选): 除嵌套模板、PersistentVolumeClaimTemplate、PersistentVolumeClaim、Namespace、CertificateSigningRequest、ClusterTrustBundle 与其他集群级资源外，委托 base.namespace 渲染，并以带引号标量输出。
 
   PVC 模式:
     - 受限模式 (_kind=PersistentVolumeClaim 且 _rkind=StatefulSet 或旧键 _pkind=StatefulSetSpec): 只输出 pvcAnnotations 映射的 annotations、pvcLabels 映射的 labels 与必填 name；generateName、namespace 与其他字段一律忽略。
@@ -16,7 +16,7 @@
     - 非 PVC 全字段模式只输出 annotations、generateName、labels、name 和 namespace，不包含 metadata 外层键。
     - PersistentVolumeClaimTemplate 仅渲染 annotations 与 labels，name、generateName、namespace 一律省略。
     - _pkind 优先于 _kind 决定资源身份，_rkind 描述顶层资源 kind 且只参与 PVC 模式判定；三者均为内部私有字段，固定按字面键读取且不参与别名识别，只读且不进入输出。
-    - 专用注解来源、专用标签来源、名称模式和 namespace 排除范围由资源身份决定；PVC 两种模式之外的资源身份行为保持不变。
+    - 专用注解来源、专用标签来源、名称模式和 namespace 排除范围由资源身份决定；除 Namespace 的 RFC1123 名称与 namespace 排除外，其他资源身份行为保持不变。
     - podLabels / jobLabels 在 base.labels 结果上覆盖同名键，缺失时不改变 base.labels 输出；pvcLabels 为 PVC 受限模式唯一标签来源。
 
   入参: 上下文 map，可包含以下字段:
@@ -28,7 +28,7 @@
     - podLabels                       (object, 可选)  PodTemplateSpec 专用标签，覆盖 base.labels 同名键，值必须为 string 类型
     - jobLabels                       (object, 可选)  JobTemplateSpec 专用标签，覆盖 base.labels 同名键，值必须为 string 类型
     - pvcLabels                       (object, 可选)  PersistentVolumeClaim 受限模式专用标签，值必须为 string 类型
-    - generateName / name / namespace (string, 可选)             标准 ObjectMeta 名称字段
+    - generateName / name / fullname / namespace (string, 可选)    标准 ObjectMeta 名称字段
     - labels                          (object, 可选)  用户标签；默认由 base.labels 补齐，PVC 模板仅使用显式标签
 
   返回值: 可嵌入 metadata 下的 ObjectMeta YAML 字段片段；非法入参中断渲染。
@@ -170,7 +170,7 @@
       {{- include "base.field" (list "labels" $labels "base.map") }}
     {{- end }}
 
-    {{- /* name（string）: 按资源身份委托 base.name，嵌套模板、PVC 模板或 generateName 生效时省略。 */ -}}
+    {{- /* name（string）: Namespace 委托 base.rfc 按 RFC1123 校验，其余资源按身份委托 base.name；嵌套模板、PVC 模板或 generateName 生效时省略。 */ -}}
     {{- if and (not $useGenerateName) (not (has $effectiveKind (list "PodTemplateSpec" "JobTemplateSpec" "PersistentVolumeClaimTemplate"))) }}
       {{- $nameMode := "name" }}
       {{- if has $effectiveKind (list "ClusterRole" "Role" "ClusterRoleBinding" "RoleBinding") }}
@@ -184,7 +184,11 @@
       {{- end }}
 
       {{- $name := "" }}
-      {{- if $isPvcRestricted }}
+      {{- if eq $effectiveKind "Namespace" }}
+        {{- $_fullname := include "base.string.normalize" (include "base.get" (list . "fullname")) }}
+        {{- $name = include "base.rfc" (list (coalesce (trim $_fullname) (trim $_name)) "1123") }}
+
+      {{- else if $isPvcRestricted }}
         {{- $name = include "base.name" (dict "name" $_name) }}
 
       {{- else if eq $nameMode "name" }}
@@ -196,8 +200,8 @@
       {{- include "base.field" (list "name" (quote $name) "base.rawString") }}
     {{- end }}
 
-    {{- /* namespace（string）: 除嵌套模板、PVC 模板、PVC、CertificateSigningRequest、ClusterTrustBundle 与其他集群级对象外原样委托 base.namespace。 */ -}}
-    {{- if and (not $isPvcRestricted) (not (has $effectiveKind (list "PodTemplateSpec" "JobTemplateSpec" "PersistentVolumeClaimTemplate" "PersistentVolumeClaim" "ClusterRole" "ClusterRoleBinding" "CertificateSigningRequest" "ClusterTrustBundle"))) }}
+    {{- /* namespace（string）: 除嵌套模板、PVC 模板、PVC、Namespace、CertificateSigningRequest、ClusterTrustBundle 与其他集群级对象外原样委托 base.namespace。 */ -}}
+    {{- if and (not $isPvcRestricted) (not (has $effectiveKind (list "PodTemplateSpec" "JobTemplateSpec" "PersistentVolumeClaimTemplate" "PersistentVolumeClaim" "Namespace" "ClusterRole" "ClusterRoleBinding" "CertificateSigningRequest" "ClusterTrustBundle"))) }}
       {{- $namespace := include "base.namespace" . }}
       {{- include "base.field" (list "namespace" (quote $namespace) "base.rawString") }}
     {{- end }}
