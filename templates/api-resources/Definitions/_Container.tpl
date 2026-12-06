@@ -4,9 +4,9 @@
   行为 (按 K8s API 规范字段顺序):
     - args                 (string array, 可选): 非空数组时按数组输出。
     - command              (string array, 可选): 同 args。
-    - env                  (EnvVar array, 可选): envFileRefs 有有效结果时优先，逐项委托 definitions.envVar。
-    - envFrom              (EnvFromSource array, 可选): envFromFileRefs 有有效结果时优先；map 与 string 元素原样逐项委托 definitions.envFromSource，字符串简写由该子模板解析。
-    - image                (string, 必填): 按 imageFileRefs > image 两级解析，最终为空时中断。
+    - env                  (EnvVar array, 可选): envFileRefs 与 env 合并，原生条目优先，逐项委托 definitions.envVar。
+    - envFrom              (EnvFromSource array, 可选): envFromFileRefs 与 envFrom 合并，原生条目优先；map 与 string 元素原样逐项委托 definitions.envFromSource，字符串简写由该子模板解析。
+    - image                (string, 必填): imageFileRefs 与 image 按 string coalesce 合并，原生非空值优先；最终为空时中断。
     - imagePullPolicy      (string, 可选): 按 Always、Never、IfNotPresent 枚举校验后以带引号标量输出。
     - lifecycle            (Lifecycle, 可选): 非空 map 时注入同源 os 后委托 definitions.lifecycle。
     - livenessProbe        (Probe, 可选): 非空 map 时委托 definitions.probe。
@@ -14,7 +14,7 @@
     - ports                (ContainerPort array, 可选): 元素可为简写 string 或 map，逐项委托 definitions.containerPort。
     - readinessProbe       (Probe, 可选): 非空 map 时委托 definitions.probe。
     - resizePolicy         (ContainerResizePolicy array, 可选): 元素可为简写 string 或 map，逐项委托 definitions.containerResizePolicy。
-    - resources            (ResourceRequirements, 可选): resourcesFileRefs 有有效结果时优先，非空 map 时委托 definitions.resourceRequirements。
+    - resources            (ResourceRequirements, 可选): resourcesFileRefs 与 resources 按 map 规则递归合并，原生键优先；非空 map 时委托 definitions.resourceRequirements。
     - restartPolicy        (string, 可选): 按 Always、OnFailure、Never 枚举校验后以带引号标量输出。
     - restartPolicyRules   (ContainerRestartRule array, 可选): 元素可为简写 string 或 map，逐项委托 definitions.containerRestartRule。
     - securityContext      (SecurityContext, 可选): 非空 map 时注入同源 os 后委托 definitions.securityContext。
@@ -28,9 +28,9 @@
     - volumeMounts         (VolumeMount array, 可选): 元素可为简写 string 或 map，逐项委托 definitions.volumeMount。
     - workingDir           (string, 可选): 非空时以带引号标量输出。
 
-  引用字段优先级:
+  引用字段合并:
     - imageFileRefs、envFileRefs、envFromFileRefs、resourcesFileRefs 为 slice。
-    - 同类 *FileRefs 有有效结果时取代对应内联字段，无有效结果时回退内联字段。
+    - 同类 *FileRefs 作为低优先级来源向对应原生字段合并，原生字段优先；map 递归合并，array 原生条目在前并去重，string 使用 coalesce。
     - imageFileRefs 的解析结果只接受 string；解析结果为 map 或其他非 string 值时中断。
 
   边界:
@@ -40,7 +40,7 @@
     - 字符串字段缺失、为 null、为空字符串或只含空白时按未提供处理，跳过输出。
     - 字符串字段不是 string 时由 base.string.normalize 中断，不做类型归一化。
     - 枚举输入大小写不敏感，统一归一化为官方值后由 base.field 按大小写敏感校验并输出；未命中时由 base.string.enum 中断并给出合法范围。
-    - *FileRefs 的 filePath 必填、必须是 Chart 内相对路径且不得逃逸根目录，由 base.fileRefs 中断。
+    - *FileRefs 的 filePath 必填、必须是 Chart 内相对路径且不得逃逸根目录；字段值为 null 或 ~ 时中断，由 base.fileRefs 负责。
     - 数组字段非 array 时中断；元素除 ports、resizePolicy、restartPolicyRules、volumeDevices 与 volumeMounts 允许 string 简写外必须为对象；委托结果为空时剔除该项，全部为空时不输出该字段。
     - base.get 默认开启别名识别，因此各字段同级 <字段>Alias 隐式生效；除上述字段及其同级别名以外的入参字段静默忽略，不输出 status。
 
@@ -73,46 +73,16 @@
     {{- include "base.field" (list "command" $_command "base.slice") }}
   {{- end }}
 
-  {{- /* env（EnvVar array, 可选）: envFileRefs 有有效结果时优先，逐项委托 definitions.envVar。 */ -}}
-  {{- $_envSource := "" }}
-  {{- $_envFileRefsRaw := include "base.get" (list . "envFileRefs") | trim }}
-  {{- if $_envFileRefsRaw }}
-    {{- $_envSource = include "base.fileRefs" (list . $_envFileRefsRaw) }}
-  {{- end }}
-  {{- if not $_envSource }}
-    {{- $_envSource = include "base.get" (list . "env") | trim }}
-  {{- end }}
+  {{- /* env（EnvVar array, 可选）: envFileRefs 与 env 合并，原生条目优先，逐项委托 definitions.envVar。 */ -}}
+  {{- $_envSource := include "base.fileRefs" (dict "files" .Files "fileRefs" (include "base.get" (list . "envFileRefs")) "native" (include "base.get" (list . "env")) "type" "slice" "owner" "definitions.container" "key" "env") }}
   {{- include "definitions.container.array" (dict "key" "env" "define" "definitions.envVar" "raw" $_envSource) }}
 
-  {{- /* envFrom（EnvFromSource array, 可选）: envFromFileRefs 有有效结果时优先；map 与 string 元素原样委托 definitions.envFromSource，字符串简写由该子模板解析。 */ -}}
-  {{- $_envFromSource := "" }}
-  {{- $_envFromFileRefsRaw := include "base.get" (list . "envFromFileRefs") | trim }}
-  {{- if $_envFromFileRefsRaw }}
-    {{- $_envFromSource = include "base.fileRefs" (list . $_envFromFileRefsRaw) }}
-  {{- end }}
-  {{- if not $_envFromSource }}
-    {{- $_envFromSource = include "base.get" (list . "envFrom") | trim }}
-  {{- end }}
-  {{- if $_envFromSource }}
-    {{- include "definitions.container.array" (dict "key" "envFrom" "define" "definitions.envFromSource" "raw" $_envFromSource "allowString" true) }}
-  {{- end }}
+  {{- /* envFrom（EnvFromSource array, 可选）: envFromFileRefs 与 envFrom 合并，原生条目优先；map 与 string 元素原样委托 definitions.envFromSource，字符串简写由该子模板解析。 */ -}}
+  {{- $_envFromSource := include "base.fileRefs" (dict "files" .Files "fileRefs" (include "base.get" (list . "envFromFileRefs")) "native" (include "base.get" (list . "envFrom")) "type" "slice" "owner" "definitions.container" "key" "envFrom") }}
+  {{- include "definitions.container.array" (dict "key" "envFrom" "define" "definitions.envFromSource" "raw" $_envFromSource "allowString" true) }}
 
-  {{- /* image（string, 必填）: imageFileRefs 解析结果优先；无有效结果时以 base.get 必填模式回退 image，解析结果只接受 string，最终为空时中断。 */ -}}
-  {{- $image := "" }}
-  {{- $_imageFileRefsRaw := include "base.get" (list . "imageFileRefs") | trim }}
-  {{- if $_imageFileRefsRaw }}
-    {{- $_imageFromFile := include "base.fileRefs" (list . $_imageFileRefsRaw) }}
-    {{- if $_imageFromFile }}
-      {{- $_imageParsed := fromYaml (printf "v: %s" $_imageFromFile) }}
-      {{- if or (eq (include "base.isFromYamlError" $_imageParsed) "true") (not (kindIs "string" $_imageParsed.v)) }}
-        {{- fail "[definitions.container] imageFileRefs: resolved value must be string" }}
-      {{- end }}
-      {{- $image = trim $_imageParsed.v }}
-    {{- end }}
-  {{- end }}
-  {{- if not $image }}
-    {{- $image = include "base.string.normalize" (include "base.get" (list . "image" (dict "required" true))) | trim }}
-  {{- end }}
+  {{- /* image（string, 必填）: imageFileRefs 与 image 按 string coalesce 合并，原生非空值优先；最终为空时中断。 */ -}}
+  {{- $image := include "base.fileRefs" (dict "files" .Files "fileRefs" (include "base.get" (list . "imageFileRefs")) "native" (include "base.get" (list . "image")) "type" "string" "owner" "definitions.container" "key" "image") }}
   {{- if not $image }}
     {{- fail "[definitions.container] image: required field is missing or empty" }}
   {{- end }}
@@ -152,15 +122,8 @@
   {{- /* resizePolicy（ContainerResizePolicy array, 可选）: 元素可为简写 string 或 map，逐项委托 definitions.containerResizePolicy。 */ -}}
   {{- include "definitions.container.array" (dict "key" "resizePolicy" "define" "definitions.containerResizePolicy" "raw" (include "base.get" (list . "resizePolicy")) "allowString" true) }}
 
-  {{- /* resources（ResourceRequirements, 可选）: resourcesFileRefs 有有效结果时优先，非空 map 时委托 definitions.resourceRequirements。 */ -}}
-  {{- $_resourcesSource := "" }}
-  {{- $_resourcesFileRefsRaw := include "base.get" (list . "resourcesFileRefs") | trim }}
-  {{- if $_resourcesFileRefsRaw }}
-    {{- $_resourcesSource = include "base.fileRefs" (list . $_resourcesFileRefsRaw) }}
-  {{- end }}
-  {{- if not $_resourcesSource }}
-    {{- $_resourcesSource = include "base.get" (list . "resources") | trim }}
-  {{- end }}
+  {{- /* resources（ResourceRequirements, 可选）: resourcesFileRefs 与 resources 按 map 规则递归合并，原生键优先；非空 map 时委托 definitions.resourceRequirements。 */ -}}
+  {{- $_resourcesSource := include "base.fileRefs" (dict "files" .Files "fileRefs" (include "base.get" (list . "resourcesFileRefs")) "native" (include "base.get" (list . "resources")) "type" "map" "owner" "definitions.container" "key" "resources") }}
   {{- include "definitions.container.struct" (dict "key" "resources" "define" "definitions.resourceRequirements" "raw" $_resourcesSource) }}
 
   {{- /* restartPolicy（string, 可选）: 大小写不敏感归一化为官方值后按枚举校验，并以带引号标量输出。 */ -}}

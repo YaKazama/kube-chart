@@ -8,6 +8,12 @@
 - `openspec/specs/` 中已有的稳定能力规格不参与活动 change 的制品判断或自动同步；只有当前动作明确涉及该能力时，才读取精确目标规格。
 - `openspec/changes/archive/` 保存历史，不参与活动执行契约判断；`/opsx:docs` 与 `/opsx:ck:publish` 可以按各自职责读取。
 
+## 稳定能力规格 frontmatter
+
+- `openspec/specs/<capability>/spec.md` frontmatter 统一使用 `version: "x.y.z"`，可选 `changeType: major|minor|patch`。
+- `version` 必须能追溯到对应调整，`changeType` 必须与调整级别一致。
+- OPSX 命令版本只在 `openspec/config.yaml` 的 `opsxVersion` 定义，不得写入任何 `spec.md`。
+
 ## spec.md 结构
 
 ```markdown

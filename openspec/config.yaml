@@ -1,4 +1,5 @@
 schema: spec-driven
+opsxVersion: "0.4.4"
 
 context: |
   Kubernetes API >= v1.36.0；Helm >= 4.0.0，推荐 4.2.2。

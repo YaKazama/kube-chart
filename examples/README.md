@@ -189,7 +189,7 @@
 
 - `data` 明文输出，`binaryData` 每个值统一 Base64；两者都只接受 `object<string,string>`。
 - `data` / `binaryData` 的键非空，仅 ASCII 字母、数字、`-`、`_`、`.`，且不得以 `..` 开头；不校验两者键是否重叠。
-- `dataFileRefs` / `binaryDataFileRefs` 支持 array 或 map，`filePath` 相对 Chart 根目录，`fieldPaths` 缺省取文件名去掉最后一个扩展名；有效结果优先，空对象结果省略字段且不回退。
+- `dataFileRefs` / `binaryDataFileRefs` 支持 array 或 map，`filePath` 相对 Chart 根目录，`fieldPaths` 缺省取文件名去掉最后一个扩展名；FileRefs 向原生字段合并，原生键优先，合并后为空时省略字段。
 - `immutable` 接受 boolean 或字符串 `true` / `false`，显式 `false` 也输出。
 - 输出顺序为 `apiVersion → kind → binaryData → data → immutable → metadata`；不输出 `status`。
 
@@ -213,5 +213,5 @@
 - 键非空，仅 ASCII 字母、数字、`-`、`_`、`.`；`.`、`..`、`..foo` 等字符集内键合法。
 - 类型必需键按 `data` / `stringData` 合并键集合校验；额外键保留。
 - `dockerRegistry` 仅在 `dockercfg` / `dockerconfigjson` 下生效，生成 `.dockercfg` / `.dockerconfigjson`；`registry`、`username`、`password` 必填非空 string，`email` 默认 `""`；与两个默认键互斥；其他 type 忽略。
-- `dataFileRefs` / `stringDataFileRefs` 的 array/map、`filePath` / `fieldPaths` 与优先/回退语义同 ConfigMap。
+- `dataFileRefs` / `stringDataFileRefs` 的 array/map、`filePath` / `fieldPaths` 与合并语义同 ConfigMap。
 - 输出顺序为 `apiVersion → kind → data → immutable → metadata → stringData → type`；不输出 `status`。

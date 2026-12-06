@@ -73,7 +73,9 @@ object 使用 `mustMergeOverwrite`；参数顺序等价、最终仍由高优先�
 
 合并方向必须让高优先级来源作为覆盖方（`mustMergeOverwrite` 的 src）；存在默认层时默认层先写入，具体配置后写入并覆盖默认值。
 
-`base.get`、`base.fileRefs` 只按来源顺序取值与累积，不承担字段级 array patch merge。
+`<key>FileRefs` 与原生字段的合并由 `base.fileRefs` 统一处理：array 使用 `concat` 与 `mustUniq`，原生条目在前，不使用 patch merge key；map 在递归校验后用 `mustMergeOverwrite`，原生键优先；string 先拦截 map 与 slice 结构，再由 `base.string.normalize` 解码并按 `coalesce` 取值。
+
+`base.get` 只按来源顺序取值；FileRefs 读取由 `base.fileRefs.read` 承担，与原生字段的合并由 `base.fileRefs` 统一处理。
 
 ## 正则实现
 

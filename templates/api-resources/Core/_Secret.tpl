@@ -4,16 +4,15 @@
   行为 (按 K8s API 参考字段顺序，apiVersion/kind 置前):
     - apiVersion (string): 固定渲染为 v1。
     - kind (string): 固定渲染为 Secret。
-    - data (object, 可选): 字符串键值对；键必须匹配 Secret 键字符集，值必须为 string，最终按 Base64 输出；dataFileRefs 有有效结果时优先。
+    - data (object, 可选): 字符串键值对；键必须匹配 Secret 键字符集，值必须为 string，最终按 Base64 输出；与 dataFileRefs 合并，原生键优先。
     - immutable (boolean, 可选): 按布尔值输出，显式 false 也输出。
     - metadata (ObjectMeta, 必填): 委托 definitions.objectMeta 渲染；name、fullname、generateName 与通用字段由该共享能力处理。
-    - stringData (object, 可选): 字符串键值对；键必须匹配 Secret 键字符集，值必须为 string，按明文输出；stringDataFileRefs 有有效结果时优先。
+    - stringData (object, 可选): 字符串键值对；键必须匹配 Secret 键字符集，值必须为 string，按明文输出；与 stringDataFileRefs 合并，原生键优先。
     - type (string, 可选): 仅接受 8 个内置值；大小写不敏感归一化为官方拼写；缺失时输出 Opaque。
 
-  引用字段优先级:
+  引用字段合并:
     - dataFileRefs、stringDataFileRefs 的条目语义与 containers 的 *FileRefs 一致。
-    - 同类 *FileRefs 有有效结果时取代对应内联字段，无有效结果时回退内联字段。
-    - 空对象结果视为有效结果并省略字段，不回退内联字段。
+    - 同类 *FileRefs 作为低优先级来源与对应内联字段合并，原生字段优先；map 递归合并。
     - 配置级不引入 key 语义。
 
   类型规则:
@@ -33,12 +32,12 @@
     - 固定资源身份并将 _kind、_rkind 设置为 Secret，移除 _pkind；控制键不进入输出。
     - metadata 的 name、fullname、generateName、labels、annotations 与 namespace 规则由 definitions.objectMeta 负责；该能力返回非法 YAML 或空输出时中断。
     - data / stringData 缺失、为 null 或空字符串时按未提供处理；非 null 非对象或值非 string 时中断。
-    - 空 data / stringData 对象不输出；data 与 stringData 同名键时中断。
+    - 合并后为空的 data / stringData 不输出；data 与 stringData 同名键时中断。
     - data / stringData 的键为空或包含非法字符时中断；允许 .、.. 与 ..foo 等字符集内键。
     - type 为空字符串、null、非 string 或不在 8 个内置值内时中断。
     - 缺失 type 的必需数据键、缺失 service-account-token annotation 时中断。
     - dockerRegistry 非 object、缺少 registry/username/password，或与 .dockercfg / .dockerconfigjson 同时出现时中断。
-    - 文件引用路径、文件内容、字段路径或解析结果不满足 base.fileRefs 契约时中断。
+    - 文件引用路径、文件内容、字段路径、null 字段值或合并失败不满足 base.fileRefs 契约时中断。
     - 不校验 JSON 内容、TLS 证书与私钥匹配、bootstrap token 值格式、1MiB 限制、服务端 apply 合并语义或 Secret 是否存在于集群。
 
   入参: 可写 map 上下文，包含 name 以及可选 fullname、generateName、labels、annotations、namespace、type、data、stringData、dataFileRefs、stringDataFileRefs、dockerRegistry、immutable。
@@ -234,14 +233,14 @@
   解析 Secret data 或 stringData 的来源并校验条目。
 
   行为:
-    - 优先读取 *FileRefs 并委托 base.fileRefs；输出非空字符串时使用，否则回退内联字段。
-    - 来源恢复为 YAML map；无来源时返回空内容，空对象返回 "{}"。
+    - 通过 base.fileRefs 把 *FileRefs 结果与内联字段按 map 规则合并，原生键优先；map 递归合并。
+    - 合并结果恢复为 YAML map；合并结果为空时返回空内容。
     - 逐项校验键必须为 string 且匹配 K8S.DATA_KEY，值必须为 string。
     - 不输出父级字段，不执行 Base64 编码。
 
   边界:
     - 只处理 data 或 stringData 的单个字段来源；不决定最终字段是否输出。
-    - 文件引用路径、文件内容、字段提取和合并失败由 base.fileRefs 中断。
+    - 文件引用路径、文件内容、字段提取、null 字段值与合并失败由 base.fileRefs 中断。
     - 不引入配置级 key 语义。
 
   入参: map，恒含以下字段:
@@ -249,7 +248,7 @@
     - field    (string, 必填) data 或 stringData
     - fileRefs (string, 必填) dataFileRefs 或 stringDataFileRefs
 
-  返回值: 已校验对象 YAML 字符串；无来源时为空内容，空对象返回 "{}"。
+  返回值: 已校验对象 YAML 字符串；合并结果为空时为空内容。
 
   示例:
     {{- include "core.secret.entries" (dict "ctx" . "field" "data" "fileRefs" "dataFileRefs") }}
@@ -257,18 +256,9 @@
 {{- define "core.secret.entries" -}}
   {{- $field := .field }}
   {{- $fileRefsField := .fileRefs }}
-  {{- $source := "" }}
 
-  {{- /* *FileRefs（array 或 map, 可选）: 有非空输出时优先于内联字段。 */ -}}
-  {{- $_fileRefsRaw := include "base.get" (list .ctx $fileRefsField) | trim }}
-  {{- if $_fileRefsRaw }}
-    {{- $source = include "base.fileRefs" (list .ctx $_fileRefsRaw) }}
-  {{- end }}
-
-  {{- /* 内联字段（object, 可选）: 文件引用无有效结果时回退。 */ -}}
-  {{- if not $source }}
-    {{- $source = include "base.get" (list .ctx $field) | trim }}
-  {{- end }}
+  {{- /* source（object, 可选）: *FileRefs 与内联字段按 map 规则合并，原生键优先。 */ -}}
+  {{- $source := include "base.fileRefs" (dict "files" .ctx.Files "fileRefs" (include "base.get" (list .ctx $fileRefsField)) "native" (include "base.get" (list .ctx $field)) "type" "map" "owner" "core.secret.entries" "key" $field) }}
 
   {{- if $source }}
     {{- $entries := $source | fromYaml }}
