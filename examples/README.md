@@ -193,6 +193,27 @@
 - `immutable` 接受 boolean 或字符串 `true` / `false`，显式 `false` 也输出。
 - 输出顺序为 `apiVersion → kind → binaryData → data → immutable → metadata`；不输出 `status`。
 
+## `core.endpoints`
+
+[`Endpoints.yaml`](Endpoints.yaml) 是 `core.endpoints` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.Endpoints`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.Endpoints -}}
+{{- include "core.endpoints" . -}}
+```
+
+### 注意事项
+
+- `metadata.name` 必须与 Service 资源同名；该约束仅写入模板注释，不做校验。
+- `subsets` 支持原生对象数组、字符串数组及对象/字符串混排；`addresses` 与 `notReadyAddresses` 使用地址简写，`ports` 使用端口简写。
+- 地址简写为 `<ip>[,hostname][@nodeName] [target (<name>, <namespace>, <kind>, <apiVersion>, <uid>, <resourceVersion>, <fieldPath>)]`；端口简写为 `<port>[/protocol][#name][@appProtocol]`。
+- `addresses`、`notReadyAddresses`、`ports` 缺失、null 或空数组时不输出；非法 IP、loopback、link-local、端口越界、未知协议/分隔符或非法 name/appProtocol 中断。
+- `subsets` 回收后去重、去空，并保持首次出现顺序；输出顺序为 `apiVersion → kind → metadata → subsets`。
+
 ## `core.namespace`
 
 [`Namespace.yaml`](Namespace.yaml) 是 `core.namespace` 的 values 数据结构参考，按上述约定只声明类型。
