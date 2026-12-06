@@ -4,6 +4,7 @@
   行为:
     - 按 Kubernetes API 字段顺序输出本模板列出的字段。
     - 统一通过 base.get 取值，兼容同级 <字段名>Alias；多类型输入先归一化后委托 definitions.*。
+    - map/list 字段先按 fromYaml/fromYamlArray 恢复并排除解析错误；空集合按字段未设置处理，不输出该字段。
     - containers 为必填字段；containers 与 initContainers 的数组委托结果为空、无效 YAML 或非对象时剔除，最终为空则失败。
     - 其余字段的子模板返回非法 YAML 时立即中断；空输出按字段未设置处理，不输出该字段。
     - 未列出的 PodSpec 字段忽略；本模板只输出当前层字段，不输出 spec 父键。
@@ -21,17 +22,15 @@
   {{- /* os（PodOS, 可选）: 字符串补齐 name，原生对象原样复制，供 PodOS、容器和 PodSecurityContext 复用。 */ -}}
   {{- $os := dict }}
   {{- $_osRaw := include "base.get" (list . "os") }}
-  {{- if $_osRaw }}
-    {{- $_osParsed := $_osRaw | fromYaml }}
-    {{- if eq (include "base.isFromYamlError" $_osParsed) "true" }}
-      {{- $_osName := include "base.string.normalize" $_osRaw | trim }}
-      {{- if not $_osName }}
-        {{- fail "[core.podSpec] os: must be string or map type" }}
-      {{- end }}
-      {{- $os = dict "name" $_osName }}
-    {{- else }}
-      {{- $os = mustDeepCopy $_osParsed }}
+  {{- $_osParsed := $_osRaw | fromYaml }}
+  {{- if eq (include "base.isFromYamlError" $_osParsed) "true" }}
+    {{- $_osName := include "base.string.normalize" $_osRaw | trim }}
+    {{- if not $_osName }}
+      {{- fail "[core.podSpec] os: must be string or map type" }}
     {{- end }}
+    {{- $os = dict "name" $_osName }}
+  {{- else }}
+    {{- $os = mustDeepCopy $_osParsed }}
   {{- end }}
 
   {{- /* 布尔字段: 只接受布尔值或 true/false 字面量，归一化结果用于字段生效和互斥判断。 */ -}}
@@ -70,36 +69,27 @@
 
   {{- /* affinity（Affinity, 可选）: 内部逐键识别同级别名后归一化为规范键，同级字段补缺且 affinity 内值优先。 */ -}}
   {{- $affinity := dict }}
-  {{- $_affinityRaw := include "base.get" (list . "affinity") | trim }}
-  {{- if $_affinityRaw }}
-    {{- $_affinityParsed := $_affinityRaw | fromYaml }}
-    {{- if eq (include "base.isFromYamlError" $_affinityParsed) "true" }}
-      {{- fail "[core.podSpec] affinity: must be map type" }}
+  {{- $_affinityParsed := include "base.get" (list . "affinity") | fromYaml }}
+  {{- if eq (include "base.isFromYamlError" $_affinityParsed) "true" }}
+    {{- fail "[core.podSpec] affinity: must be map type" }}
+  {{- end }}
+  {{- range $_key := list "nodeAffinity" "podAffinity" "podAntiAffinity" }}
+    {{- $_innerParsed := include "base.get" (list $_affinityParsed $_key) | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_innerParsed) "true" }}
+      {{- fail (printf "[core.podSpec] affinity.%s: must be map type" $_key) }}
     {{- end }}
-    {{- range $_key := list "nodeAffinity" "podAffinity" "podAntiAffinity" }}
-      {{- $_innerRaw := include "base.get" (list $_affinityParsed $_key) | trim }}
-      {{- if $_innerRaw }}
-        {{- $_innerParsed := $_innerRaw | fromYaml }}
-        {{- if eq (include "base.isFromYamlError" $_innerParsed) "true" }}
-          {{- fail (printf "[core.podSpec] affinity.%s: must be map type" $_key) }}
-        {{- end }}
-        {{- if $_innerParsed }}
-          {{- $_ := set $affinity $_key (mustDeepCopy $_innerParsed) }}
-        {{- end }}
-      {{- end }}
+    {{- if $_innerParsed }}
+      {{- $_ := set $affinity $_key (mustDeepCopy $_innerParsed) }}
     {{- end }}
   {{- end }}
   {{- $affinitySiblings := dict }}
   {{- range $_key := list "nodeAffinity" "podAffinity" "podAntiAffinity" }}
-    {{- $_siblingRaw := include "base.get" (list $ $_key) | trim }}
-    {{- if $_siblingRaw }}
-      {{- $_siblingParsed := $_siblingRaw | fromYaml }}
-      {{- if eq (include "base.isFromYamlError" $_siblingParsed) "true" }}
-        {{- fail (printf "[core.podSpec] %s: must be map type" $_key) }}
-      {{- end }}
-      {{- if $_siblingParsed }}
-        {{- $_ := set $affinitySiblings $_key $_siblingParsed }}
-      {{- end }}
+    {{- $_siblingParsed := include "base.get" (list $ $_key) | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_siblingParsed) "true" }}
+      {{- fail (printf "[core.podSpec] %s: must be map type" $_key) }}
+    {{- end }}
+    {{- if $_siblingParsed }}
+      {{- $_ := set $affinitySiblings $_key $_siblingParsed }}
     {{- end }}
   {{- end }}
   {{- $_ := mustMerge $affinity $affinitySiblings }}
@@ -122,10 +112,7 @@
   {{- $containerExtras := pick $ "Files" "Values" "Context" }}
 
   {{- /* containers（Container array, 必填）: map 归一为单元素数组后逐项委托。 */ -}}
-  {{- $_containersRaw := include "base.get" (list . "containers" (dict "required" true)) | trim }}
-  {{- if not $_containersRaw }}
-    {{- fail "[core.podSpec] containers: required field is missing" }}
-  {{- end }}
+  {{- $_containersRaw := include "base.get" (list . "containers" (dict "required" true)) }}
   {{- /* base.get 对数组输出顶层 YAML 序列，需用 fromYamlArray 恢复；失败时再按 map 形态解析为单元素数组。 */ -}}
   {{- $_containers := $_containersRaw | fromYamlArray }}
   {{- if eq (include "base.isFromYamlArrayError" $_containers) "true" }}
@@ -160,42 +147,39 @@
   {{- end }}
 
   {{- /* hostAliases（HostAlias array, 可选）: 字符串项按空格/逗号拆分后委托。 */ -}}
-  {{- $_hostAliasesRaw := include "base.get" (list . "hostAliases") | trim }}
-  {{- if $_hostAliasesRaw }}
-    {{- $_hostAliasesArr := $_hostAliasesRaw | fromYamlArray }}
-    {{- if eq (include "base.isFromYamlArrayError" $_hostAliasesArr) "true" }}
-      {{- fail "[core.podSpec] hostAliases: must be array type" }}
-    {{- end }}
-    {{- $hostAliases := list }}
-    {{- range $_entry := $_hostAliasesArr }}
-      {{- $_hostAlias := dict }}
-      {{- if kindIs "map" $_entry }}
-        {{- $_hostAlias = mustDeepCopy $_entry }}
-      {{- else if kindIs "string" $_entry }}
-        {{- $_parts := mustWithout (mustRegexSplit $_const.SPLIT.SPACE_COMMA (trim $_entry) -1) "" }}
-        {{- if lt (len $_parts) 2 }}
-          {{- fail (printf "[core.podSpec] hostAliases: '%s' must contain an IP and hostname" $_entry) }}
-        {{- end }}
-        {{- $_hostnames := list }}
-        {{- range $_hostname := mustRest $_parts }}
-          {{- $_hostnames = mustAppend $_hostnames (toString $_hostname) }}
-        {{- end }}
-        {{- $_hostAlias = dict "ip" (toString (index $_parts 0)) "hostnames" $_hostnames }}
-      {{- else }}
-        {{- fail "[core.podSpec] hostAliases: each item must be string or object type" }}
+  {{- $_hostAliasesArr := include "base.get" (list . "hostAliases") | fromYamlArray }}
+  {{- if eq (include "base.isFromYamlArrayError" $_hostAliasesArr) "true" }}
+    {{- fail "[core.podSpec] hostAliases: must be array type" }}
+  {{- end }}
+  {{- $hostAliases := list }}
+  {{- range $_entry := $_hostAliasesArr }}
+    {{- $_hostAlias := dict }}
+    {{- if kindIs "map" $_entry }}
+      {{- $_hostAlias = mustDeepCopy $_entry }}
+    {{- else if kindIs "string" $_entry }}
+      {{- $_parts := mustWithout (mustRegexSplit $_const.SPLIT.SPACE_COMMA (trim $_entry) -1) "" }}
+      {{- if lt (len $_parts) 2 }}
+        {{- fail (printf "[core.podSpec] hostAliases: '%s' must contain an IP and hostname" $_entry) }}
       {{- end }}
-      {{- $_rendered := include "definitions.hostAlias" $_hostAlias | fromYaml }}
-      {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
-        {{- fail "[core.podSpec] hostAliases: invalid YAML output from definitions.hostAlias" }}
+      {{- $_hostnames := list }}
+      {{- range $_hostname := mustRest $_parts }}
+        {{- $_hostnames = mustAppend $_hostnames (toString $_hostname) }}
       {{- end }}
-      {{- if $_rendered }}
-        {{- $hostAliases = mustAppend $hostAliases $_rendered }}
-      {{- end }}
+      {{- $_hostAlias = dict "ip" (toString (index $_parts 0)) "hostnames" $_hostnames }}
+    {{- else }}
+      {{- fail "[core.podSpec] hostAliases: each item must be string or object type" }}
     {{- end }}
-    {{- $hostAliases = mustUniq $hostAliases }}
-    {{- if $hostAliases }}
-      {{- include "base.field" (list "hostAliases" $hostAliases "base.slice") }}
+    {{- $_rendered := include "definitions.hostAlias" $_hostAlias | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+      {{- fail "[core.podSpec] hostAliases: invalid YAML output from definitions.hostAlias" }}
     {{- end }}
+    {{- if $_rendered }}
+      {{- $hostAliases = mustAppend $hostAliases $_rendered }}
+    {{- end }}
+  {{- end }}
+  {{- $hostAliases = mustUniq $hostAliases }}
+  {{- if $hostAliases }}
+    {{- include "base.field" (list "hostAliases" $hostAliases "base.slice") }}
   {{- end }}
 
   {{- /* hostIPC（boolean, 可选）: 仅 true 输出。 */ -}}
@@ -230,62 +214,57 @@
   {{- end }}
 
   {{- /* imagePullSecrets（LocalObjectReference array, 可选）: 字符串项补齐 name 后逐项委托。 */ -}}
-  {{- $_imagePullSecretsRaw := include "base.get" (list . "imagePullSecrets") | trim }}
-  {{- if $_imagePullSecretsRaw }}
-    {{- $_imagePullSecretsArr := $_imagePullSecretsRaw | fromYamlArray }}
-    {{- if eq (include "base.isFromYamlArrayError" $_imagePullSecretsArr) "true" }}
-      {{- fail "[core.podSpec] imagePullSecrets: must be array type" }}
+  {{- $_imagePullSecretsArr := include "base.get" (list . "imagePullSecrets") | fromYamlArray }}
+  {{- if eq (include "base.isFromYamlArrayError" $_imagePullSecretsArr) "true" }}
+    {{- fail "[core.podSpec] imagePullSecrets: must be array type" }}
+  {{- end }}
+  {{- $imagePullSecrets := list }}
+  {{- range $_entry := $_imagePullSecretsArr }}
+    {{- $_reference := dict }}
+    {{- if kindIs "map" $_entry }}
+      {{- $_reference = mustDeepCopy $_entry }}
+    {{- else if kindIs "string" $_entry }}
+      {{- $_reference = dict "name" $_entry }}
+    {{- else }}
+      {{- fail "[core.podSpec] imagePullSecrets: each item must be string or object type" }}
     {{- end }}
-    {{- $imagePullSecrets := list }}
-    {{- range $_entry := $_imagePullSecretsArr }}
-      {{- $_reference := dict }}
-      {{- if kindIs "map" $_entry }}
-        {{- $_reference = mustDeepCopy $_entry }}
-      {{- else if kindIs "string" $_entry }}
-        {{- $_reference = dict "name" $_entry }}
-      {{- else }}
-        {{- fail "[core.podSpec] imagePullSecrets: each item must be string or object type" }}
-      {{- end }}
-      {{- $_rendered := include "definitions.localObjectReference" $_reference | fromYaml }}
-      {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
-        {{- fail "[core.podSpec] imagePullSecrets: invalid YAML output from definitions.localObjectReference" }}
-      {{- end }}
-      {{- if $_rendered }}
-        {{- $imagePullSecrets = mustAppend $imagePullSecrets $_rendered }}
-      {{- end }}
+    {{- $_rendered := include "definitions.localObjectReference" $_reference | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+      {{- fail "[core.podSpec] imagePullSecrets: invalid YAML output from definitions.localObjectReference" }}
     {{- end }}
-    {{- $imagePullSecrets = mustUniq $imagePullSecrets }}
-    {{- if $imagePullSecrets }}
-      {{- include "base.field" (list "imagePullSecrets" $imagePullSecrets "base.slice") }}
+    {{- if $_rendered }}
+      {{- $imagePullSecrets = mustAppend $imagePullSecrets $_rendered }}
     {{- end }}
+  {{- end }}
+  {{- $imagePullSecrets = mustUniq $imagePullSecrets }}
+  {{- if $imagePullSecrets }}
+    {{- include "base.field" (list "imagePullSecrets" $imagePullSecrets "base.slice") }}
   {{- end }}
 
   {{- /* initContainers（Container array, 可选）: 归一化与委托规则同 containers。 */ -}}
-  {{- $_initContainersRaw := include "base.get" (list . "initContainers") | trim }}
-  {{- if $_initContainersRaw }}
-    {{- /* base.get 对数组输出顶层 YAML 序列，需用 fromYamlArray 恢复；失败时再按 map 形态解析为单元素数组。 */ -}}
-    {{- $_initContainers := $_initContainersRaw | fromYamlArray }}
-    {{- if eq (include "base.isFromYamlArrayError" $_initContainers) "true" }}
-      {{- $_initContainers = $_initContainersRaw | fromYaml }}
-      {{- if eq (include "base.isFromYamlError" $_initContainers) "true" }}
-        {{- fail "[core.podSpec] initContainers: must be map or array type" }}
-      {{- end }}
-      {{- $_initContainers = list $_initContainers }}
+  {{- $_initContainersRaw := include "base.get" (list . "initContainers") }}
+  {{- /* base.get 对数组输出顶层 YAML 序列，需用 fromYamlArray 恢复；失败时再按 map 形态解析为单元素数组。 */ -}}
+  {{- $_initContainers := $_initContainersRaw | fromYamlArray }}
+  {{- if eq (include "base.isFromYamlArrayError" $_initContainers) "true" }}
+    {{- $_initContainers = $_initContainersRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_initContainers) "true" }}
+      {{- fail "[core.podSpec] initContainers: must be map or array type" }}
     {{- end }}
-    {{- $initContainers := list }}
-    {{- range $_item := $_initContainers }}
-      {{- if not (kindIs "map" $_item) }}
-        {{- fail "[core.podSpec] initContainers: each item must be object type" }}
-      {{- end }}
-      {{- $_rendered := include "definitions.container" (mustMerge $_item (dict "os" $os) $containerExtras) | fromYaml }}
-      {{- if and (ne (include "base.isFromYamlError" $_rendered) "true") $_rendered }}
-        {{- $initContainers = mustAppend $initContainers $_rendered }}
-      {{- end }}
+    {{- $_initContainers = list $_initContainers }}
+  {{- end }}
+  {{- $initContainers := list }}
+  {{- range $_item := $_initContainers }}
+    {{- if not (kindIs "map" $_item) }}
+      {{- fail "[core.podSpec] initContainers: each item must be object type" }}
     {{- end }}
-    {{- $initContainers = mustUniq $initContainers }}
-    {{- if $initContainers }}
-      {{- include "base.field" (list "initContainers" $initContainers "base.slice") }}
+    {{- $_rendered := include "definitions.container" (mustMerge $_item (dict "os" $os) $containerExtras) | fromYaml }}
+    {{- if and (ne (include "base.isFromYamlError" $_rendered) "true") $_rendered }}
+      {{- $initContainers = mustAppend $initContainers $_rendered }}
     {{- end }}
+  {{- end }}
+  {{- $initContainers = mustUniq $initContainers }}
+  {{- if $initContainers }}
+    {{- include "base.field" (list "initContainers" $initContainers "base.slice") }}
   {{- end }}
 
   {{- /* nodeName（string, 可选）: 非空时输出原字符串。 */ -}}
@@ -295,15 +274,12 @@
   {{- end }}
 
   {{- /* nodeSelector（object, 可选）: 非空 map 输出，其他类型失败。 */ -}}
-  {{- $_nodeSelectorRaw := include "base.get" (list . "nodeSelector") | trim }}
-  {{- if $_nodeSelectorRaw }}
-    {{- $_nodeSelector := $_nodeSelectorRaw | fromYaml }}
-    {{- if eq (include "base.isFromYamlError" $_nodeSelector) "true" }}
-      {{- fail "[core.podSpec] nodeSelector: must be map type" }}
-    {{- end }}
-    {{- if $_nodeSelector }}
-      {{- include "base.field" (list "nodeSelector" $_nodeSelector "base.map") }}
-    {{- end }}
+  {{- $_nodeSelector := include "base.get" (list . "nodeSelector") | fromYaml }}
+  {{- if eq (include "base.isFromYamlError" $_nodeSelector) "true" }}
+    {{- fail "[core.podSpec] nodeSelector: must be map type" }}
+  {{- end }}
+  {{- if $_nodeSelector }}
+    {{- include "base.field" (list "nodeSelector" $_nodeSelector "base.map") }}
   {{- end }}
 
   {{- /* os（PodOS, 可选）: 委托归一化对象。 */ -}}
@@ -332,97 +308,76 @@
   {{- end }}
 
   {{- /* readinessGates（PodReadinessGate array, 可选）: 字符串项补齐 conditionType 后逐项委托。 */ -}}
-  {{- $_readinessGatesRaw := include "base.get" (list . "readinessGates") | trim }}
-  {{- if $_readinessGatesRaw }}
-    {{- $_readinessGatesArr := $_readinessGatesRaw | fromYamlArray }}
-    {{- if eq (include "base.isFromYamlArrayError" $_readinessGatesArr) "true" }}
-      {{- fail "[core.podSpec] readinessGates: must be array type" }}
+  {{- $_readinessGatesArr := include "base.get" (list . "readinessGates") | fromYamlArray }}
+  {{- if eq (include "base.isFromYamlArrayError" $_readinessGatesArr) "true" }}
+    {{- fail "[core.podSpec] readinessGates: must be array type" }}
+  {{- end }}
+  {{- $readinessGates := list }}
+  {{- range $_entry := $_readinessGatesArr }}
+    {{- $_gate := dict }}
+    {{- if kindIs "map" $_entry }}
+      {{- $_gate = mustDeepCopy $_entry }}
+    {{- else if kindIs "string" $_entry }}
+      {{- $_gate = dict "conditionType" $_entry }}
+    {{- else }}
+      {{- fail "[core.podSpec] readinessGates: each item must be string or object type" }}
     {{- end }}
-    {{- $readinessGates := list }}
-    {{- range $_entry := $_readinessGatesArr }}
-      {{- $_gate := dict }}
-      {{- if kindIs "map" $_entry }}
-        {{- $_gate = mustDeepCopy $_entry }}
-      {{- else if kindIs "string" $_entry }}
-        {{- $_gate = dict "conditionType" $_entry }}
-      {{- else }}
-        {{- fail "[core.podSpec] readinessGates: each item must be string or object type" }}
-      {{- end }}
-      {{- $_rendered := include "definitions.podReadinessGate" $_gate | fromYaml }}
-      {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
-        {{- fail "[core.podSpec] readinessGates: invalid YAML output from definitions.podReadinessGate" }}
-      {{- end }}
-      {{- if $_rendered }}
-        {{- $readinessGates = mustAppend $readinessGates $_rendered }}
-      {{- end }}
+    {{- $_rendered := include "definitions.podReadinessGate" $_gate | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+      {{- fail "[core.podSpec] readinessGates: invalid YAML output from definitions.podReadinessGate" }}
     {{- end }}
-    {{- $readinessGates = mustUniq $readinessGates }}
-    {{- if $readinessGates }}
-      {{- include "base.field" (list "readinessGates" $readinessGates "base.slice") }}
+    {{- if $_rendered }}
+      {{- $readinessGates = mustAppend $readinessGates $_rendered }}
     {{- end }}
+  {{- end }}
+  {{- $readinessGates = mustUniq $readinessGates }}
+  {{- if $readinessGates }}
+    {{- include "base.field" (list "readinessGates" $readinessGates "base.slice") }}
   {{- end }}
 
   {{- /* resourceClaims（PodResourceClaim array, 可选）: 字符串最多拆为三段，缺省段不写入。 */ -}}
-  {{- $_resourceClaimsRaw := include "base.get" (list . "resourceClaims") | trim }}
-  {{- if $_resourceClaimsRaw }}
-    {{- $_resourceClaimsArr := $_resourceClaimsRaw | fromYamlArray }}
-    {{- if eq (include "base.isFromYamlArrayError" $_resourceClaimsArr) "true" }}
-      {{- fail "[core.podSpec] resourceClaims: must be array type" }}
-    {{- end }}
-    {{- $resourceClaims := list }}
-    {{- range $_entry := $_resourceClaimsArr }}
-      {{- $_claim := dict }}
-      {{- if kindIs "map" $_entry }}
-        {{- $_claim = mustDeepCopy $_entry }}
-      {{- else if kindIs "string" $_entry }}
-        {{- $_parts := mustWithout (mustRegexSplit $_const.SPLIT.SPACE_COMMA (trim $_entry) -1) "" }}
-        {{- if or (eq (len $_parts) 0) (gt (len $_parts) 3) }}
-          {{- fail (printf "[core.podSpec] resourceClaims: '%s' must contain one to three segments" $_entry) }}
-        {{- end }}
-        {{- $_claim = dict "name" (toString (index $_parts 0)) }}
-        {{- if ge (len $_parts) 2 }}
-          {{- $_ = set $_claim "resourceClaimName" (toString (index $_parts 1)) }}
-        {{- end }}
-        {{- if ge (len $_parts) 3 }}
-          {{- $_ = set $_claim "resourceClaimTemplateName" (toString (index $_parts 2)) }}
-        {{- end }}
-      {{- else }}
-        {{- fail "[core.podSpec] resourceClaims: each item must be string or object type" }}
+  {{- $_resourceClaimsArr := include "base.get" (list . "resourceClaims") | fromYamlArray }}
+  {{- if eq (include "base.isFromYamlArrayError" $_resourceClaimsArr) "true" }}
+    {{- fail "[core.podSpec] resourceClaims: must be array type" }}
+  {{- end }}
+  {{- $resourceClaims := list }}
+  {{- range $_entry := $_resourceClaimsArr }}
+    {{- $_claim := dict }}
+    {{- if kindIs "map" $_entry }}
+      {{- $_claim = mustDeepCopy $_entry }}
+    {{- else if kindIs "string" $_entry }}
+      {{- $_parts := mustWithout (mustRegexSplit $_const.SPLIT.SPACE_COMMA (trim $_entry) -1) "" }}
+      {{- if or (eq (len $_parts) 0) (gt (len $_parts) 3) }}
+        {{- fail (printf "[core.podSpec] resourceClaims: '%s' must contain one to three segments" $_entry) }}
       {{- end }}
-      {{- $_rendered := include "definitions.podResourceClaim" $_claim | fromYaml }}
-      {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
-        {{- fail "[core.podSpec] resourceClaims: invalid YAML output from definitions.podResourceClaim" }}
+      {{- $_claim = dict "name" (toString (index $_parts 0)) }}
+      {{- if ge (len $_parts) 2 }}
+        {{- $_ = set $_claim "resourceClaimName" (toString (index $_parts 1)) }}
       {{- end }}
-      {{- if $_rendered }}
-        {{- $resourceClaims = mustAppend $resourceClaims $_rendered }}
+      {{- if ge (len $_parts) 3 }}
+        {{- $_ = set $_claim "resourceClaimTemplateName" (toString (index $_parts 2)) }}
       {{- end }}
+    {{- else }}
+      {{- fail "[core.podSpec] resourceClaims: each item must be string or object type" }}
     {{- end }}
-    {{- $resourceClaims = mustUniq $resourceClaims }}
-    {{- if $resourceClaims }}
-      {{- include "base.field" (list "resourceClaims" $resourceClaims "base.slice") }}
+    {{- $_rendered := include "definitions.podResourceClaim" $_claim | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+      {{- fail "[core.podSpec] resourceClaims: invalid YAML output from definitions.podResourceClaim" }}
     {{- end }}
+    {{- if $_rendered }}
+      {{- $resourceClaims = mustAppend $resourceClaims $_rendered }}
+    {{- end }}
+  {{- end }}
+  {{- $resourceClaims = mustUniq $resourceClaims }}
+  {{- if $resourceClaims }}
+    {{- include "base.field" (list "resourceClaims" $resourceClaims "base.slice") }}
   {{- end }}
 
-  {{- /* resources（ResourceRequirements, 可选）: resourcesFileRefs 优先从文件读取并合并；未设置或解析后无有效项时回退到内联 resources。 */ -}}
-  {{- $_resourcesParsed := dict }}
-  {{- $_fileRefsRaw := include "base.get" (list . "resourcesFileRefs") | trim }}
-  {{- if $_fileRefsRaw }}
-    {{- $_fileRefsMerged := include "base.fileRefs" (list . $_fileRefsRaw) }}
-    {{- if $_fileRefsMerged }}
-      {{- $_resourcesParsed = $_fileRefsMerged | fromYaml }}
-      {{- if eq (include "base.isFromYamlError" $_resourcesParsed) "true" }}
-        {{- fail "[core.podSpec] resourcesFileRefs: invalid YAML output from base.fileRefs" }}
-      {{- end }}
-    {{- end }}
-  {{- end }}
-  {{- if not $_resourcesParsed }}
-    {{- $_resourcesRaw := include "base.get" (list . "resources") | trim }}
-    {{- if $_resourcesRaw }}
-      {{- $_resourcesParsed = $_resourcesRaw | fromYaml }}
-      {{- if eq (include "base.isFromYamlError" $_resourcesParsed) "true" }}
-        {{- fail "[core.podSpec] resources: must be map type" }}
-      {{- end }}
-    {{- end }}
+  {{- /* resources（ResourceRequirements, 可选）: resourcesFileRefs 与 resources 按 map 规则递归合并，原生键优先；合并结果非空时委托 definitions.resourceRequirements。 */ -}}
+  {{- /* base.fileRefs 对 map 返回 YAML 文本，必须先 fromYaml 恢复为 map 再注入 _kind。 */ -}}
+  {{- $_resourcesParsed := include "base.fileRefs" (dict "files" .Files "fileRefs" (include "base.get" (list . "resourcesFileRefs")) "native" (include "base.get" (list . "resources")) "type" "map" "owner" "core.podSpec" "key" "resources") | fromYaml }}
+  {{- if eq (include "base.isFromYamlError" $_resourcesParsed) "true" }}
+    {{- fail "[core.podSpec] resources: invalid YAML output from base.fileRefs" }}
   {{- end }}
   {{- if $_resourcesParsed }}
     {{- $_rendered := include "definitions.resourceRequirements" (mustMerge (dict "_kind" "PodSpec") $_resourcesParsed) | fromYaml }}
@@ -460,22 +415,19 @@
   {{- end }}
 
   {{- /* securityContext（PodSecurityContext, 可选）: 复制原对象并注入同源 os 后委托。 */ -}}
-  {{- $_securityContextRaw := include "base.get" (list . "securityContext") | trim }}
-  {{- if $_securityContextRaw }}
-    {{- $_securityContextParsed := $_securityContextRaw | fromYaml }}
-    {{- if eq (include "base.isFromYamlError" $_securityContextParsed) "true" }}
-      {{- fail "[core.podSpec] securityContext: must be map type" }}
+  {{- $_securityContextParsed := include "base.get" (list . "securityContext") | fromYaml }}
+  {{- if eq (include "base.isFromYamlError" $_securityContextParsed) "true" }}
+    {{- fail "[core.podSpec] securityContext: must be map type" }}
+  {{- end }}
+  {{- if $_securityContextParsed }}
+    {{- $securityContext := mustDeepCopy $_securityContextParsed }}
+    {{- $_ = set $securityContext "os" $os }}
+    {{- $_rendered := include "definitions.podSecurityContext" $securityContext | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+      {{- fail "[core.podSpec] securityContext: invalid YAML output from definitions.podSecurityContext" }}
     {{- end }}
-    {{- if $_securityContextParsed }}
-      {{- $securityContext := mustDeepCopy $_securityContextParsed }}
-      {{- $_ = set $securityContext "os" $os }}
-      {{- $_rendered := include "definitions.podSecurityContext" $securityContext | fromYaml }}
-      {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
-        {{- fail "[core.podSpec] securityContext: invalid YAML output from definitions.podSecurityContext" }}
-      {{- end }}
-      {{- if $_rendered }}
-        {{- include "base.field" (list "securityContext" $_rendered "base.map") }}
-      {{- end }}
+    {{- if $_rendered }}
+      {{- include "base.field" (list "securityContext" $_rendered "base.map") }}
     {{- end }}
   {{- end }}
 
@@ -509,119 +461,110 @@
   {{- end }}
 
   {{- /* tolerations（Toleration array, 可选）: 逐项以自身为上下文委托。 */ -}}
-  {{- $_tolerationsRaw := include "base.get" (list . "tolerations") | trim }}
-  {{- if $_tolerationsRaw }}
-    {{- $_tolerationsArr := $_tolerationsRaw | fromYamlArray }}
-    {{- if eq (include "base.isFromYamlArrayError" $_tolerationsArr) "true" }}
-      {{- fail "[core.podSpec] tolerations: must be array type" }}
+  {{- $_tolerationsArr := include "base.get" (list . "tolerations") | fromYamlArray }}
+  {{- if eq (include "base.isFromYamlArrayError" $_tolerationsArr) "true" }}
+    {{- fail "[core.podSpec] tolerations: must be array type" }}
+  {{- end }}
+  {{- $tolerations := list }}
+  {{- range $_entry := $_tolerationsArr }}
+    {{- if not (kindIs "map" $_entry) }}
+      {{- fail "[core.podSpec] tolerations: each item must be object type" }}
     {{- end }}
-    {{- $tolerations := list }}
-    {{- range $_entry := $_tolerationsArr }}
-      {{- if not (kindIs "map" $_entry) }}
-        {{- fail "[core.podSpec] tolerations: each item must be object type" }}
-      {{- end }}
-      {{- $_rendered := include "definitions.toleration" $_entry | fromYaml }}
-      {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
-        {{- fail "[core.podSpec] tolerations: invalid YAML output from definitions.toleration" }}
-      {{- end }}
-      {{- if $_rendered }}
-        {{- $tolerations = mustAppend $tolerations $_rendered }}
-      {{- end }}
+    {{- $_rendered := include "definitions.toleration" $_entry | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+      {{- fail "[core.podSpec] tolerations: invalid YAML output from definitions.toleration" }}
     {{- end }}
-    {{- $tolerations = mustUniq $tolerations }}
-    {{- if $tolerations }}
-      {{- include "base.field" (list "tolerations" $tolerations "base.slice") }}
+    {{- if $_rendered }}
+      {{- $tolerations = mustAppend $tolerations $_rendered }}
     {{- end }}
+  {{- end }}
+  {{- $tolerations = mustUniq $tolerations }}
+  {{- if $tolerations }}
+    {{- include "base.field" (list "tolerations" $tolerations "base.slice") }}
   {{- end }}
 
   {{- /* topologySpreadConstraints（TopologySpreadConstraint array, 可选）: 逐项以自身为上下文委托。 */ -}}
-  {{- $_topologySpreadConstraintsRaw := include "base.get" (list . "topologySpreadConstraints") | trim }}
-  {{- if $_topologySpreadConstraintsRaw }}
-    {{- $_topologySpreadConstraintsArr := $_topologySpreadConstraintsRaw | fromYamlArray }}
-    {{- if eq (include "base.isFromYamlArrayError" $_topologySpreadConstraintsArr) "true" }}
-      {{- fail "[core.podSpec] topologySpreadConstraints: must be array type" }}
+  {{- $_topologySpreadConstraintsArr := include "base.get" (list . "topologySpreadConstraints") | fromYamlArray }}
+  {{- if eq (include "base.isFromYamlArrayError" $_topologySpreadConstraintsArr) "true" }}
+    {{- fail "[core.podSpec] topologySpreadConstraints: must be array type" }}
+  {{- end }}
+  {{- $topologySpreadConstraints := list }}
+  {{- range $_entry := $_topologySpreadConstraintsArr }}
+    {{- if not (kindIs "map" $_entry) }}
+      {{- fail "[core.podSpec] topologySpreadConstraints: each item must be object type" }}
     {{- end }}
-    {{- $topologySpreadConstraints := list }}
-    {{- range $_entry := $_topologySpreadConstraintsArr }}
-      {{- if not (kindIs "map" $_entry) }}
-        {{- fail "[core.podSpec] topologySpreadConstraints: each item must be object type" }}
-      {{- end }}
-      {{- $_rendered := include "definitions.topologySpreadConstraint" $_entry | fromYaml }}
-      {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
-        {{- fail "[core.podSpec] topologySpreadConstraints: invalid YAML output from definitions.topologySpreadConstraint" }}
-      {{- end }}
-      {{- if $_rendered }}
-        {{- $topologySpreadConstraints = mustAppend $topologySpreadConstraints $_rendered }}
-      {{- end }}
+    {{- $_rendered := include "definitions.topologySpreadConstraint" $_entry | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+      {{- fail "[core.podSpec] topologySpreadConstraints: invalid YAML output from definitions.topologySpreadConstraint" }}
     {{- end }}
-    {{- $topologySpreadConstraints = mustUniq $topologySpreadConstraints }}
-    {{- if $topologySpreadConstraints }}
-      {{- include "base.field" (list "topologySpreadConstraints" $topologySpreadConstraints "base.slice") }}
+    {{- if $_rendered }}
+      {{- $topologySpreadConstraints = mustAppend $topologySpreadConstraints $_rendered }}
     {{- end }}
+  {{- end }}
+  {{- $topologySpreadConstraints = mustUniq $topologySpreadConstraints }}
+  {{- if $topologySpreadConstraints }}
+    {{- include "base.field" (list "topologySpreadConstraints" $topologySpreadConstraints "base.slice") }}
   {{- end }}
 
   {{- /* volumes（Volume array, 可选）: 原生对象与字符串短写统一归一化为 name + source，交给 definitions.volume。 */ -}}
-  {{- $_volumesRaw := include "base.get" (list . "volumes") | trim }}
-  {{- if $_volumesRaw }}
-    {{- $_volumesArr := $_volumesRaw | fromYamlArray }}
-    {{- if eq (include "base.isFromYamlArrayError" $_volumesArr) "true" }}
-      {{- fail "[core.podSpec] volumes: must be array type" }}
-    {{- end }}
-    {{- $volumeTypes := dict "cm" "configMap" "configmap" "configMap" "secret" "secret" "pvc" "persistentVolumeClaim" "persistentvolumeclaim" "persistentVolumeClaim" "emptydir" "emptyDir" "hostpath" "hostPath" "nfs" "nfs" "image" "image" "fc" "fc" "iscsi" "iscsi" "csi" "csi" "downwardapi" "downwardAPI" "api" "downwardAPI" }}
-    {{- $volumes := list }}
-    {{- range $_entry := $_volumesArr }}
-      {{- $volume := dict }}
-      {{- if kindIs "map" $_entry }}
-        {{- $_ = set $volume "name" (get $_entry "name") }}
-        {{- $_volumeType := "" }}
-        {{- $_volumeData := "" }}
-        {{- range $_key, $_value := $_entry }}
-          {{- if ne $_key "name" }}
-            {{- if $_volumeType }}
-              {{- fail (printf "[core.podSpec] volumes: '%v' has more than one volume source key" (get $volume "name")) }}
-            {{- end }}
-            {{- $_volumeType = $_key }}
-            {{- $_volumeData = $_value }}
+  {{- $_volumesArr := include "base.get" (list . "volumes") | fromYamlArray }}
+  {{- if eq (include "base.isFromYamlArrayError" $_volumesArr) "true" }}
+    {{- fail "[core.podSpec] volumes: must be array type" }}
+  {{- end }}
+  {{- $volumeTypes := dict "cm" "configMap" "configmap" "configMap" "secret" "secret" "pvc" "persistentVolumeClaim" "persistentvolumeclaim" "persistentVolumeClaim" "emptydir" "emptyDir" "hostpath" "hostPath" "nfs" "nfs" "image" "image" "fc" "fc" "iscsi" "iscsi" "csi" "csi" "downwardapi" "downwardAPI" "api" "downwardAPI" }}
+  {{- $volumes := list }}
+  {{- range $_entry := $_volumesArr }}
+    {{- $volume := dict }}
+    {{- if kindIs "map" $_entry }}
+      {{- $_ = set $volume "name" (get $_entry "name") }}
+      {{- $_volumeType := "" }}
+      {{- $_volumeData := "" }}
+      {{- range $_key, $_value := $_entry }}
+        {{- if ne $_key "name" }}
+          {{- if $_volumeType }}
+            {{- fail (printf "[core.podSpec] volumes: '%v' has more than one volume source key" (get $volume "name")) }}
           {{- end }}
+          {{- $_volumeType = $_key }}
+          {{- $_volumeData = $_value }}
         {{- end }}
-        {{- if not $_volumeType }}
-          {{- fail (printf "[core.podSpec] volumes: '%v' must contain exactly one volume source key" (get $volume "name")) }}
-        {{- end }}
-        {{- if hasKey $volumeTypes (lower $_volumeType) }}
-          {{- $_volumeType = get $volumeTypes (lower $_volumeType) }}
-        {{- end }}
-        {{- if and (or (eq $_volumeType "ephemeral") (eq $_volumeType "projected")) (kindIs "string" $_volumeData) }}
-          {{- fail (printf "[core.podSpec] volumes: '%v' %s: string input is not supported, use object/map format" (get $volume "name") $_volumeType) }}
-        {{- end }}
-        {{- $_ = set $volume $_volumeType $_volumeData }}
-      {{- else if kindIs "string" $_entry }}
-        {{- $_text := trim $_entry }}
-        {{- if mustRegexMatch $_const.K8S.VOLUME.UNSUPPORTED_SHORT $_text }}
-          {{- fail (printf "[core.podSpec] volumes: '%s': string input is not supported, use object/map format" $_text) }}
-        {{- end }}
-        {{- if not (mustRegexMatch $_const.K8S.VOLUME.SHORT $_text) }}
-          {{- fail (printf "[core.podSpec] volumes: '%s' does not match the short form" $_entry) }}
-        {{- end }}
-        {{- $_volumeType := mustRegexReplaceAll $_const.K8S.VOLUME.SHORT $_text "$1" | trim }}
-        {{- $_volumeName := mustRegexReplaceAll $_const.K8S.VOLUME.SHORT $_text "$2" | trim }}
-        {{- $_volumeData := mustRegexReplaceAll $_const.K8S.VOLUME.SHORT $_text "$3" | trim }}
+      {{- end }}
+      {{- if not $_volumeType }}
+        {{- fail (printf "[core.podSpec] volumes: '%v' must contain exactly one volume source key" (get $volume "name")) }}
+      {{- end }}
+      {{- if hasKey $volumeTypes (lower $_volumeType) }}
         {{- $_volumeType = get $volumeTypes (lower $_volumeType) }}
-        {{- $_ = set $volume "name" $_volumeName }}
-        {{- $_ = set $volume $_volumeType $_volumeData }}
-      {{- else }}
-        {{- fail "[core.podSpec] volumes: each item must be string or object type" }}
       {{- end }}
-      {{- $_rendered := include "definitions.volume" $volume | fromYaml }}
-      {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
-        {{- fail "[core.podSpec] volumes: invalid YAML output from definitions.volume" }}
+      {{- if and (or (eq $_volumeType "ephemeral") (eq $_volumeType "projected")) (kindIs "string" $_volumeData) }}
+        {{- fail (printf "[core.podSpec] volumes: '%v' %s: string input is not supported, use object/map format" (get $volume "name") $_volumeType) }}
       {{- end }}
-      {{- if $_rendered }}
-        {{- $volumes = mustAppend $volumes $_rendered }}
+      {{- $_ = set $volume $_volumeType $_volumeData }}
+    {{- else if kindIs "string" $_entry }}
+      {{- $_text := trim $_entry }}
+      {{- if mustRegexMatch $_const.K8S.VOLUME.UNSUPPORTED_SHORT $_text }}
+        {{- fail (printf "[core.podSpec] volumes: '%s': string input is not supported, use object/map format" $_text) }}
       {{- end }}
+      {{- if not (mustRegexMatch $_const.K8S.VOLUME.SHORT $_text) }}
+        {{- fail (printf "[core.podSpec] volumes: '%s' does not match the short form" $_entry) }}
+      {{- end }}
+      {{- $_volumeType := mustRegexReplaceAll $_const.K8S.VOLUME.SHORT $_text "$1" | trim }}
+      {{- $_volumeName := mustRegexReplaceAll $_const.K8S.VOLUME.SHORT $_text "$2" | trim }}
+      {{- $_volumeData := mustRegexReplaceAll $_const.K8S.VOLUME.SHORT $_text "$3" | trim }}
+      {{- $_volumeType = get $volumeTypes (lower $_volumeType) }}
+      {{- $_ = set $volume "name" $_volumeName }}
+      {{- $_ = set $volume $_volumeType $_volumeData }}
+    {{- else }}
+      {{- fail "[core.podSpec] volumes: each item must be string or object type" }}
     {{- end }}
-    {{- $volumes = mustUniq $volumes }}
-    {{- if $volumes }}
-      {{- include "base.field" (list "volumes" $volumes "base.slice") }}
+    {{- $_rendered := include "definitions.volume" $volume | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+      {{- fail "[core.podSpec] volumes: invalid YAML output from definitions.volume" }}
     {{- end }}
+    {{- if $_rendered }}
+      {{- $volumes = mustAppend $volumes $_rendered }}
+    {{- end }}
+  {{- end }}
+  {{- $volumes = mustUniq $volumes }}
+  {{- if $volumes }}
+    {{- include "base.field" (list "volumes" $volumes "base.slice") }}
   {{- end }}
 {{- end }}

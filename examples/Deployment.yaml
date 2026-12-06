@@ -19,7 +19,8 @@
 #   `- filePath: <Chart 内相对路径>`，可选 `fieldPaths: [<点分路径>, ...]`；
 #   filePath 必填且以 Chart 根为基准，fieldPaths 缺省取文件名去掉扩展名。
 # 解析结果按字段要求分别为：imageFileRefs → string；envFileRefs、envFromFileRefs → array；
-# resourcesFileRefs → object。同类 FileRefs 有有效结果时优先于对应内联字段。
+# resourcesFileRefs → object。同类 FileRefs 作为低优先级来源向对应内联字段合并，
+# 原生字段优先；map 递归合并且原生键优先，array 原生条目在前并去重，string 原生非空优先。
 # 本文件不使用原生 Kubernetes Deployment map：Deployment 字段直接位于 `.Values.Deployment`，
 # 不需要 apiVersion、kind、metadata、spec、template 等外层包装。
 # 本文件只声明每个键的可用类型，不写具体取值，因此不能直接作为 values 渲染；
@@ -316,7 +317,7 @@ Deployment:
       # resourceClaimTemplateName: <string>
 
   # resourcesFileRefs（array<object>，可选）：从 Chart 内文件读取 Pod 级资源。
-  # 优先级：resourcesFileRefs > resources。
+  # 合并：原生 resources 键优先；resourcesFileRefs 补充缺失键。
   # 写法：每项 `filePath` 必填，`fieldPaths` 可选；解析结果必须为 object。
   # 枚举：无。
   resourcesFileRefs:
@@ -325,7 +326,7 @@ Deployment:
         - <string>
 
   # resources（object，可选）：Pod 级资源。
-  # 优先级：resourcesFileRefs > resources；同级 resourcesAlias > resources。
+  # 合并：原生 resources 键优先；resourcesFileRefs 补充缺失键；同级 resourcesAlias > resources。
   # limits/requests 支持 object 或位置字符串：
   #   `[cpu] [memory] [ephemeral-storage] ([hugepages-size] [hugepages-max])`
   # 分隔符：空白或逗号；括号内固定两个位置；省略的位置写 ""、'' 或 0 占位。
@@ -475,7 +476,7 @@ Deployment:
     - name: <string>
 
       # imageFileRefs（array<object>，可选）：从 Chart 内文件读取镜像引用。
-      # 优先级：imageFileRefs > image。
+      # 合并：image 非空时优先；imageFileRefs 作为回退。
       # 写法：每项 `filePath` 必填，`fieldPaths` 可选；解析结果必须是 string。
       # 枚举：无。
       imageFileRefs:
@@ -484,7 +485,7 @@ Deployment:
             - <string>
 
       # image（string，必填）：镜像引用。
-      # 优先级：imageFileRefs > image；同级 imageAlias > image。枚举：无。
+      # 合并：image 非空时优先；imageFileRefs 作为回退；同级 imageAlias > image。枚举：无。
       image: <string>
 
       # imagePullPolicy（string，可选）：镜像拉取策略；大小写不敏感。
@@ -518,7 +519,7 @@ Deployment:
           # protocol: <string>
 
       # envFileRefs（array<object>，可选）：从 Chart 内文件读取 env 数组。
-      # 优先级：envFileRefs > env。
+      # 合并：原生 env 条目在前，envFileRefs 独有条目随后并去重。
       # 写法：每项 `filePath` 必填，`fieldPaths` 可选；解析结果必须是 array。
       # 枚举：无。
       envFileRefs:
@@ -527,7 +528,7 @@ Deployment:
             - <string>
 
       # env（array<object>，可选）：环境变量；每项 name 必填，value 与 valueFrom 互斥。
-      # 优先级：envFileRefs > env；同级 envAlias > env。
+      # 合并：原生 env 条目在前，envFileRefs 独有条目随后并去重；同级 envAlias > env。
       # valueFrom 字符串写法：`<keyword> <其余段>`，第一段为关键字，其余按子格式解析。
       # 分隔符：关键字与其余段之间为空白或逗号；各子格式内部同为空白或逗号。
       #   cm|configMap  `<name> <key> [optional]`
@@ -546,7 +547,7 @@ Deployment:
           # valueFrom: "<string | object>"
 
       # envFromFileRefs（array<object>，可选）：从 Chart 内文件读取 envFrom 数组。
-      # 优先级：envFromFileRefs > envFrom。
+      # 合并：原生 envFrom 条目在前，envFromFileRefs 独有条目随后并去重。
       # 写法：每项 `filePath` 必填，`fieldPaths` 可选；解析结果必须是 array。
       # 枚举：无。
       envFromFileRefs:
@@ -555,7 +556,7 @@ Deployment:
             - <string>
 
       # envFrom（array<string|object>，可选）：批量环境变量来源；字符串为抽象格式。
-      # 优先级：envFromFileRefs > envFrom；同级 envFromAlias > envFrom。
+      # 合并：原生 envFrom 条目在前，envFromFileRefs 独有条目随后并去重；同级 envFromAlias > envFrom。
       # 字符串写法：`<cm|configMap|secret> <name> [prefix] [optional]`
       #   例：`cm app-config`、`secret db-creds /db`、`configMap app-config /app true`。
       # 分隔符：空白或逗号；关键字大小写不敏感。枚举：optional = true | false。
@@ -566,7 +567,7 @@ Deployment:
           # secretRef: "<string | object>"
 
       # resourcesFileRefs（array<object>，可选）：从 Chart 内文件读取容器资源。
-      # 优先级：resourcesFileRefs > resources。
+      # 合并：原生 resources 键优先；resourcesFileRefs 补充缺失键。
       # 写法：每项 `filePath` 必填，`fieldPaths` 可选；解析结果必须为 object。
       # 枚举：无。
       resourcesFileRefs:
@@ -575,7 +576,7 @@ Deployment:
             - <string>
 
       # resources（object，可选）：容器资源请求/限制。
-      # 优先级：resourcesFileRefs > resources；同级 resourcesAlias > resources。
+      # 合并：原生 resources 键优先；resourcesFileRefs 补充缺失键；同级 resourcesAlias > resources。
       # limits/requests 支持 object 或位置字符串：
       #   `[cpu] [memory] [ephemeral-storage] ([hugepages-size] [hugepages-max])`
       # 分隔符：空白或逗号；括号内固定两个位置；省略的位置写 ""、'' 或 0 占位。

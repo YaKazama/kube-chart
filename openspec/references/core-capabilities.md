@@ -55,11 +55,21 @@
 
 ## Kubernetes 字段引用扩展协议
 
-`*FieldRefs` 是为 Kubernetes 字段来源扩展预留的协议族，其中 `*` 必须由具体能力的字段前缀替换。该协议用于统一文件、结构化配置和内联配置的来源选择，不表示当前已经实现任意具体的 `*FieldRefs` 字段或同名命名模板。
+`*FieldRefs` 是为 Kubernetes 字段来源扩展预留的协议族，其中 `*` 必须由具体能力的字段前缀替换。该协议用于统一 `<key>FileRefs` 与原生字段两类来源，不表示当前已经实现任意具体的 `*FieldRefs` 字段或同名命名模板。
 
-- 来源优先级统一为 `*FileRefs` > 结构化字段 > 内联字段；同一目标字段存在多个来源时只使用最高优先级的有效来源。
-- `*FileRefs.filePath` 必须是 Chart 内相对路径，并在读取前通过 `base.path` 的 `rel` 模式校验。`rel` 模式只排除绝对路径，实现还必须拒绝归一化结果为 `..` 或以 `../` 开头的 Chart 根目录逃逸路径。
+- 来源统一为 `<key>FileRefs` 与原生字段两类，`<key>FileRefs` 作为低优先级来源向原生字段合并，原生字段优先；不再保留结构化字段层级。
+- 合并按目标类型执行：map 递归合并且原生键优先；array 使用整体元素去重（原生条目在前），不使用 patch merge key；string 使用 coalesce。合并前必须校验类型，`null`、对象与非对象冲突和类型不一致必须中断。
+- `<key>FileRefs.filePath` 必须是 Chart 内相对路径，并在读取前通过 `base.path` 的 `rel` 模式校验。`rel` 模式只排除绝对路径，实现还必须拒绝归一化结果为 `..` 或以 `../` 开头的 Chart 根目录逃逸路径。
 - 容器级引用可以使用 `fieldPaths` 从文件内容按点分路径提取字段。
-- 配置级引用可以使用 `key` 指定目标键；`key` 为空时使用文件名。
-- 实现具体 `*FieldRefs` 能力前，变更规格必须明确 `*` 对应的字段前缀、各来源的数据类型、生效条件、互斥与回退规则、文件格式、路径边界和关键失败场景。
+- 配置级引用不引入 `key` 语义；文件字段固定由 `fieldPaths` 或文件名派生路径提取。
+- 实现具体 `*FieldRefs` 能力前，变更规格必须明确 `*` 对应的字段前缀、各来源的数据类型、生效条件与合并规则、文件格式、路径边界和关键失败场景。
 - 未经变更规格、正式模板实现和 Helm 验证，不得在当前规格、values、Schema 或用户文档中宣称某个具体 `*FieldRefs` 能力已经可用。
+
+## `base.fileRefs`
+
+- 调用格式为 `dict`，包含 `files`、`fileRefs`、`native`、`type`、`owner`、`key`；`files` 为 Helm `.Files` 对象，在 `fileRefs` 非空时必填；`fileRefs` 与 `native` 为可空 string，`type` 为 `map`、`slice` 或 `string`。
+- `fileRefs` 非空时委托 `base.fileRefs.read` 读取；缺失或空来源按 `type` 归一为 `{}`、`[]` 或空字符串。
+- 读取、类型分派、递归校验与 map 合并由 `base.fileRefs.*` 承担；业务模板只调用 `base.fileRefs`。
+- `map` 使用递归校验与 `mustMergeOverwrite`，原生键优先；`slice` 使用 `concat` 与 `mustUniq`，原生条目在前；`string` 先拦截 map 与 slice 结构，再由 `base.string.normalize` 解码并按 `coalesce` 取值。
+- 类型不一致、map 对象与非对象冲突、任一层级 `null` 或参数非法时中断；合并结果为空时返回空内容。
+- 失败消息：字段级使用 `[owner] key` 前缀并附带实际形态，参数错误使用 `[base.fileRefs]` 前缀；被委托模板失败保留其自身前缀。
