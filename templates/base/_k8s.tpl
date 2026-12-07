@@ -708,36 +708,43 @@
 
 
 {{- /*
-  校验并转换 Kubernetes Time 格式。参考 https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#time-v1-meta
+  校验并转换 Kubernetes 时间与时长格式。参考
+  https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#time-v1-meta
+  https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#duration-v1-meta
 
   行为:
-    - 数字类型（int/int64/float64）：视为秒数，通过 duration 转换为 Go duration 字符串。
+    - 数字类型（int/int64/float64）：视为秒数且必须为整数，通过 duration 转换为 Go duration 字符串；非整数 float64 立即失败。
     - 字符串类型：
       - 匹配 TYPES.INT 正则：视为秒数字符串，转换后通过 duration 输出。
-      - 匹配 K8S.TIME 正则：直接返回原值（如 "300ms"、"1h30m"）。
+      - 匹配 K8S.TIME 正则：直接返回原值；匹配 Go duration（如 "300ms"、"1h30m"）或 RFC3339 时间戳（如 "2026-12-07T18:57:08Z"）。
       - 均不匹配：立即失败。
     - 其他类型：立即失败。
 
   入参: int、int64、float64 或 string 时间值。
 
-  边界: 只处理秒数和 Go duration 字面量，不解析 RFC3339 时间戳。
+  边界: 同时兼容 metav1.Time（RFC3339 时间点）与 metav1.Duration（Go duration 时长）；只校验整数秒、Go duration 与 RFC3339 格式，RFC3339 仅校验日期、时间与偏移的数值范围，不校验日历合法性。
 
   返回值: Go duration 格式的字符串（如 "5m0s"）或原始时间字符串；非法入参中断渲染。
 
   示例:
-    {{- include "base.time" 300 }}         // 5m0s
-    {{- include "base.time" "1h30m" }}     // 1h30m
-    {{- include "base.time" "500ms" }}     // 500ms
-    {{- include "base.time" "invalid" }}   // [base.time] value: 'invalid' does not match Time (...)
+    {{- include "base.time" 300 }}                    // 5m0s
+    {{- include "base.time" "1h30m" }}                // 1h30m
+    {{- include "base.time" "500ms" }}                // 500ms
+    {{- include "base.time" 1.5 }}                    // [base.time] value: '1.5' is not an integer number of seconds
+    {{- include "base.time" "2026-12-07T18:57:08Z" }} // 2026-12-07T18:57:08Z
+    {{- include "base.time" "invalid" }}              // [base.time] value: 'invalid' does not match K8S Time (...)
 */ -}}
 {{- define "base.time" -}}
 {{- $const := include "base.env" "" | fromYaml }}
   {{- $type := kindOf . }}
   {{- if or (eq $type "int") (eq $type "int64") (eq $type "float64") }}
-    {{- duration (int .) }}
+    {{- if and (eq $type "float64") (ne . (floor .)) }}
+      {{- fail (printf "[base.time] value: '%v' is not an integer number of seconds" .) }}
+    {{- end }}
+    {{- duration (int64 .) }}
   {{- else if eq $type "string" }}
     {{- if mustRegexMatch $const.TYPES.INT . }}
-      {{- duration (int .) }}
+      {{- duration (int64 .) }}
     {{- else if mustRegexMatch $const.K8S.TIME . }}
       {{- . }}
     {{- else }}
