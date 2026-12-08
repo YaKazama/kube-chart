@@ -1,6 +1,6 @@
 ---
 name: opsx-explore
-description: "OPSX /opsx:explore — 讨论并把共识或开放问题写入 draft"
+description: "OPSX /opsx:explore — 以访谈推进讨论并把共识或开放问题写入 draft"
 disable-model-invocation: true
 argument-hint: "<change-id> [讨论主题或笔记路径]"
 ---
@@ -23,4 +23,4 @@ argument-hint: "<change-id> [讨论主题或笔记路径]"
 - 按第 2 项的动作模型、文件即状态和共享门禁原则取用业务上下文；允许使用与讨论主题相关的聊天历史。
 - 路径只取自上述文档的明确链接或文件清单；不得由命令名猜测文件名，不得模糊匹配、自动纠错或按唯一活动 change 推断 change-id。
 - 正式代码、执行制品和本地参考只作为事实与约束依据，不得把实现现状自动转成用户需求。
-- 职责、门禁、共识判定与输出格式全部以第 3 项为准，不在本文件重复。
+- 职责、门禁、访谈协议、共识判定与输出格式全部以第 3 项为准，不在本文件重复。
