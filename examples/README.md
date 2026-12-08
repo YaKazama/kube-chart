@@ -236,6 +236,53 @@
 - `labels`、`annotations` 等 metadata 字段由 `definitions.objectMeta` 处理；`labels` 为空时按既有规则派生 `name` 标签。
 - 输出顺序为 `apiVersion → kind → metadata`；不输出 `spec` 与 `status`。
 
+## `core.node`
+
+[`Node.yaml`](Node.yaml) 是 `core.node` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.Node`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.Node -}}
+{{- include "core.node" . -}}
+```
+
+### 注意事项
+
+- Node 为集群级资源；`namespace` 会按 RFC1123 标签校验，但不进入 `metadata` 输出，通常省略。
+- 名称优先级为 `fullname` > `name`；仅提供 `generateName` 时需同时提供非空 `labels` 或启用 `helmLabels`；最终名称按 RFC1035 标签校验。
+- spec 字段与 metadata 字段同层书写；NodeSpec 只支持 `podCIDR`、`podCIDRs`、`providerID`、`taints`、`unschedulable`，其余字段（如 `configSource`、`externalID`）静默忽略。
+- `podCIDRs` 的元素必须为 string，按逗号拆分、去空并去重后输出，去重后最多 2 个元素。
+- `taints` 每项为 Taint 对象：`effect`、`key` 必填，`value`、`timeAdded` 可选；`effect` 枚举为 `NoExecute`、`NoSchedule`、`PreferNoSchedule`；重复污点按完整结构去重。
+- `unschedulable` 显式 `false` 同样输出；spec 无任何有效字段时中断渲染。
+- 输出顺序为 `apiVersion → kind → metadata → spec`；`metadata` 输出不含 `namespace`。
+
+## `core.persistentVolume`
+
+[`PersistentVolume.yaml`](PersistentVolume.yaml) 是 `core.persistentVolume` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.PersistentVolume`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.PersistentVolume -}}
+{{- include "core.persistentVolume" . -}}
+```
+
+### 注意事项
+
+- PersistentVolume 为集群级资源；`namespace` 会按 RFC1123 标签校验，但不进入 `metadata` 输出，通常省略。
+- 名称优先级为 `fullname` > `name`；仅提供 `generateName` 时需同时提供非空 `labels` 或启用 `helmLabels`；最终名称按 RFC1035 标签校验。
+- `accessModes` 与 `capacity` 必填；`capacity` 只支持 `storage` 键，按存储类 Quantity 规则校验并归一化。
+- `csi` 只接受原生 map；`fc`、`hostPath`、`iscsi`、`nfs`、`local` 支持原生 map 或 string 简写，简写语法见字段注释。
+- `mountOptions` 仅在提供 `csi`、`iscsi` 或 `nfs` 时输出；`local` 仅在 `volumeMode` 为 `Filesystem` 或缺省时输出。
+- `claimRef` 支持 map 与 `<name>[,namespace][,kind][,apiVersion][,uid][,resourceVersion][,fieldPath]` string；`nodeAffinity.required` 支持 NodeSelector map、非空 NodeSelectorTerm array 与 string。
+- 多个卷源同时出现时全部渲染，模板不做互斥取舍；互斥由 values schema 承担。
+- 输出顺序为 `apiVersion → kind → metadata → spec`；`metadata` 输出不含 `namespace`。
+
 ## `core.secret`
 
 [`Secret.yaml`](Secret.yaml) 是 `core.secret` 的 values 数据结构参考，按上述约定只声明类型。
