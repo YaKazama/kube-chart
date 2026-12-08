@@ -12,7 +12,7 @@
     - 固定资源身份并将 _kind 与 _rkind 设置为 PersistentVolume；移除 _pkind，确保 metadata 使用 PersistentVolume 身份。
     - PersistentVolume 为集群级资源，metadata 输出不得包含 namespace。
     - definitions.objectMeta 与 core.persistentVolumeSpec 返回非法 YAML 时中断渲染。
-    - core.persistentVolumeSpec 当前不可用，本 change 不创建该子模板；仅按固定名称与当前上下文占位引用。
+    - core.persistentVolumeSpec 由 Core 层提供，以同一 `.` 渲染 PersistentVolumeSpec 字段片段。
 
   入参: 可写 map 上下文，包含 definitions.objectMeta 与 core.persistentVolumeSpec 所需字段。
 

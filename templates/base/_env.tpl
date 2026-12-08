@@ -132,6 +132,8 @@ K8S:
     FC: "^\\s*(?:(\\d+)\\s+)?((?i:ext4|xfs|ntfs))(?:\\s+((?i:true|false)))?(?:\\s+(?i:(targetWWNs))\\s*\\((.*?)\\))?(?:\\s+(?i:(wwids))\\s*\\((.*?)\\))?\\s*$"
     # hostPath 简写，依次捕获绝对路径与可选 type
     HOST_PATH: "^\\s*(/\\S*)(?:\\s+((?i:\"\"|DirectoryOrCreate|Directory|FileOrCreate|File|Socket|CharDevice|BlockDevice)))?\\s*$"
+    # local 简写，依次捕获绝对路径与可选 fsType
+    LOCAL: "^\\s*(/\\S+)(?:\\s+((?i:ext4|xfs|ntfs)))?\\s*$"
     # image 简写，依次捕获 reference 与可选 pullPolicy
     IMAGE: "^\\s*(\\S+)(?:\\s+((?i:Always|IfNotPresent|Never)))?\\s*$"
     # iscsi 简写，依次捕获 iqn、lun、5 个位置段、chap/portals 关键字与内容、secretRef.name
