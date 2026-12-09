@@ -56,6 +56,7 @@
 - 多层字段统一使用 `base.get`（同名 `<叶子>Alias` 自动识别并优先），字段统一使用 `base.field` 渲染；调用方必须选择真实存在且符合字段类型的渲染模板，不得臆造命名模板。入参、优先级、合并和返回值解析遵循 [`核心模板能力调用契约`](../references/core-capabilities.md)。
 - map/list 子模板按核心能力契约处理；不得把结构子模板直接作为 `base.field` 第三个参数。调用模式见 [`template-snippets.md`](../references/template-snippets.md#核心能力调用模式)。
 - 失败消息统一为 `[模板名] 字段路径: 错误原因`。
+- 顶层资源模板必须在 `define` 块内最先渲染固定 `apiVersion`、`kind` 头部；其后逐字段按 Kubernetes 官方字段表顺序完成 `取值 → 处理 → 渲染` 闭环，源码中的字段顺序必须与输出顺序一致。
 - 优先使用适配版本中真实存在的 Helm/Sprig `must*` 变体；函数清单见 [`template-snippets.md`](../references/template-snippets.md#取值与渲染实现)。
 - 规格未定义的输入字段静默忽略；禁止输出 `status` 字段及相关逻辑。
 - 必填字段缺失、为 `nil` 或按规格定义为空时立即失败，不得用默认值掩盖缺失；调用 `base.get` 时必须传入必填模式（`true`），可选字段使用默认 `false`，不得用 `false` 规避必填语义，也不得对可选字段传 `true`。字段层判空只用于补充仅空白字符串等边界。非法枚举必须失败并给出合法范围。
