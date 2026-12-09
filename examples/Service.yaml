@@ -1,0 +1,128 @@
+# kube-chart / examples / Service.yaml
+# `core.service` values 数据结构示例（抽象格式，类型声明）。
+#
+# 推荐调用方式：本资源字段放 `.Values.Service`，通过 `Context` 注入。
+#   {{- $_ := set . "Context" .Values.Service -}}
+#   {{- include "core.service" . -}}
+#
+# 混合资源调用方式：Deployment 等资源一并定义 Service 时，把 Service 字段放在
+# 同一 `.Values.<资源>.service`；传入整个上下文后，本模板会先把
+# `.Context.service` 覆盖合并进 `.Context` 再渲染。
+#   {{- include "core.service" . -}}
+#
+# 取值顺序由 base.get 统一维护：上下文自身 > .Context > .Values > .Values.global；
+# 同一数据源内：非空 `<key>Alias` > `<key>`，空别名回退规范键，别名不跨数据源。
+#
+# 本文件把字段集中在 `.Values.Service`；它们都可以原样上提到 `.Values`
+# 或 `.Values.global`（见下方两节），优先级更低，因此 `.Values` 中的字段
+# 天然是跨资源的全局默认值。
+#
+# 本文件不使用原生 Kubernetes Service map：字段直接位于 `.Values.Service`，
+# 不需要 apiVersion、kind、metadata、spec 等外层包装。
+# 本文件只声明每个键的可用类型，不写具体取值，因此不能直接作为 values 渲染；
+# 渲染验证使用等价具体值。
+#
+# 注释约定：
+#   类型     写在值位置，如 <string>、<integer>、<boolean>、<object>、<array<object>>；
+#   写法     抽象字符串或数组用 `<占位> [可选占位] (<子项>, ...)` 描述；
+#   分隔符   明确写出可用的分隔符；
+#   枚举     列出全部合法取值；
+#   校验     只写结论（如 RFC1035、≤ 63），不写正则表达式。
+#
+# 官方字段定义：Kubernetes API v1.36
+#   https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/
+# 完整子项：
+#   本资源形如 `#service-v1-core`，meta 组形如 `#objectmeta-v1-meta`，
+#   规格形如 `#servicespec-v1-core`。
+# 标注「完整子项」只说明去哪里查官方字段；模板实际支持范围仍以本文件列出的键为准。
+
+# ---------------------------------------------------------------------------
+# .Values.global：跨子 Chart 全局默认值（仅说明，字段统一写在 Service 下）
+# ---------------------------------------------------------------------------
+# `Service` 下的所有字段都支持原样提级到这里：优先级最低，可被本 Chart
+# 与所有子 Chart 复用；同一字段在多个层级出现时按优先级取值。
+
+# ---------------------------------------------------------------------------
+# .Values：本 Chart 共享默认值（仅说明，字段统一写在 Service 下）
+# ---------------------------------------------------------------------------
+# `Service` 下的所有字段同样可以原样提级到这里，优先级高于 `.Values.global`、
+# 低于 `.Context`。
+
+# ---------------------------------------------------------------------------
+# .Values.Service：本资源字段（通过 Context 注入）
+# ---------------------------------------------------------------------------
+Service:
+  # 完整子项：`#service-v1-core`（本资源）；本文件只列模板支持的键。
+
+  # -------------------------------------------------------------------------
+  # ObjectMeta
+  # -------------------------------------------------------------------------
+  # 完整子项：`#objectmeta-v1-meta`。
+
+  # fullname（string，可选）：资源全名。
+  # 优先级：fullname > name；同级 fullnameAlias > fullname。
+  # 校验：RFC1035 标签，≤ 63；枚举：无。
+  # fullname: <string>
+
+  # name（string，与 fullname 至少提供一个；仅使用 generateName 时可为空）：Service 名称。
+  # 优先级：fullname > name；同级 nameAlias > name。
+  # 校验：RFC1035 标签，≤ 63；枚举：无。
+  name: <string>
+
+  # namespace（string，可选）：命名空间；缺失或为空时输出 default，取值统一转小写并去空白。
+  # 优先级：同级 namespaceAlias > namespace。
+  # 校验：RFC1123 标签，≤ 63。
+  # namespace: <string>
+
+  # generateName（string，可选）：name 为空时生成名称；RFC1035 标签，≤ 63。
+  # 优先级：name 非空时忽略；同级 generateNameAlias > generateName。
+  # 仅使用 generateName 时，必须同时提供非空 labels 或启用 helmLabels。
+  # generateName: <string>
+
+  # labels（object<string,string>，可选）：通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签。
+  # 优先级：labels > helmLabels > .Values.global.labels；同级 labelsAlias > labels。
+  labels:
+    <string>: <string>
+
+  # helmLabels（boolean，可选）：输出 Helm 标准标签；同名键由 labels 覆盖。
+  # 优先级：labels > helmLabels。枚举：true | false。
+  # helmLabels: <boolean>
+
+  # justNameLabel（boolean，可选）：仅输出 name 标签，忽略 labels 与 helmLabels。
+  # 优先级：justNameLabel > labels > helmLabels。枚举：true | false。
+  # justNameLabel: <boolean>
+
+  # annotations（object<string,string>，可选）：Service 注解；值必须为 string。
+  # 优先级：同级 annotationsAlias > annotations > .Values.global.annotations。
+  annotations:
+    <string>: <string>
+
+  # -------------------------------------------------------------------------
+  # ServiceSpec
+  # -------------------------------------------------------------------------
+  # 完整子项：`#servicespec-v1-core`。
+  #
+  # 当前状态：`spec` 委托 `core.serviceSpec` 渲染，该子模板尚未实现。
+  # 因此本文件只确认父模板契约：`spec` 由 `core.serviceSpec` 读取
+  # 同一扁平上下文，返回非空 YAML map 后输出；返回非法 YAML 或空输出时
+  # 分别以 `[core.service] spec: core.serviceSpec returned invalid YAML`
+  # 与 `[core.service] spec: core.serviceSpec returned empty output` 中断。
+  # 在此之前调用 `core.service` 会因缺少 `core.serviceSpec` 而中断，
+  # 不宣称真实子模板集成可用；具体字段以该子模板实现后的契约为准。
+
+  # -------------------------------------------------------------------------
+  # 混合资源归一化（`.Context.service`）
+  # -------------------------------------------------------------------------
+  # 当调用上下文含 `.Context`，且 `.Context` 为 map 时，本模板会把非空的
+  # `.Context.service` 覆盖合并进 `.Context` 深拷贝，并写回根上下文的
+  # `Context` 键，使 metadata 与 spec 读到同一份归一化结果。
+  #   service      （object，可选）：同名键覆盖 `.Context`，嵌套 map 递归合并。
+  #   serviceAlias （object，可选）：非空时优先于 `service`；同级别名规则同其他字段。
+  # 缺失或为空时不合并；存在但不是 map 时以
+  # `[core.service] Context.service: must be map type` 中断。
+  # 合并只替换根上下文的 `Context` 键，不修改来源 `.Context` 对象与 `.Values`。
+  # 归一化后保留的 `service` 子键与其他无关键不进入 Service 输出。
+
+  # 输出顺序固定为 apiVersion、kind、metadata、spec；
+  # metadata 内固定为 annotations、generateName、labels、name、namespace；
+  # 不输出 status、文档分隔符或其他资源。
