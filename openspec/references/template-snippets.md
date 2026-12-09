@@ -89,6 +89,7 @@ object 使用 `mustMergeOverwrite`；参数顺序等价、最终仍由高优先�
 ## 取值与渲染实现
 
 - 父级通过 `include` 调用子模板获取数据时，得到的永远是 map 类型字符串，并可直接交给 `fromYaml` 使用。
+- `fromYamlArray` 对空输入返回空 list；array 目标类型直接解析 `base.get` 输出，不得先用 `if` 判断原始字符串，也不得在成功后重复 `kindIs "slice"`。
 - 要求非空的集合不得在解析前重复检查原始空输出或 `null`；只有契约允许真实空集合、且 Helm 恢复行为会使非法原始值与空集合无法区分时，才检查原始字符串。
 - 优先使用适配版本中真实存在的 Helm/Sprig `must*` 变体，包括 `mustToJson`、`mustToPrettyJson`、`mustToRawJson`、`mustToToml`、`mustRegexMatch`、`mustRegexFindAll`、`mustRegexFind`、`mustRegexReplaceAll`、`mustRegexReplaceAllLiteral`、`mustRegexSplit`、`mustDateModify`、`mustToDate`、`mustMerge`、`mustMergeOverwrite`、`mustDeepCopy`、`mustFirst`、`mustRest`、`mustLast`、`mustInitial`、`mustAppend`、`mustPrepend`、`mustReverse`、`mustUniq`、`mustWithout`、`mustHas`、`mustCompact`、`mustSlice`。
 
@@ -128,6 +129,48 @@ object 使用 `mustMergeOverwrite`；参数顺序等价、最终仍由高优先�
   {{- include "base.field" (list "labels" $labels "base.map") }}
 {{- end }}
 ```
+
+### `fromYamlArray` 数组恢复
+
+`base.get` 返回 YAML 字符串；array 目标类型直接交给 `fromYamlArray`，空输入会得到空 list。不要先用 `if` 判断原始字符串，也不要在解析成功后重复 `kindIs "slice"`；只用 `base.isFromYamlArrayError` 排除解析错误。
+
+只需要直接渲染 array 时：
+
+```gotemplate
+{{- $_itemsParsed := include "base.get" (list . "items") | fromYamlArray }}
+{{- if eq (include "base.isFromYamlArrayError" $_itemsParsed) "true" }}
+  {{- fail "[example.template] items: must be array type" }}
+{{- end }}
+{{- include "base.field" (list "items" $_itemsParsed "base.slice") }}
+```
+
+需要逐元素处理时，在同一次恢复后遍历，元素类型检查只针对未经 YAML 恢复的原始元素：
+
+```gotemplate
+{{- $items := list }}
+{{- $_itemsParsed := include "base.get" (list . "items") | fromYamlArray }}
+{{- if eq (include "base.isFromYamlArrayError" $_itemsParsed) "true" }}
+  {{- fail "[example.template] items: must be array type" }}
+{{- end }}
+{{- range $_item := $_itemsParsed }}
+  {{- if not (kindIs "map" $_item) }}
+    {{- fail "[example.template] items: each item must be object type" }}
+  {{- end }}
+  {{- $_rendered := include "example.item" $_item | fromYaml }}
+  {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+    {{- fail "[example.template] items: invalid YAML output from example.item" }}
+  {{- end }}
+  {{- if $_rendered }}
+    {{- $items = mustAppend $items $_rendered }}
+  {{- end }}
+{{- end }}
+{{- $items = $items | mustCompact | mustUniq }}
+{{- if $items }}
+  {{- include "base.field" (list "items" $items "base.slice") }}
+{{- end }}
+```
+
+逐元素处理后的字段是否在空集合时省略，由字段生效条件决定；上例按可选字段省略。`fromYamlArray ""` 返回空 list；直接渲染会得到 `items:` 后换行缩进的 `[]`；只有规格明确要求单行 `[]` 时才增加额外分支。
 
 ### 多类型字段规整
 
