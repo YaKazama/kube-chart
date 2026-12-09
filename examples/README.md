@@ -400,3 +400,25 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `imagePullSecrets` 兼容字符串与对象两种元素：字符串归一化为只含 `name` 的引用；空结果丢弃，渲染后按整体去重。
 - `secrets` 已弃用，不读取、不输出、不校验；输入时静默忽略。
 - 输出顺序为 `apiVersion → kind → automountServiceAccountToken → imagePullSecrets → metadata`；不输出 `status`。
+
+## `discovery.endpointSlice`
+
+[`EndpointSlice.yaml`](EndpointSlice.yaml) 是 `discovery.endpointSlice` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.EndpointSlice`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.EndpointSlice -}}
+{{- include "discovery.endpointSlice" . -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `addressType`、`endpoints`、`ports` 同层书写，不需要 `metadata`、`spec` 外层包装。
+- `addressType` 必填，取值为 `IPv4`、`IPv6` 或 `FQDN`（大小写不敏感，输出官方拼写）；缺失、为空或非法时中断。
+- `endpoints` 必填；元素为 Endpoint map，委托 `definitions.endpoint`。缺失、`null` 或空数组时输出 `[]`；回收后去空、按整体内容去重并保持首次出现顺序；超过 1000 项或元素非 object 时中断。
+- Endpoint 的 `addresses` 必填且为 string array，清洗后保留 1–100 项并校验 IPv4/IPv6；`conditions` 的显式 `false` 也输出；`deprecatedTopology` 非空 map 原样渲染；`hints` 的 `forNodes`/`forZones` 支持 string 或 map 元素，空 `name` 省略、重复 `name` 去重、最多 8 项；`hostname` 校验为小写 RFC1123 DNS Label；`nodeName`、`zone` 只校验非空 string；`targetRef` 支持 map 与 claimRef 格式 string。
+- `ports` 可选；元素为 EndpointPort map 或 `<port>[/protocol][#name][@appProtocol]` 简写。`port` 必填且为 1–65535；`protocol` 为 `SCTP`/`TCP`/`UDP`；`name` 为 DNS_LABEL；`appProtocol` 为 Kubernetes label 语法；超过 100 项时中断；为空时不输出。
+- 输出顺序为 `apiVersion → kind → addressType → endpoints → metadata → ports`；Endpoint 内固定为 `addresses → conditions → deprecatedTopology → hints → hostname → nodeName → targetRef → zone`；EndpointPort 内固定为 `appProtocol → name → port → protocol`；不输出 `status`。

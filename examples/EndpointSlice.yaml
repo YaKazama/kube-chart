@@ -1,0 +1,200 @@
+# kube-chart / examples / EndpointSlice.yaml
+# `discovery.endpointSlice` values 数据结构示例（抽象格式，类型声明）。
+#
+# 推荐调用方式：本资源字段放 `.Values.EndpointSlice`，通过 `Context` 注入。
+#   {{- $_ := set . "Context" .Values.EndpointSlice -}}
+#   {{- include "discovery.endpointSlice" . -}}
+#
+# 取值顺序由 base.get 统一维护：上下文自身 > .Context > .Values > .Values.global；
+# 同一数据源内：非空 `<key>Alias` > `<key>`，空别名回退规范键，别名不跨数据源。
+#
+# 本文件把字段集中在 `.Values.EndpointSlice`；它们都可以原样上提到 `.Values`
+# 或 `.Values.global`（见下方两节），优先级更低，因此 `.Values` 中的字段
+# 天然是跨资源的全局默认值。
+#
+# 本文件不使用原生 Kubernetes EndpointSlice map：ObjectMeta 字段与
+# addressType、endpoints、ports 同层书写，不需要 apiVersion、kind、metadata 外层包装。
+# 本文件只声明每个键的可用类型，不写具体取值，因此不能直接作为 values 渲染；
+# 渲染验证使用等价具体值。
+#
+# 注释约定：
+#   类型     写在值位置，如 <string>、<integer>、<boolean>、<object>、<array<object>>；
+#   写法     抽象字符串或数组用 `<占位> [可选占位] (<子项>, ...)` 描述；
+#   分隔符   明确写出可用的分隔符；
+#   枚举     列出全部合法取值；
+#   校验     只写结论（如 RFC1123、≤ 63），不写正则表达式。
+#
+# 官方字段定义：Kubernetes API v1.36
+#   https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/
+# 完整子项：
+#   本资源形如 `#endpointslice-v1-discovery-k8s-io`，meta 组形如 `#objectmeta-v1-meta`，
+#   端点形如 `#endpoint-v1-discovery-k8s-io`，条件形如 `#endpointconditions-v1-discovery-k8s-io`，
+#   提示形如 `#endpointhints-v1-discovery-k8s-io`，节点形如 `#fornode-v1-discovery-k8s-io`，
+#   可用区形如 `#forzone-v1-discovery-k8s-io`，引用形如 `#objectreference-v1-core`，
+#   端口形如 `#endpointport-v1-discovery-k8s-io`。
+# 标注「完整子项」只说明去哪里查官方字段；模板实际支持范围仍以本文件列出的键为准。
+
+# ---------------------------------------------------------------------------
+# .Values.global：跨子 Chart 全局默认值（仅说明，字段统一写在 EndpointSlice 下）
+# ---------------------------------------------------------------------------
+# `EndpointSlice` 下的所有字段都支持原样提级到这里：优先级最低，可被本 Chart
+# 与所有子 Chart 复用；同一字段在多个层级出现时按优先级取值。
+
+# ---------------------------------------------------------------------------
+# .Values：本 Chart 共享默认值（仅说明，字段统一写在 EndpointSlice 下）
+# ---------------------------------------------------------------------------
+# `EndpointSlice` 下的所有字段同样可以原样提级到这里，优先级高于 `.Values.global`、
+# 低于 `.Context`。
+
+# ---------------------------------------------------------------------------
+# .Values.EndpointSlice：本资源字段（通过 Context 注入）
+# ---------------------------------------------------------------------------
+EndpointSlice:
+  # 完整子项：`#endpointslice-v1-discovery-k8s-io`（本资源）；本文件只列模板支持的键。
+
+  # -------------------------------------------------------------------------
+  # ObjectMeta
+  # -------------------------------------------------------------------------
+  # 完整子项：`#objectmeta-v1-meta`。
+
+  # fullname（string，可选）：资源全名。
+  # 优先级：fullname > name；同级 fullnameAlias > fullname。
+  # 校验：RFC1035 标签，≤ 63；枚举：无。
+  # fullname: <string>
+
+  # name（string，与 fullname 至少提供一个；仅使用 generateName 时可为空）：EndpointSlice 名称。
+  # 优先级：fullname > name；同级 nameAlias > name。
+  # 校验：RFC1035 标签，≤ 63；枚举：无。
+  name: <string>
+
+  # namespace（string，可选）：命名空间；缺失或为空时使用 default。
+  # 优先级：同级 namespaceAlias > namespace。
+  # 校验：RFC1123 标签，≤ 63；枚举：无。
+  namespace: <string>
+
+  # generateName（string，可选）：name 为空时生成名称。
+  # 优先级：name 非空时忽略；同级 generateNameAlias > generateName。
+  # 仅使用 generateName 时，必须同时提供非空 labels 或启用 helmLabels。
+  # 校验：RFC1035 标签，≤ 63；枚举：无。
+  # generateName: <string>
+
+  # labels（object<string,string>，可选）：通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签，
+  #   名称不满足标签值规则（首尾非字母数字、含非法字符或超过 63 字符等）时不输出该标签。
+  # 优先级：labels > helmLabels > .Values.global.labels；同级 labelsAlias > labels。
+  labels:
+    <string>: <string>
+
+  # helmLabels（boolean，可选）：输出 Helm 标准标签；同名键由 labels 覆盖。
+  # 优先级：labels > helmLabels。枚举：true | false。
+  # helmLabels: <boolean>
+
+  # justNameLabel（boolean，可选）：仅输出 name 标签，忽略 labels 与 helmLabels。
+  # 优先级：justNameLabel > labels > helmLabels。枚举：true | false。
+  # justNameLabel: <boolean>
+
+  # annotations（object<string,string>，可选）：EndpointSlice 注解；值必须为 string。
+  # 优先级：同级 annotationsAlias > annotations > .Values.global.annotations。
+  annotations:
+    <string>: <string>
+
+  # -------------------------------------------------------------------------
+  # addressType
+  # -------------------------------------------------------------------------
+
+  # addressType（string，必填）：Endpoints 的地址类型。
+  # 枚举：IPv4 | IPv6 | FQDN（大小写不敏感，输出官方拼写）。
+  # 缺失、为空或非法时中断。
+  addressType: <string>
+
+  # -------------------------------------------------------------------------
+  # endpoints
+  # -------------------------------------------------------------------------
+
+  # endpoints（array<object>，必填）：Endpoint 数组；元素为 Endpoint map。
+  # 缺失、null 或空数组时输出 []；回收后去空、按整体内容去重并保持首次出现顺序；
+  # 超过 1000 项时中断；非数组或元素非 object 时中断。
+  # 完整子项：`#endpoint-v1-discovery-k8s-io`。
+  endpoints:
+    # 每个元素为 Endpoint，字段顺序固定为
+    # addresses、conditions、deprecatedTopology、hints、hostname、nodeName、targetRef、zone。
+
+    # addresses（array<string>，必填）：Endpoint 地址；清洗后保留 1–100 项。
+    # 清洗：按逗号/空白拆分、trim、去重、去空；每项必须为 IPv4/IPv6。
+    # 缺失、非数组、数量越界或 IP 非法时中断。
+    addresses:
+      - <string>
+
+    # conditions（object，可选）：Endpoint 状态；完整子项 `#endpointconditions-v1-discovery-k8s-io`。
+    # ready、serving、terminating 均为 boolean，显式 false 也输出；缺失或 null 不输出。
+    # 空对象不输出；非 object 或非法布尔值时中断。
+    # conditions:
+    #   ready: <boolean>
+    #   serving: <boolean>
+    #   terminating: <boolean>
+
+    # deprecatedTopology（object，可选）：非空 map 原样渲染，不做键值校验；
+    # 空对象或 null 不输出；非 object 时中断。
+    # deprecatedTopology:
+    #   <string>: <string>
+
+    # hints（object，可选）：Endpoint 消费提示；完整子项 `#endpointhints-v1-discovery-k8s-io`。
+    # forNodes/forZones 可选，缺失或空数组不输出；元素可为 string 或 object。
+    # string 元素归一化为 name map；object 只读取 name；空 name 不输出；
+    # 重复 name 按首次出现保留；归一化后超过 8 项中断。
+    # 完整子项：`#fornode-v1-discovery-k8s-io`、`#forzone-v1-discovery-k8s-io`。
+    # hints:
+    #   forNodes:
+    #     - <string>
+    #     - name: <string>
+    #   forZones:
+    #     - <string>
+    #     - name: <string>
+
+    # hostname（string，可选）：Endpoint 主机名；trim 后必须为小写 RFC1123 DNS Label。
+    # 空值不输出；非法时中断。
+    # hostname: <string>
+
+    # nodeName（string，可选）：承载 Endpoint 的 Node 名称；只做非空 string 渲染，不校验格式。
+    # nodeName: <string>
+
+    # targetRef（object|string，可选）：Endpoint 引用的对象；完整子项 `#objectreference-v1-core`。
+    # object 写法：apiVersion、fieldPath、kind、name、namespace、resourceVersion、uid 均可选，
+    #   非空时输出；空对象不输出。
+    # string 写法：`<name>[,namespace][,kind][,apiVersion][,uid][,resourceVersion][,fieldPath]`
+    # 空字符串不输出；非 object/非 string 或 string 格式非法时中断。
+    # targetRef:
+    #   apiVersion: <string>
+    #   fieldPath: <string>
+    #   kind: <string>
+    #   name: <string>
+    #   namespace: <string>
+    #   resourceVersion: <string>
+    #   uid: <string>
+
+    # zone（string，可选）：Endpoint 所在可用区；只做非空 string 渲染，不校验格式。
+    # zone: <string>
+
+  # -------------------------------------------------------------------------
+  # ports
+  # -------------------------------------------------------------------------
+
+  # ports（array<object|string>，可选）：EndpointPort 数组；缺失、null 或空数组时不输出。
+  # 元素可为 EndpointPort map 或端口字符串；同一数组内允许混排，逐元素归一化。
+  # 回收后去空、按整体内容去重并保持首次出现顺序；超过 100 项时中断。
+  # 完整子项：`#endpointport-v1-discovery-k8s-io`。
+  ports:
+    - port: <integer>
+      # appProtocol: <string>
+      # name: <string>
+      # protocol: <string>
+  # 端口字符串写法：
+  #   `<port>[/protocol][#name][@appProtocol]`
+  # port 必填，范围 1..65535；protocol 可选，枚举 TCP | UDP | SCTP（大小写不敏感，
+  #   输出官方拼写；省略时不输出，由 API 默认 TCP 生效）；name 为 DNS_LABEL；
+  #   appProtocol 为 Kubernetes label 语法，prefix ≤ 253。
+  # 未知协议、未知分隔符、端口越界或非法 name/appProtocol 时中断。
+
+  # 输出顺序固定为 apiVersion、kind、addressType、endpoints、metadata、ports；
+  # Endpoint 内固定为 addresses、conditions、deprecatedTopology、hints、hostname、nodeName、targetRef、zone；
+  # EndpointPort 内固定为 appProtocol、name、port、protocol；
+  # 不输出 status、文档分隔符或其他资源。
