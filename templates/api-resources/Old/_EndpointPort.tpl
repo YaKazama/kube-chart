@@ -22,20 +22,20 @@
   返回值: 可嵌入 ports 元素的 EndpointPort YAML 字段片段。
 
   示例:
-    {{- include "definitions.endpointPort" (dict "port" 80 "protocol" "tcp" "name" "http" "appProtocol" "kubernetes.io/h2c") }}
+    {{- include "old.endpointPort" (dict "port" 80 "protocol" "tcp" "name" "http" "appProtocol" "kubernetes.io/h2c") }}
 */ -}}
-{{- define "definitions.endpointPort" -}}
+{{- define "old.endpointPort" -}}
   {{- /* appProtocol（string, 可选）: 取值、trim，按 Kubernetes label 语法校验后渲染。 */ -}}
   {{- $const := include "base.env" "" | fromYaml }}
   {{- $appProtocol := include "base.string.normalize" (include "base.get" (list . "appProtocol")) | trim }}
   {{- if $appProtocol }}
     {{- if not (mustRegexMatch $const.K8S.APP_PROTOCOL $appProtocol) }}
-      {{- fail (printf "[definitions.endpointPort] appProtocol: '%s' does not match Kubernetes label syntax" $appProtocol) }}
+      {{- fail (printf "[old.endpointPort] appProtocol: '%s' does not match Kubernetes label syntax" $appProtocol) }}
     {{- end }}
     {{- if contains "/" $appProtocol }}
       {{- $prefix := mustFirst (splitList "/" $appProtocol) }}
       {{- if gt (len $prefix) 253 }}
-        {{- fail (printf "[definitions.endpointPort] appProtocol: prefix '%s' exceeds 253 characters" $prefix) }}
+        {{- fail (printf "[old.endpointPort] appProtocol: prefix '%s' exceeds 253 characters" $prefix) }}
       {{- end }}
     {{- end }}
     {{- include "base.field" (list "appProtocol" $appProtocol "quote") }}
@@ -52,7 +52,7 @@
   {{- $_portRaw := include "base.get" (list . "port" (dict "required" true)) }}
   {{- $port := (include "base.scalar" $_portRaw | fromYaml).value | trim }}
   {{- if not $port }}
-    {{- fail "[definitions.endpointPort] port: required field is missing or empty" }}
+    {{- fail "[old.endpointPort] port: required field is missing or empty" }}
   {{- end }}
   {{- $port = include "base.port" $port }}
   {{- include "base.field" (list "port" $port "base.int") }}

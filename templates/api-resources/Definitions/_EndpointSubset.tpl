@@ -4,7 +4,7 @@
   行为 (按 K8s API 规范字段顺序):
     - addresses (EndpointAddress array, 可选): 每个元素可以是原生 map 或地址字符串；string 先归一化为 map，再委托 definitions.endpointAddress。
     - notReadyAddresses (EndpointAddress array, 可选): 同上。
-    - ports (EndpointPort array, 可选): 每个元素可以是原生 map 或端口字符串；string 先归一化为 map，再委托 definitions.endpointPort。
+    - ports (EndpointPort array, 可选): 每个元素可以是原生 map 或端口字符串；string 先归一化为 map，再委托 old.endpointPort。
 
   边界:
     - 只输出 addresses、notReadyAddresses、ports，不包含 subsets 父键。
@@ -27,8 +27,8 @@
   {{- /* notReadyAddresses（EndpointAddress array, 可选）: 取值、清洗并交给 definitions.endpointAddress 后直接渲染。 */ -}}
   {{- include "definitions.endpointSubset.array" (dict "key" "notReadyAddresses" "define" "definitions.endpointAddress" "kind" "address" "raw" (include "base.get" (list . "notReadyAddresses"))) }}
 
-  {{- /* ports（EndpointPort array, 可选）: 取值、清洗并交给 definitions.endpointPort 后直接渲染。 */ -}}
-  {{- include "definitions.endpointSubset.array" (dict "key" "ports" "define" "definitions.endpointPort" "kind" "port" "raw" (include "base.get" (list . "ports"))) }}
+  {{- /* ports（EndpointPort array, 可选）: 取值、清洗并交给 old.endpointPort 后直接渲染。 */ -}}
+  {{- include "definitions.endpointSubset.array" (dict "key" "ports" "define" "old.endpointPort" "kind" "port" "raw" (include "base.get" (list . "ports"))) }}
 {{- end }}
 
 {{- /*
@@ -104,7 +104,7 @@
     - 仅保留非空字段；返回 YAML map。
 
   边界:
-    - 只解析字符串简写，不校验 IP、端口、协议、name 或 appProtocol；这些由 definitions.endpointAddress / definitions.endpointPort 负责。
+    - 只解析字符串简写，不校验 IP、端口、协议、name 或 appProtocol；这些由 definitions.endpointAddress / old.endpointPort 负责。
     - 未知分隔符、格式不匹配或未知 kind 时中断。
 
   入参: map，恒含以下字段:
