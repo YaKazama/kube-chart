@@ -214,6 +214,29 @@
 - `addresses`、`notReadyAddresses`、`ports` 缺失、null 或空数组时不输出；非法 IP、loopback、link-local、端口越界、未知协议/分隔符或非法 name/appProtocol 中断。
 - `subsets` 回收后去重、去空，并保持首次出现顺序；输出顺序为 `apiVersion → kind → metadata → subsets`。
 
+## `core.limitRange`
+
+[`LimitRange.yaml`](LimitRange.yaml) 是 `core.limitRange` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.LimitRange`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.LimitRange -}}
+{{- include "core.limitRange" . -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `limits` 同层书写，不需要 `metadata`、`spec` 外层包装。
+- `name` 与 `fullname` 至少提供一个；`name` 为空且提供 `generateName` 时输出 `generateName` 并跳过名称输出，此时必须同时提供非空 `labels` 或启用 `helmLabels`。
+- `namespace` 按 RFC1123 标签校验，缺失时输出 `default`。
+- `limits` 必填；每项按输入顺序渲染，丢弃空结果后按整体内容去重并保持首次出现顺序；缺失、非数组、元素非对象或最终无有效项时中断。
+- 每项的 `type` 必填，取值为 `Container`、`Pod`、`PersistentVolumeClaim`（大小写不敏感，输出官方拼写）。
+- 资源字段 `default`、`defaultRequest`、`max`、`maxLimitRequestRatio`、`min` 只接受 object；资源键支持 `cpu`、`memory`、`ephemeral-storage`、`storage` 与 `<prefix>/<name>` 扩展资源键，其他键静默忽略；某字段的键全部被忽略时不输出该字段。
+- 输出顺序为 `apiVersion → kind → metadata → spec`；`spec` 内固定为 `limits`；不输出 `status`。
+
 ## `core.namespace`
 
 [`Namespace.yaml`](Namespace.yaml) 是 `core.namespace` 的 values 数据结构参考，按上述约定只声明类型。
@@ -331,3 +354,49 @@
 - `dockerRegistry` 仅在 `dockercfg` / `dockerconfigjson` 下生效，生成 `.dockercfg` / `.dockerconfigjson`；`registry`、`username`、`password` 必填非空 string，`email` 默认 `""`；与两个默认键互斥；其他 type 忽略。
 - `dataFileRefs` / `stringDataFileRefs` 的 array/map、`filePath` / `fieldPaths` 与合并语义同 ConfigMap。
 - 输出顺序为 `apiVersion → kind → data → immutable → metadata → stringData → type`；不输出 `status`。
+
+## `core.service`
+
+[`Service.yaml`](Service.yaml) 是 `core.service` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.Service`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.Service -}}
+{{- include "core.service" . -}}
+```
+
+Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values.<资源>.service`，再把整个上下文交给 `core.service`，由模板先归一化。
+
+### 注意事项
+
+- 支持两种调用形态：完整上下文 `.`（服务字段位于上下文自身或 `.Context`），以及服务字段 map 直接作为 `.`。
+- `.Context` 存在时，非空 `.Context.service` 覆盖合并进 `.Context` 深拷贝并写回根上下文的 `Context` 键；同名键由 `service` 覆盖，嵌套 map 递归合并；`serviceAlias` 非空时优先于 `service`；缺失或为空不合并，存在但不是 map 时中断。
+- 合并只替换根上下文的 `Context` 键，不修改来源 `.Context` 对象与 `.Values`；归一化后保留的 `service` 子键与无关字段不进入输出。
+- `name` 与 `fullname` 至少提供一个；`namespace` 缺失时输出 `default`；仅使用 `generateName` 时必须提供非空 `labels` 或启用 `helmLabels`。
+- `spec` 委托 `core.serviceSpec` 渲染。该子模板尚未实现，调用 `core.service` 会在 `include` 处中断；本文件只说明父模板契约与失败边界，不宣称真实子模板集成可用。
+- 输出顺序为 `apiVersion → kind → metadata → spec`；不输出 `status`。
+
+## `core.serviceAccount`
+
+[`ServiceAccount.yaml`](ServiceAccount.yaml) 是 `core.serviceAccount` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.ServiceAccount`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.ServiceAccount -}}
+{{- include "core.serviceAccount" . -}}
+```
+
+### 注意事项
+
+- `metadata` 必须包含 `name`；仅提供 `generateName` 会以 `required field 'name' is missing` 中断，与其他顶层模板不同。
+- `name` 与 `fullname` 至少提供一个；`namespace` 缺失时输出 `default`。
+- `automountServiceAccountToken` 接受 boolean 或字符串 `true` / `false`，显式 `false` 也输出。
+- `imagePullSecrets` 兼容字符串与对象两种元素：字符串归一化为只含 `name` 的引用；空结果丢弃，渲染后按整体去重。
+- `secrets` 已弃用，不读取、不输出、不校验；输入时静默忽略。
+- 输出顺序为 `apiVersion → kind → automountServiceAccountToken → imagePullSecrets → metadata`；不输出 `status`。
