@@ -283,6 +283,32 @@
 - 多个卷源同时出现时全部渲染，模板不做互斥取舍；互斥由 values schema 承担。
 - 输出顺序为 `apiVersion → kind → metadata → spec`；`metadata` 输出不含 `namespace`。
 
+## `core.persistentVolumeClaim`
+
+[`PersistentVolumeClaim.yaml`](PersistentVolumeClaim.yaml) 是 `core.persistentVolumeClaim` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.PersistentVolumeClaim`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.PersistentVolumeClaim -}}
+{{- include "core.persistentVolumeClaim" . -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 PersistentVolumeClaimSpec 字段同层书写，不需要 `metadata`、`spec` 外层包装。
+- 名称优先级为 `fullname` > `name`，最终名称按 RFC1035 标签校验。
+- `name` 为空且提供 `generateName` 时输出 `generateName` 并跳过名称输出，此时 `fullname` 被忽略；仅使用 `generateName` 时必须同时提供非空 `labels` 或启用 `helmLabels`。
+- `metadata` 只输出 `annotations`、`generateName`、`labels`、`name`、`namespace` 白名单字段；`finalizers`、`ownerReferences` 等静默忽略。
+- 顶层注解唯一来源为 `annotations`；`pvcAnnotations`、`pvcLabels` 仅供 `apps.statefulSetSpec.volumeClaimTemplates` 嵌入形态使用，顶层静默忽略且不中断。
+- `namespace` 按 RFC1123 标签校验，缺失时输出 `default`。
+- `spec` 至少提供一个 `PersistentVolumeClaimSpec` 字段，全部无有效输出时中断；`resources` 只接受 `limits` / `requests`，同一资源键上请求不得超过上限。
+- `selector.matchLabels` 必填；`matchExpressions` 支持字符串简写与原生对象。
+- `dataSource` 只接受原生 map；`dataSourceRef` 支持 `namespace`；`storageClassName`、`volumeAttributesClassName`、`volumeName` 去除首尾空白后非空才输出。
+- 输出顺序为 `apiVersion → kind → metadata → spec`；输入中的 `apiVersion`、`kind` 与 `status` 不参与输出，不输出 `status`。
+
 ## `core.secret`
 
 [`Secret.yaml`](Secret.yaml) 是 `core.secret` 的 values 数据结构参考，按上述约定只声明类型。
