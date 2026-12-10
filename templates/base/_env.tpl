@@ -59,6 +59,8 @@ RFC:
 K8S:
   # APIService ServiceReference 字符串简写，依次捕获 name、可选 namespace 与可选 port；分隔符为空白或逗号，允许首尾空白
   SERVICE_REFERENCE: "^\\s*([^,\\s]+)(?:[,\\s]+([^,\\s]+))?(?:[,\\s]+([^,\\s]+))?\\s*$"
+  # IPAddress ParentReference 字符串简写，固定四段 group/resource/namespace/name；group 与 namespace 允许空段，resource 与 name 非空，段内不含 / 与空白
+  PARENT_REFERENCE: "^([^/\\s]*)/([^/\\s]+)/([^/\\s]*)/([^/\\s]+)$"
   # EndpointAddress 字符串简写，依次捕获 ip、hostname、nodeName 与 target 内 name、namespace、kind、apiVersion、uid、resourceVersion、fieldPath；地址内部仅 , 与 @，其余分隔符为空白或逗号
   ENDPOINT_ADDRESS: "^([^,()\\s@]+)(?:,([^,()\\s@]+))?(?:@([^,()\\s]+))?(?:[\\s,]+target[\\s,]*\\(([^,()\\s]*)(?:(?:\\s*,\\s*|\\s+)([^,()\\s]*))?(?:(?:\\s*,\\s*|\\s+)([^,()\\s]*))?(?:(?:\\s*,\\s*|\\s+)([^,()\\s]*))?(?:(?:\\s*,\\s*|\\s+)([^,()\\s]*))?(?:(?:\\s*,\\s*|\\s+)([^,()\\s]*))?(?:(?:\\s*,\\s*|\\s+)([^,()\\s]*))?\\))?$"
   # EndpointPort 字符串简写，依次捕获 port、protocol、name、appProtocol；分隔符 / # @ 两侧不允许空白

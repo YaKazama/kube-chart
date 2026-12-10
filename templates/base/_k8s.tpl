@@ -5,7 +5,7 @@
     - 接受单一上下文，或 list [context, mode]。
     - context 为字典时，按 fullname > name 的优先级取值；两者均缺失或为空时立即失败，不生成默认值。
       取值经 base.string.normalize 按 YAML 标量语义解码，避免把 base.get 输出的引号带入名称。
-    - 名称解析结果按模式标准化：默认模式转小写、去除空白、去除尾部连字符；`rbac` 仅去空白保留大小写；`clustertrustbundle` 保持原值。
+    - 名称解析结果按模式标准化：默认模式转小写、去除空白、去除尾部连字符；`rbac` 仅去空白保留大小写；`clustertrustbundle` 保持原值；`ip` 去除首尾空白并转小写。
     - context 为字符串时，按同样规则标准化后直接校验。
     - mode 选择校验规则:
         "name"       RFC1035 Label（默认），最多 63 字符
@@ -13,12 +13,13 @@
         "clustertrustbundle" 冒号分隔的 RFC1123 子域名序列，最多 253 字符
         "apiservice" 至少包含一个点号；核心组形态为 "v1."，扩展组为 "<version>.<group>"，
                      每个点分段最多 63 字符且首尾为字母或数字，总长不超过 253
+        "ip"         标准 IPv4 或标准 IPv6 字面量；拒绝含 "%" 的 zone 后缀，不设长度上限
         "label"      标签值规则，≤ 63 字符且首尾为字母或数字，中间允许 "-"、"_"、"."；
                      不匹配时返回空串，不中断渲染
     - 未知 mode 立即失败。
     - 除 label 外，不符合规则时立即失败。
 
-  入参: map 或 string；也可传 list [上下文, 模式]，模式为 name、rbac、clustertrustbundle、apiservice 或 label。
+  入参: map 或 string；也可传 list [上下文, 模式]，模式为 name、rbac、clustertrustbundle、apiservice、ip 或 label。
 
   边界: 仅生成和校验名称；不处理对象间的名称唯一性或引用关系。输出始终确定，名称缺失时中断渲染；
   label 模式在名称不满足标签值规则时返回空串，由调用方决定省略。
@@ -31,6 +32,7 @@
     {{- include "base.name" (list (dict "name" "example.com:team:signer:abc") "clustertrustbundle") }} // example.com:team:signer:abc
     {{- include "base.name" (list "v1beta1.metrics.k8s.io" "apiservice") }}      // v1beta1.metrics.k8s.io
     {{- include "base.name" (list "v1." "label") }}                              // 空串：v1. 不是合法标签值
+    {{- include "base.name" (list "2001:DB8::1" "ip") }}                        // 2001:db8::1
     {{- include "base.name" (dict "name" "bad_name") }}                         // [base.name] 'bad_name' does not match RFC1035 (...)
     {{- include "base.name" (dict) }}                                           // [base.name] name/fullname: required field is missing or empty
 */ -}}
@@ -50,7 +52,7 @@
     {{- fail (printf "[base.name] parameter 1 (mode): expected string type, got '%v' (kind: %s)" $mode (kindOf $mode)) }}
   {{- end }}
 
-  {{- /* 解析原始名称; 先按 YAML 标量语义解码 base.get 的输出, 再统一标准化 (小写 + 去空白 + 去尾连字符), rbac 模式仅去空白保留大小写 */ -}}
+  {{- /* 解析原始名称; 先按 YAML 标量语义解码 base.get 的输出, 再统一标准化 (小写 + 去空白 + 去尾连字符), rbac 模式仅去空白保留大小写, ip 模式保留内部空白 */ -}}
   {{- $name := "" }}
   {{- $ctxType := kindOf $ctx }}
   {{- if eq $ctxType "map" }}
@@ -65,6 +67,8 @@
       {{- $name = $raw | nospace }}
     {{- else if eq $mode "clustertrustbundle" }}
       {{- $name = $raw }}
+    {{- else if eq $mode "ip" }}
+      {{- $name = $raw | trim | lower }}
     {{- else }}
       {{- $name = $raw | lower | nospace | trimSuffix "-" }}
     {{- end }}
@@ -73,6 +77,8 @@
       {{- $name = $ctx | nospace }}
     {{- else if eq $mode "clustertrustbundle" }}
       {{- $name = $ctx | trim }}
+    {{- else if eq $mode "ip" }}
+      {{- $name = $ctx | trim | lower }}
     {{- else }}
       {{- $name = $ctx | lower | nospace | trimSuffix "-" }}
     {{- end }}
@@ -103,15 +109,22 @@
     {{- $regex = $const.RFC.CLUSTER_TRUST_BUNDLE }}
     {{- $modeLabel = "ClusterTrustBundle" }}
     {{- $maxLen = 253 }}
+  {{- else if eq $mode "ip" }}
+    {{- if contains "%" $name }}
+      {{- fail (printf "[base.name] '%s' contains a zone suffix, expected a plain IPv4 or IPv6 address" $name) }}
+    {{- end }}
+    {{- if not (or (mustRegexMatch $const.NET.IPV4 $name) (mustRegexMatch $const.NET.IPV6 $name)) }}
+      {{- fail (printf "[base.name] '%s' does not match IPV4 or IPV6 (%s | %s)" $name $const.NET.IPV4 $const.NET.IPV6) }}
+    {{- end }}
   {{- else if eq $mode "label" }}
     {{- $regex = $const.RFC.LABEL_VALUE }}
     {{- $modeLabel = "LABEL_VALUE" }}
   {{- else }}
-    {{- fail (printf "[base.name] unknown mode '%s', expected one of: name, rbac, clustertrustbundle, apiservice, label" $mode) }}
+    {{- fail (printf "[base.name] unknown mode '%s', expected one of: name, rbac, clustertrustbundle, apiservice, ip, label" $mode) }}
   {{- end }}
 
-  {{- /* 正则校验；label 模式以空串表示不匹配，供调用方省略标签，其余模式中断 */ -}}
-  {{- if not (mustRegexMatch $regex $name) }}
+  {{- /* 正则校验；ip 模式已在选择分支内完成校验；label 模式以空串表示不匹配，供调用方省略标签，其余模式中断 */ -}}
+  {{- if and (ne $mode "ip") (not (mustRegexMatch $regex $name)) }}
     {{- if eq $mode "label" }}
       {{- $name = "" }}
     {{- else }}
