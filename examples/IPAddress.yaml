@@ -1,0 +1,148 @@
+# kube-chart / examples / IPAddress.yaml
+# `networking.ipAddress` values 数据结构示例（抽象格式，类型声明）。
+#
+# 推荐调用方式：本资源字段放 `.Values.IPAddress`，通过 `Context` 注入。
+#   {{- $_ := set . "Context" .Values.IPAddress -}}
+#   {{- include "networking.ipAddress" . -}}
+#
+# 取值顺序由 base.get 统一维护：上下文自身 > .Context > .Values > .Values.global；
+# 同一数据源内：非空 `<key>Alias` > `<key>`，空别名回退规范键，别名不跨数据源。
+#
+# 本文件把字段集中在 `.Values.IPAddress`；它们都可以原样上提到 `.Values`
+# 或 `.Values.global`（见下方两节），优先级更低，因此 `.Values` 中的字段
+# 天然是跨资源的全局默认值。
+#
+# 本文件不使用原生 Kubernetes IPAddress map：metadata 字段与 parentRef 直接位于
+# `.Values.IPAddress`，不需要 apiVersion、kind、metadata、spec 等外层包装。
+# 本文件只声明每个键的可用类型，不写具体取值，因此不能直接作为 values 渲染；
+# 渲染验证使用等价具体值。
+#
+# 注释约定：
+#   类型     写在值位置，如 <string>、<boolean>、<object>；
+#   写法     抽象字符串用 `<占位> [可选占位] (<子项>, ...)` 描述；
+#   分隔符   明确写出可用的分隔符；
+#   枚举     列出全部合法取值；
+#   校验     只写结论（如 RFC1035、≤ 63），不写正则表达式。
+#
+# 官方字段定义：Kubernetes API v1.36
+#   https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/
+# 完整子项：
+#   本资源形如 `#ipaddress-v1-networking-k8s-io`，
+#   spec 形如 `#ipaddressspec-v1-networking-k8s-io`，
+#   parentRef 形如 `#parentreference-v1-networking-k8s-io`，
+#   meta 组形如 `#objectmeta-v1-meta`。
+# 标注「完整子项」只说明去哪里查官方字段；模板实际支持范围仍以本文件列出的键为准。
+
+# ---------------------------------------------------------------------------
+# .Values.global：跨子 Chart 全局默认值（仅说明，字段统一写在 IPAddress 下）
+# ---------------------------------------------------------------------------
+# `IPAddress` 下的所有字段都支持原样提级到这里：优先级最低，可被本 Chart
+# 与所有子 Chart 复用；同一字段在多个层级出现时按优先级取值。
+
+# ---------------------------------------------------------------------------
+# .Values：本 Chart 共享默认值（仅说明，字段统一写在 IPAddress 下）
+# ---------------------------------------------------------------------------
+# `IPAddress` 下的所有字段同样可以原样提级到这里，优先级高于 `.Values.global`、
+# 低于 `.Context`。
+
+# ---------------------------------------------------------------------------
+# .Values.IPAddress：本资源字段（通过 Context 注入）
+# ---------------------------------------------------------------------------
+IPAddress:
+  # 完整子项：`#ipaddress-v1-networking-k8s-io`（本资源）、
+  #   `#ipaddressspec-v1-networking-k8s-io`（spec 字段）、
+  #   `#parentreference-v1-networking-k8s-io`（parentRef）；
+  #   本文件只列模板支持的键。
+
+  # -------------------------------------------------------------------------
+  # ObjectMeta
+  # -------------------------------------------------------------------------
+  # 完整子项：`#objectmeta-v1-meta`。
+
+  # fullname（string，可选）：资源全名。
+  # 优先级：fullname > name；同级 fullnameAlias > fullname。
+  # 校验：与 name 使用同一 IP 规则（见下），不满足时中断。
+  # fullname: <string>
+
+  # name（string，必填）：IPAddress 名称，即 IP 字面量。
+  # 优先级：fullname > name；同级 nameAlias > name。
+  # 校验：去除首尾空白并转小写后，须为合法 IPv4 或 IPv6；拒绝含 `%` 的 zone 后缀，无长度上限。
+  #   IPv4 为点分十进制四段，每段 0..255 且不含前导零；
+  #   IPv6 覆盖压缩与非压缩、IPv4-mapped 与 IPv4 混合形式。
+  # 缺失、为空或非法时中断；仅提供 generateName 无法渲染。
+  name: <string>
+
+  # generateName（string，可选）：按 base.name 契约支持，但本资源要求 metadata 必须含 name，
+  #   因此只提供 generateName 时仍以名称缺失中断；与 name 同时提供时被忽略。
+  # 校验：RFC1035 标签，≤ 63；枚举：无。
+  # generateName: <string>
+
+  # labels（object<string,string>，可选）：通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签。
+  # 优先级：labels > helmLabels > .Values.global.labels；同级 labelsAlias > labels。
+  # 名称不满足标签值规则时省略派生的 name 标签：IPv4 名称可派生（如 `192.0.2.10`），
+  #   IPv6 名称因含 `:` 无法派生；显式 labels 不受影响。
+  labels:
+    <string>: <string>
+
+  # helmLabels（boolean，可选）：输出 Helm 标准标签；同名键由 labels 覆盖。
+  # 优先级：labels > helmLabels。枚举：true | false。
+  # helmLabels: <boolean>
+
+  # justNameLabel（boolean，可选）：仅输出 name 标签，忽略 labels 与 helmLabels。
+  # 优先级：justNameLabel > labels > helmLabels。枚举：true | false。
+  # justNameLabel: <boolean>
+
+  # annotations（object<string,string>，可选）：IPAddress 注解；值必须为 string。
+  # 优先级：同级 annotationsAlias > annotations > .Values.global.annotations。
+  annotations:
+    <string>: <string>
+
+  # IPAddress 为集群级资源，模板不输出 namespace；输入 namespace 被忽略。
+
+  # -------------------------------------------------------------------------
+  # IPAddressSpec.parentRef
+  # -------------------------------------------------------------------------
+
+  # parentRef（string|object，必填）：IPAddress 所依附的父级对象引用。
+  # 优先级：同级 parentRefAlias > parentRef。
+  # 缺失、为空、仅由空白组成或类型非法时中断；缺失时 spec 为空，顶层模板同样中断。
+  #
+  # 字符串写法：`group/resource/namespace/name`，分隔符固定为 `/`，必须恰好四段。
+  #   解析前去除整体首尾空白；段内不得含 `/` 或空白字符。
+  #   group 与 namespace 用空段表达省略，如 `/services//web`、`/services/default/web`；
+  #   省略的段不写入输出，不会输出空字符串。
+  #   resource 与 name 段必须非空，否则中断。
+  #   示例：`apps/statefulsets/default/db`、`/services//web`、`apps/statefulsets//db`。
+  #
+  # 对象写法：下方原生结构，`resource` 与 `name` 必填，`group`、`namespace` 可选。
+  #   两种写法等价且二选一；可把整个 parentRef 值直接替换为字符串。
+  # 完整子项：`#parentreference-v1-networking-k8s-io`。
+  parentRef:
+    # group（string，可选）：被引用对象所属 API 组。
+    # 优先级：同级 groupAlias > group。
+    # 只校验非空 string，不做格式校验；缺失或为空时不输出。
+    # group: <string>
+
+    # name（string，必填）：被引用对象名称。
+    # 优先级：同级 nameAlias > name。
+    # 校验：RFC1035 标签，≤ 63；缺失、为空或非法时中断。
+    name: <string>
+
+    # namespace（string，可选）：被引用对象所在命名空间。
+    # 优先级：同级 namespaceAlias > namespace。
+    # 校验：RFC1123 标签，≤ 63；缺失或为空时不输出，不回退为 default。
+    # namespace: <string>
+
+    # resource（string，必填）：被引用对象的资源名。
+    # 优先级：同级 resourceAlias > resource。
+    # 只校验非空 string，不做格式校验；缺失或为空时中断。
+    resource: <string>
+
+  # 字符串写法示例（直接替换整个 parentRef 值）：
+  #   parentRef: "apps/statefulsets/default/db"
+  #   parentRef: "/services//web"
+
+  # 输出顺序固定为 apiVersion、kind、metadata、spec；
+  # metadata 内按 annotations、labels、name 顺序，且不含 namespace；
+  # spec 内固定为 parentRef，parentRef 内固定为 group、name、namespace、resource；
+  # 不输出 status、文档分隔符或其他资源。

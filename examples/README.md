@@ -422,3 +422,27 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - Endpoint 的 `addresses` 必填且为 string array，清洗后保留 1–100 项并校验 IPv4/IPv6；`conditions` 的显式 `false` 也输出；`deprecatedTopology` 非空 map 原样渲染；`hints` 的 `forNodes`/`forZones` 支持 string 或 map 元素，空 `name` 省略、重复 `name` 去重、最多 8 项；`hostname` 校验为小写 RFC1123 DNS Label；`nodeName`、`zone` 只校验非空 string；`targetRef` 支持 map 与 claimRef 格式 string。
 - `ports` 可选；元素为 EndpointPort map 或 `<port>[/protocol][#name][@appProtocol]` 简写。`port` 必填且为 1–65535；`protocol` 为 `SCTP`/`TCP`/`UDP`；`name` 为 DNS_LABEL；`appProtocol` 为 Kubernetes label 语法；超过 100 项时中断；为空时不输出。
 - 输出顺序为 `apiVersion → kind → addressType → endpoints → metadata → ports`；Endpoint 内固定为 `addresses → conditions → deprecatedTopology → hints → hostname → nodeName → targetRef → zone`；EndpointPort 内固定为 `appProtocol → name → port → protocol`；不输出 `status`。
+
+## `networking.ipAddress`
+
+[`IPAddress.yaml`](IPAddress.yaml) 是 `networking.ipAddress` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.IPAddress`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.IPAddress -}}
+{{- include "networking.ipAddress" . -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `parentRef` 同层书写，不需要 `metadata`、`spec` 外层包装；`networking.ipAddressSpec` 也从同一层读取 `parentRef`，不接受 `spec` 嵌套写法。
+- `name` 必填且必须是 IP 字面量：去首尾空白并转小写后校验 IPv4 或 IPv6，`192.0.2.10` 与 `2001:DB8::1` 通过；`192.0.2.256`、`192.0.02.1`、普通名称与含 `%` 的 zone 形式中断；无长度上限。仅提供 `generateName` 无法渲染。
+- IPAddress 为集群级资源，`metadata` 不输出 `namespace`，输入 `namespace` 被忽略。
+- `parentRef` 必填，接受字符串或对象。字符串固定四段 `group/resource/namespace/name`，以 `/` 分隔，整体去首尾空白，段内不得含 `/` 或空白；`group` 与 `namespace` 用空段表达省略（`/services//web`），省略的段不输出空字符串；`resource` 与 `name` 为空段时中断。
+- 对象形态下 `resource` 与 `name` 必填，`group` 与 `namespace` 可选；`name` 复用 RFC1035、`namespace` 复用 RFC1123，`group` 与 `resource` 只校验非空 string。
+- 字符串与对象两种写法等价且二选一；`parentRef` 缺失、为空、纯空白或类型非法时中断。
+- `labels` 为空时按既有规则派生 `name` 标签：IPv4 名称可派生，IPv6 名称因含 `:` 无法派生；显式 `labels` 与 `helmLabels` 不受影响。
+- 输出顺序为 `apiVersion → kind → metadata → spec`；`metadata` 内为 `annotations → labels → name` 且不含 `namespace`；`spec` 内为 `parentRef`，其内固定为 `group → name → namespace → resource`；不输出 `status`。
