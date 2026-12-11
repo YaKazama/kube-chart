@@ -423,6 +423,34 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `ports` 可选；元素为 EndpointPort map 或 `<port>[/protocol][#name][@appProtocol]` 简写。`port` 必填且为 1–65535；`protocol` 为 `SCTP`/`TCP`/`UDP`；`name` 为 DNS_LABEL；`appProtocol` 为 Kubernetes label 语法；超过 100 项时中断；为空时不输出。
 - 输出顺序为 `apiVersion → kind → addressType → endpoints → metadata → ports`；Endpoint 内固定为 `addresses → conditions → deprecatedTopology → hints → hostname → nodeName → targetRef → zone`；EndpointPort 内固定为 `appProtocol → name → port → protocol`；不输出 `status`。
 
+## `networking.ingress`
+
+[`Ingress.yaml`](Ingress.yaml) 是 `networking.ingress` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.Ingress`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.Ingress -}}
+{{- include "networking.ingress" . -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `defaultBackend`、`ingressClassName`、`rules`、`tls` 同层书写，不需要 `metadata`、`spec` 外层包装；`networking.ingressSpec` 也从同一层读取这四个字段，`spec` 嵌套写法不被读取。
+- `metadata.name` 必填：`fullname` 与 `name` 均缺失或为空时中断；仅提供 `generateName` 无法渲染。名称按 RFC1035 标签校验，大写会被转为小写，下划线中断。
+- `defaultBackend` 与 `rules` 至少提供一个，两者均缺失或为空时中断；同时提供时按 `defaultBackend → ingressClassName → rules → tls` 顺序并列输出。
+- `defaultBackend` 接受 object 或 string；`rules` 接受 array 或 object；`tls` 只接受 array。类型不匹配时中断。
+- `defaultBackend` 与每个 path 的 `backend` 中，`resource` 与 `service` 互斥必填，同时提供或均缺失时中断，不按官方字段顺序静默取其一。`resource` 委托 `definitions.typedLocalObjectReference`（`kind`、`name` 必填，`apiGroup` 可选）。
+- `service.port` 的 `name` 与 `number` 互斥必填；`name` 为 ≤ 15 字符的 IANA 服务名且至少含一个字母，`number` 为 1–65535 的整数。
+- `rules` 数组形态至少 1 个元素且元素必须为非空 object；object 形态以 host 为键，值必须是非空数组且元素全为 string，输出按 host 键字典序。`host` 允许 `*` 作为唯一最左标签，IP 地址中断。
+- `rules` 与 `tls` 在渲染前去重、去空；`tls` 为空或 `[]` 时不输出该字段，元素可为 object 或 string 混排。
+- `pathType` 取值为 `Exact`、`Prefix`、`ImplementationSpecific`（大小写不敏感，输出官方拼写）；`path` 可选，提供时必须以 `/` 开头。
+- 字符串简写分隔符为逗号或空白，两者等价，连续分隔符折叠、空段丢弃；`resource`、`service` 关键字与 `pathType` 枚举大小写不敏感。
+- `defaultBackend` 简写为 `resource <name> <kind> [apiGroup]` 或 `service <name> <name|number>`，不得含前导 path 或 pathType；`rules` 条目简写为 `<path> [pathType] resource|service ...`，省略 `pathType` 时取 `Prefix`；`tls` 元素简写为 `<secretName> [host, ...]`。`<name|number>` 为纯数字时按端口号解释，否则按端口名解释。超出格式的额外段、缺少必填段或不匹配任何形式时中断。
+- 输出顺序为 `apiVersion → kind → metadata → spec`；`metadata` 内固定为 `annotations → generateName → labels → name → namespace`；`spec` 内固定为 `defaultBackend → ingressClassName → rules → tls`；`resource` 内为 `apiGroup → kind → name`；`service` 内为 `name → port`；路径内为 `backend → path → pathType`；TLS 内为 `hosts → secretName`；不输出 `status`。
+
 ## `networking.ipAddress`
 
 [`IPAddress.yaml`](IPAddress.yaml) 是 `networking.ipAddress` 的 values 数据结构参考，按上述约定只声明类型。
