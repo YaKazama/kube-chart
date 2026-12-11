@@ -1,0 +1,294 @@
+# kube-chart / examples / Ingress.yaml
+# `networking.ingress` values 数据结构示例（抽象格式，类型声明）。
+#
+# 推荐调用方式：本资源字段放 `.Values.Ingress`，通过 `Context` 注入。
+#   {{- $_ := set . "Context" .Values.Ingress -}}
+#   {{- include "networking.ingress" . -}}
+#
+# 取值顺序由 base.get 统一维护：上下文自身 > .Context > .Values > .Values.global；
+# 同一数据源内：非空 `<key>Alias` > `<key>`，空别名回退规范键，别名不跨数据源。
+#
+# 本文件把字段集中在 `.Values.Ingress`；它们都可以原样上提到 `.Values`
+# 或 `.Values.global`（见下方两节），优先级更低，因此 `.Values` 中的字段
+# 天然是跨资源的全局默认值。
+#
+# 本文件不使用原生 Kubernetes Ingress map：ObjectMeta 字段与 defaultBackend、
+# ingressClassName、rules、tls 同层书写，不需要 apiVersion、kind、metadata、
+# spec 外层包装。顶层模板也不接受 `spec` 嵌套写法：`spec` 下的字段不会被读取，
+# 因此只写 `spec` 时按 `defaultBackend` 与 `rules` 均缺失中断。
+# 本文件只声明每个键的可用类型，不写具体取值，因此不能直接作为 values 渲染；
+# 渲染验证使用等价具体值。
+#
+# 注释约定：
+#   类型     写在值位置，如 <string>、<integer>、<boolean>、<object>、<array<object>>；
+#   写法     抽象字符串或数组用 `<占位> [可选占位] (<子项>, ...)` 描述；
+#   分隔符   明确写出可用的分隔符；
+#   枚举     列出全部合法取值；
+#   校验     只写结论（如 RFC1035、≤ 63），不写正则表达式。
+#
+# 官方字段定义：Kubernetes API v1.36
+#   https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/
+# 完整子项：
+#   本资源形如 `#ingress-v1-networking-k8s-io`，meta 组形如 `#objectmeta-v1-meta`，
+#   规格形如 `#ingressspec-v1-networking-k8s-io`，
+#   后端形如 `#ingressbackend-v1-networking-k8s-io`，
+#   服务后端形如 `#ingressservicebackend-v1-networking-k8s-io`，
+#   端口形如 `#servicebackendport-v1-networking-k8s-io`，
+#   规则形如 `#ingressrule-v1-networking-k8s-io`，
+#   规则值形如 `#httpingressrulevalue-v1-networking-k8s-io`，
+#   路径形如 `#httpingresspath-v1-networking-k8s-io`，
+#   TLS 形如 `#ingresstls-v1-networking-k8s-io`，
+#   资源引用形如 `#typedlocalobjectreference-v1-core`。
+# 标注「完整子项」只说明去哪里查官方字段；模板实际支持范围仍以本文件列出的键为准。
+
+# ---------------------------------------------------------------------------
+# .Values.global：跨子 Chart 全局默认值（仅说明，字段统一写在 Ingress 下）
+# ---------------------------------------------------------------------------
+# `Ingress` 下的所有字段都支持原样提级到这里：优先级最低，可被本 Chart
+# 与所有子 Chart 复用；同一字段在多个层级出现时按优先级取值。
+
+# ---------------------------------------------------------------------------
+# .Values：本 Chart 共享默认值（仅说明，字段统一写在 Ingress 下）
+# ---------------------------------------------------------------------------
+# `Ingress` 下的所有字段同样可以原样提级到这里，优先级高于 `.Values.global`、
+# 低于 `.Context`。
+
+# ---------------------------------------------------------------------------
+# .Values.Ingress：本资源字段（通过 Context 注入）
+# ---------------------------------------------------------------------------
+Ingress:
+  # 完整子项：`#ingress-v1-networking-k8s-io`（本资源）；本文件只列模板支持的键。
+
+  # -------------------------------------------------------------------------
+  # ObjectMeta
+  # -------------------------------------------------------------------------
+  # 完整子项：`#objectmeta-v1-meta`。
+
+  # 名称候选按 fullname > name 取值；两者均缺失或为空时中断。
+  # 最终名称按 RFC1035 标签校验：小写字母、数字与中划线，首字母为字母，≤ 63；
+  # 大写与下划线不合法；生成名称不参与本资源的名称判定。
+
+  # fullname（string，可选）：资源全名，优先级高于 name。
+  # 优先级：同级 fullnameAlias > fullname。
+  # 校验：RFC1035 标签，≤ 63；枚举：无。
+  # fullname: <string>
+
+  # name（string，与 fullname 至少提供一个）：Ingress 名称。
+  # 优先级：同级 nameAlias > name。
+  # 校验：RFC1035 标签，≤ 63；枚举：无。
+  name: <string>
+
+  # namespace（string，可选）：命名空间；缺失或为空时输出 default，取值统一转小写并去空白。
+  # 优先级：同级 namespaceAlias > namespace。
+  # 校验：RFC1123 标签，≤ 63；枚举：无。
+  namespace: <string>
+
+  # generateName（string，可选）：按 definitions.objectMeta 契约生成名称，但本模板要求
+  #   metadata 必须含 name，因此仅提供 generateName 时仍以 metadata.name 缺失中断；
+  #   与 name 同时提供时被忽略。校验：RFC1035 标签，≤ 63。
+  # generateName: <string>
+
+  # labels（object<string,string>，可选）：通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签，
+  #   名称不满足标签值规则时不输出该标签。值必须为 string，非法值中断。
+  # 优先级：labels > helmLabels > .Values.global.labels；同级 labelsAlias > labels。
+  # 写法：`<键>: <值>`；键为标签键 `<prefix>/<name>`，值为 ≤ 63 个字母、数字与 - _ .；枚举：无。
+  labels:
+    <string>: <string>
+
+  # helmLabels（boolean，可选）：输出 Helm 标准标签；同名键由 labels 覆盖。
+  # 优先级：labels > helmLabels。枚举：true | false。
+  # helmLabels: <boolean>
+
+  # justNameLabel（boolean，可选）：仅输出 name 标签，忽略 labels 与 helmLabels。
+  # 优先级：justNameLabel > labels > helmLabels。枚举：true | false。
+  # justNameLabel: <boolean>
+
+  # annotations（object<string,string>，可选）：Ingress 注解；值必须为 string，非 string 中断。
+  # 优先级：同级 annotationsAlias > annotations > .Values.global.annotations。
+  annotations:
+    <string>: <string>
+
+  # -------------------------------------------------------------------------
+  # IngressSpec
+  # -------------------------------------------------------------------------
+  # 完整子项：`#ingressspec-v1-networking-k8s-io`。
+  #
+  # 顶层形态使用扁平输入：`defaultBackend`、`ingressClassName`、`rules`、`tls`
+  # 与 ObjectMeta 字段同层书写，不需要 `metadata`、`spec` 外层包装；
+  # `networking.ingressSpec` 也从同一层读取这四个字段。
+  # `defaultBackend` 与 `rules` 至少提供一个，两者均缺失或为空时中断；
+  # 同时提供时按 `defaultBackend`、`ingressClassName`、`rules`、`tls` 顺序并列输出。
+
+  # -------------------------------------------------------------------------
+  # defaultBackend
+  # -------------------------------------------------------------------------
+
+  # defaultBackend（object|string，可选）：未匹配任何规则时的默认后端。
+  # 对象写法走原生结构，字符串写法按下方简写归一化；其他类型中断。
+  # 完整子项：`#ingressbackend-v1-networking-k8s-io`。
+  #
+  # `resource` 与 `service` 互斥必填：同时提供时中断，均缺失或为空对象时中断，
+  # 不按官方字段顺序静默取其一。下方两种写法二选一。
+  defaultBackend:
+    # resource（object，与 service 二选一）：同命名空间的被引用对象。
+    # 完整子项：`#typedlocalobjectreference-v1-core`。
+    resource:
+      # apiGroup（string，可选）：被引用对象所属 API 组。
+      # 优先级：同级 apiGroupAlias > apiGroup。
+      # 只校验非空 string，不做格式校验；缺失、为 null 或为空白时不输出。
+      # apiGroup: <string>
+
+      # kind（string，必填）：被引用资源类型。
+      # 优先级：同级 kindAlias > kind。
+      # 校验：非空 string，不做格式校验；缺失或为空白时中断。
+      kind: <string>
+
+      # name（string，必填）：被引用资源名称。
+      # 优先级：同级 nameAlias > name。
+      # 校验：非空 string，不做格式校验；缺失或为空白时中断。
+      name: <string>
+
+    # service（object，与 resource 二选一）：被引用的 Service，委托
+    #   IngressServiceBackend 渲染；name 与 port 均必填。
+    # 完整子项：`#ingressservicebackend-v1-networking-k8s-io`。
+    # service:
+    #   name（string，必填）：被引用 Service 名称；RFC1035 标签，≤ 63；缺失、为空或非法时中断。
+    #   port（object，必填）：被引用 Service 的端口，委托 ServiceBackendPort 渲染；
+    #     缺失、为 null、为 `{}` 或非 object 时中断。
+    #     完整子项：`#servicebackendport-v1-networking-k8s-io`。
+    #     name 与 number 互斥必填：同时提供时中断，均缺失时中断，只输出其中之一。
+    #     name（string，与 number 二选一）：命名端口；≤ 15 字符，仅小写字母、数字与中划线，
+    #       首尾非中划线且至少含一个字母（纯数字不合法）；缺失、为空或非法时中断。
+    #     number（integer，与 name 二选一）：端口号；1..65535 的整数；
+    #       非整数、越界或与 name 并存时中断。
+
+  # defaultBackend 简写写法（直接替换整个 defaultBackend 值）：
+  #   `resource <name> <kind> [apiGroup]`
+  #   `service <name> <name|number>`
+  # 分隔符：空白或逗号，两者等价；连续分隔符折叠，首尾分隔符忽略，空段丢弃。
+  # 关键字 `resource`、`service` 大小写不敏感。
+  # `<name|number>` 为纯数字时按端口号解释（1..65535），否则按端口名解释。
+  # 简写不得包含前导 `<path>` 或 `[pathType]`：出现时视为格式不匹配中断。
+  # 超出格式的额外段、缺少必填段或不匹配任何形式时中断。
+  # 示例：`service web 80`、`service,web,http`、`resource cfg ConfigMap apps`。
+
+  # -------------------------------------------------------------------------
+  # ingressClassName
+  # -------------------------------------------------------------------------
+
+  # ingressClassName（string，可选）：引用的 IngressClass 名称。
+  # 优先级：同级 ingressClassNameAlias > ingressClassName。
+  # 缺失或为 null 时不输出；显式空串或仅空白时中断；非 string 类型中断。
+  # 非空时去除首尾空白；输出为字符串标量，引号由 YAML 序列化按需添加。
+  # ingressClassName: <string>
+
+  # -------------------------------------------------------------------------
+  # rules
+  # -------------------------------------------------------------------------
+
+  # rules（array<object>|object，可选）：主机与路径规则；数组写法走原生结构，
+  # 对象写法按下方简写归一化；其他类型中断。
+  #
+  # 提供时至少包含 1 条规则：数组至少 1 个元素，对象至少 1 个 host 键。
+  # 数组元素必须为非空 object；对象形态的每个键作为 host，其值必须为非空数组，
+  # 且元素全部为 string。对象形态输出顺序按 host 键字典序。
+  # 渲染前完成去重与去空；回收后为空时中断。
+  rules:
+    # 每个元素为 IngressRule，字段顺序固定为 host、http。
+    # 完整子项：`#ingressrule-v1-networking-k8s-io`。
+
+    # host（string，必填）：该规则匹配的主机名。
+    # 优先级：同级 hostAlias > host。
+    # 校验：DNS-1123 子域名的分段规则，允许 `*` 作为唯一最左标签，不允许 IP 地址；
+    #   不满足时中断。输出为字符串标量，含 `*` 时加引号，不出现裸 `*` 起始的标量。
+    - host: <string>
+
+      # http（object，必填）：该主机下的路径规则。
+      # 缺失、为 null 或为 `{}` 时中断；非 object 时中断。
+      # 完整子项：`#httpingressrulevalue-v1-networking-k8s-io`。
+      http:
+        # paths（array<object>，必填）：路径集合；缺失、非数组或空数组时中断。
+        # 元素必须为非空 object，逐项委托 HTTPIngressPath；渲染前去重去空。
+        paths:
+          # 每个元素为 HTTPIngressPath，字段顺序固定为 backend、path、pathType。
+          # 完整子项：`#httpingresspath-v1-networking-k8s-io`。
+
+          # backend（object，必填）：请求转发的目标后端。
+          # 缺失、为 null 或为 `{}` 时中断；非 object 时中断。
+          # 结构与 `defaultBackend` 完全相同：`resource` 与 `service` 互斥必填，
+          # 二选一；字段说明见上方 `defaultBackend`。
+          # 完整子项：`#ingressbackend-v1-networking-k8s-io`。
+          - backend:
+              resource:
+                # apiGroup: <string>
+                kind: <string>
+                name: <string>
+              # service:
+              #   name: <string>
+              #   port:
+              #     name: <string>
+              #     number: <integer>
+
+            # path（string，可选）：匹配的请求路径。
+            # 优先级：同级 pathAlias > path。
+            # 非空时去除首尾空白后必须以 `/` 开头，否则中断；缺失、为 null 或为空白时不输出。
+            # path: <string>
+
+            # pathType（string，必填）：路径匹配方式。
+            # 优先级：同级 pathTypeAlias > pathType。
+            # 枚举：Exact | Prefix | ImplementationSpecific（大小写不敏感，输出官方拼写）；
+            #   缺失、为空或非法时中断。
+            pathType: <string>
+
+    # rules 对象写法（用 host 作为键，替换整个 rules 数组）：
+    #   <host>:
+    #     - `<path> [pathType] resource <name> <kind> [apiGroup]`
+    #     - `<path> [pathType] service <name> <name|number>`
+    # 分隔符：空白或逗号，两者等价；连续分隔符折叠，空段丢弃。
+    # 关键字与 pathType 枚举大小写不敏感；省略 pathType 时取 `Prefix`。
+    # `<path>` 必填且必须以 `/` 开头，否则中断；条目去重去空后不得为空。
+    # 每个 host 的值必须是数组且元素全部为 string，否则中断。
+    # 示例：
+    #   "*.foo.com":
+    #     - "/api Exact resource cfg ConfigMap apps"
+    #     - "/v1 service web http"
+    #   bar.com:
+    #     - "/legacy prefix service web 8080"
+
+  # -------------------------------------------------------------------------
+  # tls
+  # -------------------------------------------------------------------------
+
+  # tls（array<object|string>，可选）：TLS 配置数组；缺失、为 null 或为空数组时不输出该字段。
+  # 逐元素判别：string 元素按下方简写归一化，object 元素走原生结构，其他类型中断。
+  # 同一数组内允许混排，元素按输入顺序渲染；渲染前去重去空。
+  # 完整子项：`#ingresstls-v1-networking-k8s-io`。
+  tls:
+    # 每个元素为 IngressTLS，字段顺序固定为 hosts、secretName。
+    # 完整子项：`#ingresstls-v1-networking-k8s-io`。
+
+    # hosts（array<string>，必填）：使用该证书的主机名集合。
+    # 缺失、为 null 或为空数组时中断；元素必须为 string，非 string 中断。
+    # 校验：DNS-1123 子域名的分段规则，允许 `*` 作为唯一最左标签，不允许 IP 地址。
+    # 渲染前去重去空。
+    - hosts:
+        - <string>
+
+      # secretName（string，必填）：承载证书的 Secret 名称。
+      # 优先级：同级 secretNameAlias > secretName。
+      # 校验：DNS-1123 子域名，≤ 253；缺失、为空或非法时中断。
+      secretName: <string>
+
+    # tls 简写写法（用字符串替换整个元素）：
+    #   `<secretName> [host, ...]`
+    # 分隔符：空白或逗号，两者等价；连续分隔符折叠，空段丢弃。
+    # 第 1 段为 secretName，其余段为 hosts；hosts 至少有 1 个有效值，否则中断。
+    # 示例：`my-secret, *.foo.com, bar.com`
+
+  # 输出顺序固定为 apiVersion、kind、metadata、spec；
+  # metadata 内固定为 annotations、generateName、labels、name、namespace；
+  # spec 内固定为 defaultBackend、ingressClassName、rules、tls；
+  # resource 内固定为 apiGroup、kind、name；service 内固定为 name、port；
+  # port 内只输出 name 或 number 之一；规则内固定为 host、http；
+  # 路径内固定为 backend、path、pathType；TLS 内固定为 hosts、secretName；
+  # 不输出 status、文档分隔符或其他资源。
