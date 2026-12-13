@@ -451,6 +451,34 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `defaultBackend` 简写为 `resource <name> <kind> [apiGroup]` 或 `service <name> <name|number>`，不得含前导 path 或 pathType；`rules` 条目简写为 `<path> [pathType] resource|service ...`，省略 `pathType` 时取 `Prefix`；`tls` 元素简写为 `<secretName> [host, ...]`。`<name|number>` 为纯数字时按端口号解释，否则按端口名解释。超出格式的额外段、缺少必填段或不匹配任何形式时中断。
 - 输出顺序为 `apiVersion → kind → metadata → spec`；`metadata` 内固定为 `annotations → generateName → labels → name → namespace`；`spec` 内固定为 `defaultBackend → ingressClassName → rules → tls`；`resource` 内为 `apiGroup → kind → name`；`service` 内为 `name → port`；路径内为 `backend → path → pathType`；TLS 内为 `hosts → secretName`；不输出 `status`。
 
+## `networking.ingressClass`
+
+[`IngressClass.yaml`](IngressClass.yaml) 是 `networking.ingressClass` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.IngressClass`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.IngressClass -}}
+{{- include "networking.ingressClass" . -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `controller`、`parameters` 同层书写，不需要 `metadata`、`spec` 外层包装；`networking.ingressClassSpec` 也从同一层读取这两个字段，`spec` 嵌套写法不被读取。
+- `name` 必填：`fullname` 与 `name` 均缺失或为空时中断；名称按 RFC1035 标签校验，大写转为小写，下划线中断。仅提供 `generateName` 无法渲染，因为顶层模板要求 `metadata` 含 `name`；与 `name` 同时提供时 `generateName` 被忽略。
+- IngressClass 为集群级资源，`metadata` 不输出 `namespace`，输入 `namespace` 被忽略。
+- `controller` 必填，去首尾空白后判空；不做 `<domain>/<path>` 形式与 250 字符上限校验。
+- `parameters` 可选，接受字符串或对象，两种写法等价且二选一；`parameters` 缺失或 `null` 时不输出该字段，显式空串、纯空白、空对象与其他类型中断。
+- `parameters` 字符串为位置格式 `name kind [apiGroup] [scope] [namespace]`：分隔符为逗号或空白，两者等价可混用，连续分隔符折叠、空段丢弃，整体去首尾空白；段数必须为 2 至 5，超出时中断。
+- 位置消歧：第 3 段大小写不敏感等于 `cluster` 或 `namespace` 时视为 `scope`，第 4 段为 `namespace`，此时不得存在第 5 段；否则第 3 段为 `apiGroup`，第 4 段为 `scope`，第 5 段为 `namespace`。未出现的段不写入输出。
+- 对象形态下 `kind`、`name` 必填；`apiGroup`、`namespace`、`scope` 缺失或 `null` 时不输出，显式空串或纯空白时中断。五个字段以外的键静默忽略。
+- `scope` 取值为 `Cluster` 或 `Namespace`（大小写不敏感，输出官方拼写），缺省时不输出、由 API 服务端默认 `Cluster`；其他取值中断。
+- `scope` 与 `namespace` 互斥：`scope` 为 `Namespace` 时 `namespace` 必填；`scope` 为 `Cluster` 或未提供 `scope` 时禁止设置 `namespace`；违反时中断。
+- `parameters` 内 `apiGroup`、`kind`、`name`、`namespace` 只校验非空 string，不做 RFC、长度或 API 组格式校验。
+- 输出顺序为 `apiVersion → kind → metadata → spec`；`metadata` 内为 `annotations → labels → name` 且不含 `namespace`；`spec` 内为 `controller → parameters`；`parameters` 内为 `apiGroup → kind → name → namespace → scope`；不输出 `status`。
+
 ## `networking.ipAddress`
 
 [`IPAddress.yaml`](IPAddress.yaml) 是 `networking.ipAddress` 的 values 数据结构参考，按上述约定只声明类型。
