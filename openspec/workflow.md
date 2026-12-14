@@ -69,14 +69,17 @@
 | 下一步 | 「下一步建议」给出的唯一一条建议；存在阻塞缺口时不给出。 |
 | 不确定 | `[AI 推断]`、疑似冲突、未覆盖项、回滚状态和需用户决定的事项。 |
 
+- 「不确定」只收本轮仍无法由现行规则、当前文件事实或本轮工具结果唯一确定，且会影响后续动作的事项。已由规则、规格或代码事实确定的内容，已写入制品或已获用户确认的内容，以及未查证的猜测，均不得列入；猜测必须先查证，查证后不成立或无法影响后续动作时直接丢弃。
 - 命令文件中的「共享格式」即本节，命令只在自身「输出」或「报告」段补充特有价值的事实项，不重复定义格式。
 - 本节约束动作结束时的总结；动作进行中的提问、确认和工具等待不适用。
 - 证据给出路径、命令名或精确片段，不粘贴大段输出；已记录在制品中的清单以路径代替复述。
+- 「下一步」只输出可直接复制的命令文本，独占一行，不加列表标记、代码块、反引号或句末说明。
 
 ## 下一步建议
 
 - 命令正常完成时给出且只给出一条默认下一步建议；建议不是前置条件或状态转换，用户可以跳过。
 - 存在阻塞缺口、未解决冲突或未达到自身完成条件时，只报告缺口和修复方向，不给出建议。
+- 参考命令不是建议：`/opsx:verify` 报告缺口时可以同时给出 `/opsx:archive <change-id>` 作为参考，参考命令不改变阻塞判定，也不表示当前可归档。
 
 | 当前动作 | 正常完成后的建议 |
 |---|---|
@@ -84,7 +87,7 @@
 | `/opsx:explore` | 无阻塞开放问题 → `/opsx:spec <change-id>`；否则继续 `/opsx:explore <change-id>` |
 | `/opsx:spec` | 闭包成立 → `/opsx:code <change-id>`；否则只报告缺口 |
 | `/opsx:code` | 存在同步缺口 → `/opsx:sync <change-id>`；存在未验证模板或验证 task → `/opsx:verify <change-id>`；否则 `/opsx:archive <change-id>` |
-| `/opsx:verify` | 同步缺口 → `/opsx:sync <change-id>`；场景全部通过且 tasks 已勾选 → `/opsx:archive <change-id>`；否则只报告缺口 |
+| `/opsx:verify` | 同步缺口 → `/opsx:sync <change-id>`；场景全部通过且 tasks 已勾选 → `/opsx:archive <change-id>`；否则只报告缺口，并附 `/opsx:archive <change-id>` 作为参考命令 |
 | `/opsx:sync` | 实施未完成 → `/opsx:code <change-id>`；存在未验证模板或验证 task → `/opsx:verify <change-id>`；否则 `/opsx:archive <change-id>` |
 | `/opsx:archive` | 归档成功 → `/opsx:docs`（不带 change-id） |
 | `/opsx:docs` | 带 change-id 且闭包成立、tasks 已勾选 → `/opsx:archive <change-id>`；不带 change-id → `/opsx:ck:publish`；否则只报告缺口 |
