@@ -162,6 +162,9 @@ K8S:
     KEY_NAME_FOR_APPS: "^[A-Za-z0-9]([-A-Za-z0-9_.]{0,61}[A-Za-z0-9])?$"
     # 标签键前缀段 (点分隔 DNS 标签序列, 每段 1-63 字符, 仅小写字母数字和 -)
     KEY_PREFIX_FOR_APPS: "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)*$"
+  NETWORK_POLICY:
+    # NetworkPolicyPort 字符串简写, 依次捕获 port、可选 endPort 与可选 protocol; 分隔符 - 与 / 两侧不允许空白
+    PORT: "^(\\d+)(?:-(\\d+))?(?:/([^/]+))?$"
 APPS:
   DAEMON_SET:
     # DaemonSet 更新策略简写, 依次捕获必填 type、可选 maxSurge、可选 maxUnavailable; 分隔符仅空白与逗号且不可省略, type 大小写不敏感
