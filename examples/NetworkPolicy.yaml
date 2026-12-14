@@ -1,0 +1,269 @@
+# kube-chart / examples / NetworkPolicy.yaml
+# `networking.networkPolicy` values 数据结构示例（抽象格式，类型声明）。
+#
+# 推荐调用方式：本资源字段放 `.Values.NetworkPolicy`，通过 `Context` 注入。
+#   {{- $_ := set . "Context" .Values.NetworkPolicy -}}
+#   {{- include "networking.networkPolicy" . -}}
+#
+# 取值顺序由 base.get 统一维护：上下文自身 > .Context > .Values > .Values.global；
+# 同一数据源内：非空 `<key>Alias` > `<key>`，空别名回退规范键，别名不跨数据源。
+#
+# 本文件把字段集中在 `.Values.NetworkPolicy`；它们都可以原样上提到 `.Values`
+# 或 `.Values.global`（见下方两节），优先级更低，因此 `.Values` 中的字段
+# 天然是跨资源的全局默认值。
+#
+# 本文件不使用原生 Kubernetes NetworkPolicy map：ObjectMeta 字段与 egress、
+# ingress、podSelector、policyTypes 同层书写，不需要 apiVersion、kind、metadata、
+# spec 外层包装。顶层模板也不接受 `spec` 嵌套写法：`spec` 下的字段不会被读取。
+# 本文件只声明每个键的可用类型，不写具体取值，因此不能直接作为 values 渲染；
+# 渲染验证使用等价具体值。
+#
+# 注释约定：
+#   类型     写在值位置，如 <string>、<integer>、<boolean>、<object>、<array<object>>；
+#   写法     抽象字符串用 `<占位> [可选占位]` 描述；
+#   分隔符   明确写出可用的分隔符；
+#   枚举     列出全部合法取值；
+#   校验     只写结论（如 RFC1035、≤ 63），不写正则表达式。
+#
+# 官方字段定义：Kubernetes API v1.36
+#   https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/
+# 完整子项：
+#   本资源形如 `#networkpolicy-v1-networking-k8s-io`，meta 组形如 `#objectmeta-v1-meta`，
+#   规格形如 `#networkpolicyspec-v1-networking-k8s-io`，
+#   出向规则形如 `#networkpolicyegressrule-v1-networking-k8s-io`，
+#   入向规则形如 `#networkpolicyingressrule-v1-networking-k8s-io`，
+#   对端形如 `#networkpolicypeer-v1-networking-k8s-io`，
+#   端口形如 `#networkpolicyport-v1-networking-k8s-io`，
+#   网段形如 `#ipblock-v1-networking-k8s-io`，
+#   选择器形如 `#labelselector-v1-meta`（表达式元素为 `#labelselectorrequirement-v1-meta`）。
+# 标注「完整子项」只说明去哪里查官方字段；模板实际支持范围仍以本文件列出的键为准。
+
+# ---------------------------------------------------------------------------
+# .Values.global：跨子 Chart 全局默认值（仅说明，字段统一写在 NetworkPolicy 下）
+# ---------------------------------------------------------------------------
+# `NetworkPolicy` 下的所有字段都支持原样提级到这里：优先级最低，可被本 Chart
+# 与所有子 Chart 复用；同一字段在多个层级出现时按优先级取值。
+
+# ---------------------------------------------------------------------------
+# .Values：本 Chart 共享默认值（仅说明，字段统一写在 NetworkPolicy 下）
+# ---------------------------------------------------------------------------
+# `NetworkPolicy` 下的所有字段同样可以原样提级到这里，优先级高于 `.Values.global`、
+# 低于 `.Context`。
+
+# ---------------------------------------------------------------------------
+# .Values.NetworkPolicy：本资源字段（通过 Context 注入）
+# ---------------------------------------------------------------------------
+NetworkPolicy:
+  # 完整子项：`#networkpolicy-v1-networking-k8s-io`（本资源）；本文件只列模板支持的键。
+
+  # -------------------------------------------------------------------------
+  # ObjectMeta
+  # -------------------------------------------------------------------------
+  # 完整子项：`#objectmeta-v1-meta`。
+
+  # 名称候选按 fullname > name 取值；两者均缺失或为空时中断。
+  # 最终名称按 RFC1035 标签校验：小写字母、数字与中划线，首字母为字母，≤ 63；
+  # 大写与下划线不合法；生成名称不参与本资源的名称判定。
+
+  # fullname（string，可选）：资源全名，优先级高于 name。
+  # 优先级：同级 fullnameAlias > fullname。
+  # 校验：RFC1035 标签，≤ 63。
+  # fullname: <string>
+
+  # name（string，与 fullname 至少提供一个）：NetworkPolicy 名称。
+  # 优先级：同级 nameAlias > name。
+  # 校验：RFC1035 标签，≤ 63。
+  name: <string>
+
+  # namespace（string，可选）：命名空间；缺失或为空时输出 default，取值统一转小写并去空白。
+  # 优先级：同级 namespaceAlias > namespace。
+  # 校验：RFC1123 标签，≤ 63。
+  namespace: <string>
+
+  # generateName（string，可选）：按 definitions.objectMeta 契约生成名称，但本模板要求
+  #   metadata 必须含 name，因此仅提供 generateName 时仍以 metadata.name 缺失中断；
+  #   与 name 同时提供时被忽略。校验：RFC1035 标签，≤ 63。
+  # generateName: <string>
+
+  # labels（object<string,string>，可选）：通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签，
+  #   名称不满足标签值规则时不输出该标签。值必须为 string，非法值中断。
+  # 优先级：labels > helmLabels > .Values.global.labels；同级 labelsAlias > labels。
+  labels:
+    <string>: <string>
+
+  # helmLabels（boolean，可选）：输出 Helm 标准标签；同名键由 labels 覆盖。
+  # 优先级：labels > helmLabels。枚举：true | false。
+  # helmLabels: <boolean>
+
+  # justNameLabel（boolean，可选）：仅输出 name 标签，忽略 labels 与 helmLabels。
+  # 优先级：justNameLabel > labels > helmLabels。枚举：true | false。
+  # justNameLabel: <boolean>
+
+  # annotations（object<string,string>，可选）：NetworkPolicy 注解；值必须为 string，非 string 中断。
+  # 优先级：同级 annotationsAlias > annotations > .Values.global.annotations。
+  annotations:
+    <string>: <string>
+
+  # -------------------------------------------------------------------------
+  # NetworkPolicySpec
+  # -------------------------------------------------------------------------
+  # 完整子项：`#networkpolicyspec-v1-networking-k8s-io`。
+  #
+  # 顶层形态使用扁平输入：`egress`、`ingress`、`podSelector`、`policyTypes`
+  # 与 ObjectMeta 字段同层书写，不需要 `metadata`、`spec` 外层包装；
+  # `networking.networkPolicySpec` 也从同一层读取这四个字段。
+  # 四个字段全部缺失或为空时不输出 `spec`，顶层资源只渲染 apiVersion、kind、metadata。
+  # 同时提供时按 `egress`、`ingress`、`podSelector`、`policyTypes` 顺序并列输出。
+
+  # -------------------------------------------------------------------------
+  # egress
+  # -------------------------------------------------------------------------
+
+  # egress（array<object|string>，可选）：出向规则；缺失、为 null 或为空数组时不输出该字段。
+  # 逐元素判别：object 元素走原生 NetworkPolicyEgressRule，string 元素按下方抽象行归一化，
+  # 其他类型中断；同一数组内允许混排，归一化后整组规则去重，空结果不输出。
+  # 完整子项：`#networkpolicyegressrule-v1-networking-k8s-io`。
+  egress:
+    # 每个 object 元素为 NetworkPolicyEgressRule，字段顺序固定为 ports、to。
+    # ports 与 to 至少提供一个：两者均缺失或为空数组时中断，避免把「允许全部出向」
+    # 静默反转为「拒绝全部出向」。ports、to 各自去重并去空。
+    - # ports（array<object>，可选）：目的端口集合；元素必须为非空 object。
+      # 完整子项：`#networkpolicyport-v1-networking-k8s-io`。
+      ports:
+        # 每个元素为 NetworkPolicyPort，字段顺序固定为 endPort、port、protocol。
+        # 三字段全缺时中断。
+        - # endPort（integer，可选）：端口范围上界，1..65535。
+          # 仅在 port 为整数端口时可出现；port 缺失、为命名端口或 endPort < port 时中断。
+          # endPort: <integer>
+
+          # port（integer|string，可选）：端口号或命名端口。
+          # 纯数字（含纯数字字符串）按 1..65535 校验并以 integer 输出；
+          # 其余按命名端口处理：≤ 15 字符、仅小写字母/数字/非相邻中划线、至少含一个字母，
+          # 以带引号标量输出。
+          port: "<integer | string>"
+
+          # protocol（string，可选）：协议。
+          # 枚举：SCTP | TCP | UDP（大小写不敏感，输出官方大写拼写）；
+          # 缺失时不输出，由 API 服务端默认 TCP；其他取值中断。
+          # protocol: <string>
+
+      # to（array<object>，可选）：目的对端集合；元素必须为非空 object。
+      # 完整子项：`#networkpolicypeer-v1-networking-k8s-io`。
+      to:
+        # 每个元素为 NetworkPolicyPeer，字段顺序固定为 ipBlock、namespaceSelector、podSelector。
+        # 三者互斥且至少提供一个：全缺时中断；同时提供 ipBlock 与任一 selector 时中断。
+        - # ipBlock（object，可选）：网段来源。完整子项：`#ipblock-v1-networking-k8s-io`。
+          ipBlock:
+            # cidr（string，必填）：网段，必须带 /prefix。
+            # 校验：标准 IPv4 或 IPv6 地址；IPv4 前缀 0..32、IPv6 前缀 0..128；
+            #   裸 IP、多个 /、含 %zone 或前缀越界时中断；以带引号标量输出。
+            cidr: <string>
+
+            # except（array<string>，可选）：排除网段。
+            # 元素必须为 string，且允许单个元素内写多个 CIDR；按逗号或空白拆分后
+            #   去重去空，结果为空时不输出 except。
+            # 每项同样必须是 CIDR；与 cidr 地址族不同时中断；
+            #   cidr 为 IPv4 时必须落在 cidr 内，为 IPv6 时本层不校验归属。
+            # except:
+            #   - <string>
+
+          # namespaceSelector（object，可选）：命名空间选择器。
+          # 空对象直接输出 `{}`；非空对象委托 definitions.labelSelector 渲染。
+          # namespaceSelector:
+          #   matchLabels:
+          #     <string>: <string>
+
+          # podSelector（object，可选）：Pod 选择器；空对象与非空对象的处理同上。
+          # podSelector:
+          #   matchLabels:
+          #     <string>: <string>
+
+    # 抽象行（用字符串替换整个元素）：
+    #   `<cidr> [except...] -> [port-endPort][/protocol] ...`
+    # 分隔符：左右两侧均按逗号或空白拆分，两者等价；连续分隔符折叠、空段丢弃。
+    # 箭头 `->` 必须恰好出现一次，缺失或重复时中断。
+    # 左侧第 1 段为 cidr，其余段全部解释为 except，不视为多个 peer。
+    # 右侧每段为数字端口，形式 `<port>[-<endPort>][/<protocol>]`，端口段只接受数字。
+    # 左右两侧都为空（仅 `->` 或全空白）的元素被丢弃；全部丢弃时不输出 egress。
+    # 抽象行只表达 ipBlock，不表达 selector 与命名端口，这些必须使用 object 元素。
+    # 示例：`10.0.0.0/8 -> 80/TCP 443`、`10.0.0.0/8 10.1.0.0/16 ->`、`-> 53/UDP`
+
+  # -------------------------------------------------------------------------
+  # ingress
+  # -------------------------------------------------------------------------
+
+  # ingress（array<object|string>，可选）：入向规则；缺失、为 null 或为空数组时不输出该字段。
+  # 判别、混排、去重与抽象行语法与 egress 相同。
+  # 完整子项：`#networkpolicyingressrule-v1-networking-k8s-io`。
+  ingress:
+    # 每个 object 元素为 NetworkPolicyIngressRule，字段顺序固定为 from、ports。
+    # from 与 ports 至少提供一个：两者均缺失或为空数组时中断，避免把「允许全部入向」
+    # 静默反转为「拒绝全部入向」。from、ports 各自去重并去空。
+    - # from（array<object>，可选）：来源对端集合；元素必须为非空 object。
+      # 结构与 egress 的 `to` 完全相同：ipBlock、namespaceSelector、podSelector
+      # 三者互斥且至少提供一个。
+      from:
+        - ipBlock:
+            cidr: <string>
+            # except:
+            #   - <string>
+          # namespaceSelector:
+          #   matchLabels:
+          #     <string>: <string>
+          # podSelector:
+          #   matchLabels:
+          #     <string>: <string>
+
+      # ports（array<object>，可选）：目的端口集合；元素必须为非空 object。
+      # 结构与 egress 的 `ports` 完全相同：endPort、port、protocol 至少提供一个。
+      ports:
+        - endPort: <integer>
+          port: "<integer | string>"
+          protocol: <string>
+
+  # -------------------------------------------------------------------------
+  # podSelector
+  # -------------------------------------------------------------------------
+
+  # podSelector（object，可选）：选中 Pod 的标签选择器。
+  # 缺失、为 null 或为空对象时不输出该字段，由 API 服务端默认为空选择器，
+  #   即匹配本命名空间内全部 Pod；非 object 类型中断。
+  # 非空对象委托 definitions.labelSelector 渲染，其 matchLabels 必填且不得为空。
+  # 完整子项：`#labelselector-v1-meta`。
+  podSelector:
+    # matchLabels（object<string,string>，非空 selector 时必填）：精确匹配标签。
+    # 优先级：同级 matchLabelsAlias > matchLabels。
+    # 写法：`<键>: <值>`，键为标签键 `<prefix>/<name>`，值为 ≤ 63 个字母、数字与 - _ .。
+    matchLabels:
+      <string>: <string>
+
+    # matchExpressions（array<string|object>，可选）：标签表达式；字符串简写或原生对象。
+    # 优先级：同级 matchExpressionsAlias > matchExpressions。
+    # 字符串写法（三选一）：
+    #   相等/不等   `<key> = <value>`、`<key> == <value>`、`<key> != <value>`
+    #   集合        `<key> in (<v1>, <v2>)`、`<key> notin (<v1>, <v2>)`
+    #   存在        `<key>`（Exists）、`!<key>`（DoesNotExist）
+    # 分隔符：key 与运算符之间为空白（`=`、`!=` 两侧可省略空白）；括号内为逗号。
+    # 枚举：operator = In | NotIn | Exists | DoesNotExist。
+    # matchExpressions:
+    #   - "<string | object>"
+
+  # -------------------------------------------------------------------------
+  # policyTypes
+  # -------------------------------------------------------------------------
+
+  # policyTypes（array<string>，可选）：该策略影响的规则类型。
+  # 元素允许把多个值写进单个字符串，按逗号或空白拆分后逐项比较。
+  # 枚举：Ingress | Egress（大小写不敏感，输出官方拼写）。
+  # 去重后固定按 Ingress、Egress 顺序输出；含其他取值时中断，失败信息含字段名与合法范围。
+  # 缺失、为 null 或拆分后为空数组时不输出该字段，由 API 服务端按 ingress / egress 是否存在推导。
+  # policyTypes:
+  #   - <string>
+
+  # 输出顺序固定为 apiVersion、kind、metadata、spec；
+  # metadata 内固定为 annotations、generateName、labels、name、namespace；
+  # spec 内固定为 egress、ingress、podSelector、policyTypes；
+  # 出向规则内为 ports、to，入向规则内为 from、ports；
+  # peer 内固定为 ipBlock、namespaceSelector、podSelector；
+  # 端口内固定为 endPort、port、protocol；网段内固定为 cidr、except；
+  # 不输出 status、文档分隔符或其他资源。

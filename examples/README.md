@@ -502,3 +502,31 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - 字符串与对象两种写法等价且二选一；`parentRef` 缺失、为空、纯空白或类型非法时中断。
 - `labels` 为空时按既有规则派生 `name` 标签：IPv4 名称可派生，IPv6 名称因含 `:` 无法派生；显式 `labels` 与 `helmLabels` 不受影响。
 - 输出顺序为 `apiVersion → kind → metadata → spec`；`metadata` 内为 `annotations → labels → name` 且不含 `namespace`；`spec` 内为 `parentRef`，其内固定为 `group → name → namespace → resource`；不输出 `status`。
+
+## `networking.networkPolicy`
+
+[`NetworkPolicy.yaml`](NetworkPolicy.yaml) 是 `networking.networkPolicy` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.NetworkPolicy`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.NetworkPolicy -}}
+{{- include "networking.networkPolicy" . -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `egress`、`ingress`、`podSelector`、`policyTypes` 同层书写，不需要 `metadata`、`spec` 外层包装；`networking.networkPolicySpec` 也从同一层读取这四个字段，`spec` 嵌套写法不被读取。
+- `metadata.name` 必填：`fullname` 与 `name` 均缺失或为空时中断；仅提供 `generateName` 无法渲染。名称按 RFC1035 标签校验，大写转为小写，下划线中断；NetworkPolicy 为命名空间级资源，`namespace` 缺失时输出 `default`。
+- `spec` 只在有输出时渲染：`egress`、`ingress`、`podSelector`、`policyTypes` 全部缺失或为空时，模板只输出 `apiVersion`、`kind`、`metadata`，不输出 `spec` 键。
+- `egress` 与 `ingress` 接受 `array<object|string>`：object 元素走原生规则结构，string 元素按抽象行归一化，两者可在同一数组混排，其他类型中断；规则按归一化结果整组去重，空结果不输出该字段。
+- 原生规则对象中 `ports` 与 `to`（egress）或 `from`（ingress）至少提供一个，两者均缺失或为空数组时中断，避免把「允许全部」静默反转为「拒绝全部」。
+- `NetworkPolicyPort` 的 `endPort`、`port`、`protocol` 至少提供一个；`endPort` 仅在 `port` 为整数端口时可用且必须 `>= port`；`port` 为纯数字（含纯数字字符串）时按 1–65535 输出整数，否则按命名端口校验（≤ 15 字符、小写字母/数字/非相邻中划线、至少含一个字母）；`protocol` 枚举为 `SCTP`、`TCP`、`UDP`（大小写不敏感，输出官方拼写）。
+- `NetworkPolicyPeer` 的 `ipBlock`、`namespaceSelector`、`podSelector` 互斥且至少提供一个：全缺时中断，`ipBlock` 与任一 selector 并存时中断。`namespaceSelector` 与 `podSelector` 的空对象输出 `{}`，非空对象委托 `definitions.labelSelector`，其 `matchLabels` 必填。
+- `ipBlock.cidr` 必填且必须带 `/prefix`：IPv4 前缀 0–32、IPv6 前缀 0–128，裸 IP、多个 `/`、含 `%zone` 或前缀越界时中断。`except` 元素允许单项内写多个 CIDR，按逗号或空白拆分后去重去空；与 `cidr` 地址族不同时中断，IPv4 下必须落在 `cidr` 内，IPv6 下本层不校验归属。
+- `NetworkPolicySpec.podSelector` 缺失、为 `null` 或为空对象时不输出，由 API 服务端默认为空选择器（匹配命名空间内全部 Pod）；非 object 类型中断。
+- `policyTypes` 元素允许把多个值写进单个字符串，按逗号或空白拆分；取值仅 `Ingress`、`Egress`（大小写不敏感，输出官方拼写），去重后固定按 `Ingress → Egress` 顺序输出，含其他取值时中断，为空时省略。
+- 抽象行形式为 `<cidr> [except...] -> [port-endPort][/protocol] ...`：`->` 必须恰好出现一次；两侧按逗号或空白拆分，左侧第 1 段为 `cidr`、其余为 `except`，右侧每段只接受数字端口；两侧皆空的元素被丢弃。抽象行只表达 `ipBlock`，selector 与命名端口必须使用 object 元素。
+- 输出顺序为 `apiVersion → kind → metadata → spec`；`metadata` 内固定为 `annotations → generateName → labels → name → namespace`；`spec` 内固定为 `egress → ingress → podSelector → policyTypes`；出向规则内为 `ports → to`，入向规则内为 `from → ports`；peer 内为 `ipBlock → namespaceSelector → podSelector`；端口内为 `endPort → port → protocol`；网段内为 `cidr → except`；不输出 `status`。
