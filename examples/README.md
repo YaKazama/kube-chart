@@ -555,3 +555,27 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - 输出统一为 `address/prefix`，地址保留原文（不压缩 IPv6、不改大小写），前缀输出十进制整数，如 `10.0.0.0/08` 输出 `10.0.0.0/8`。
 - 拆分片段与规范化结果均按整项静默去重，保留首次出现位置；去重后必须为 1–2 项，且每种 IP 地址族最多 1 项（以是否含 `:` 区分 IPv6，含 IPv4-mapped），超过 2 项或同族重复时中断。数量判定发生在去重之后，「10.0.0.0/8」重复两次再加一个 IPv6 网段可正常输出 2 项。
 - 输出顺序为 `apiVersion → kind → metadata → spec`；`metadata` 内为 `annotations → labels → name` 且不含 `namespace`；`spec` 内固定为 `cidrs`；不输出 `status`。
+
+## `policy.podDisruptionBudget`
+
+[`PodDisruptionBudget.yaml`](PodDisruptionBudget.yaml) 是 `policy.podDisruptionBudget` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.PodDisruptionBudget`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.PodDisruptionBudget -}}
+{{- include "policy.podDisruptionBudget" . -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `maxUnavailable`、`minAvailable`、`selector`、`unhealthyPodEvictionPolicy` 同层书写，不需要 `metadata`、`spec` 外层包装；`policy.podDisruptionBudgetSpec` 也从同一层读取这四个字段，`spec` 嵌套写法不被读取。
+- `metadata.name` 必填：`fullname` 与 `name` 均缺失或为空时中断；仅提供 `generateName` 无法渲染。名称按 RFC1035 标签校验，大写转为小写，下划线中断；PodDisruptionBudget 为命名空间级资源，`namespace` 缺失时输出 `default`。
+- `maxUnavailable` 与 `minAvailable` 为 IntOrString，恰好设置一个：两者皆缺失（含 `null` 或空字符串）时中断；两者同时设置时中断，不按官方顺序静默取其一。
+- IntOrString 接受非负整数或 `0%`–`100%` 的整数百分比，含纯整数字符串写法（如 `"3"`）；负数、超过 `100%` 的百分比、小数与其他文本中断。数字输出为 integer，百分比保留原文本，省略时不补 API 默认值。
+- `selector` 缺失、为 `null` 或为空字符串时不输出；非 object 类型中断。空对象语义仅对调用方上下文直接提供的 `selector: {}` 生效，输出空选择器表示选择命名空间内全部 Pod；仅置于 `.Values` 或通过 `selectorAlias` 提供的空对象视为未设置，不输出该字段。
+- 非空 `selector` 委托 `definitions.labelSelector`，其 `matchLabels` 必填且不得为空；`matchExpressions` 支持字符串简写与原生对象，枚举为 `In`、`NotIn`、`Exists`、`DoesNotExist`。
+- `unhealthyPodEvictionPolicy` 缺失、为 `null` 或为空字符串时不输出，由 API 采用 `IfHealthyBudget` 默认行为；输入大小写不敏感地归一化为 `AlwaysAllow` 或 `IfHealthyBudget`（输出官方拼写），其他取值与非 string 标量中断，失败信息列出允许值。
+- 输出顺序为 `apiVersion → kind → metadata → spec`；`metadata` 内固定为 `annotations → generateName → labels → name → namespace`；`spec` 内固定为 `maxUnavailable → minAvailable → selector → unhealthyPodEvictionPolicy`；`selector` 内为 `matchExpressions → matchLabels`；不输出 `status`。
