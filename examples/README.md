@@ -530,3 +530,28 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `policyTypes` 元素允许把多个值写进单个字符串，按逗号或空白拆分；取值仅 `Ingress`、`Egress`（大小写不敏感，输出官方拼写），去重后固定按 `Ingress → Egress` 顺序输出，含其他取值时中断，为空时省略。
 - 抽象行形式为 `<cidr> [except...] -> [port-endPort][/protocol] ...`：`->` 必须恰好出现一次；两侧按逗号或空白拆分，左侧第 1 段为 `cidr`、其余为 `except`，右侧每段只接受数字端口；两侧皆空的元素被丢弃。抽象行只表达 `ipBlock`，selector 与命名端口必须使用 object 元素。
 - 输出顺序为 `apiVersion → kind → metadata → spec`；`metadata` 内固定为 `annotations → generateName → labels → name → namespace`；`spec` 内固定为 `egress → ingress → podSelector → policyTypes`；出向规则内为 `ports → to`，入向规则内为 `from → ports`；peer 内为 `ipBlock → namespaceSelector → podSelector`；端口内为 `endPort → port → protocol`；网段内为 `cidr → except`；不输出 `status`。
+
+## `networking.serviceCIDR`
+
+[`ServiceCIDR.yaml`](ServiceCIDR.yaml) 是 `networking.serviceCIDR` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.ServiceCIDR`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.ServiceCIDR -}}
+{{- include "networking.serviceCIDR" . -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `cidrs` 同层书写，不需要 `metadata`、`spec` 外层包装；`networking.serviceCIDRSpec` 也同样从同一层读取 `cidrs`，`spec` 嵌套写法不被读取。
+- `metadata.name` 必填：`fullname` 与 `name` 均缺失或为空时中断；仅提供 `generateName` 无法渲染。名称按 RFC1035 标签校验，大写转为小写，下划线中断。
+- ServiceCIDR 为集群级资源，`metadata` 不输出 `namespace`，输入 `namespace` 被忽略。
+- `cidrs` 必填且为 string array：缺失、`null`、空数组、非 array 或元素非 string 时中断；整体拆分并去除空段后无剩余 CIDR 时中断。
+- 每个元素可写一个 CIDR，也可在单项内写多个 CIDR；分隔符为逗号或空白，两者等价且可混用，连续分隔符折叠、空段丢弃。
+- 每个 CIDR 复用 `base.net.cidr`：必须恰好包含一个 `/`；地址必须为标准 IPv4 或 IPv6，IPv6 禁止 `%zone` 后缀；IPv4 前缀 0–32、IPv6 前缀 0–128，前缀必须为无符号十进制整数。裸 IP、多个 `/`、非 CIDR 文本与越界前缀中断。
+- 输出统一为 `address/prefix`，地址保留原文（不压缩 IPv6、不改大小写），前缀输出十进制整数，如 `10.0.0.0/08` 输出 `10.0.0.0/8`。
+- 拆分片段与规范化结果均按整项静默去重，保留首次出现位置；去重后必须为 1–2 项，且每种 IP 地址族最多 1 项（以是否含 `:` 区分 IPv6，含 IPv4-mapped），超过 2 项或同族重复时中断。数量判定发生在去重之后，「10.0.0.0/8」重复两次再加一个 IPv6 网段可正常输出 2 项。
+- 输出顺序为 `apiVersion → kind → metadata → spec`；`metadata` 内为 `annotations → labels → name` 且不含 `namespace`；`spec` 内固定为 `cidrs`；不输出 `status`。
