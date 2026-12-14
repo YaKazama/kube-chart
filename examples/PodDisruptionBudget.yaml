@@ -1,0 +1,176 @@
+# kube-chart / examples / PodDisruptionBudget.yaml
+# `policy.podDisruptionBudget` values 数据结构示例（抽象格式，类型声明）。
+#
+# 推荐调用方式：本资源字段放 `.Values.PodDisruptionBudget`，通过 `Context` 注入。
+#   {{- $_ := set . "Context" .Values.PodDisruptionBudget -}}
+#   {{- include "policy.podDisruptionBudget" . -}}
+#
+# 取值顺序由 base.get 统一维护：上下文自身 > .Context > .Values > .Values.global；
+# 同一数据源内：非空 `<key>Alias` > `<key>`，空别名回退规范键，别名不跨数据源。
+#
+# 本文件把字段集中在 `.Values.PodDisruptionBudget`；它们都可以原样上提到 `.Values`
+# 或 `.Values.global`（见下方两节），优先级更低，因此 `.Values` 中的字段
+# 天然是跨资源的全局默认值。
+#
+# 本文件不使用原生 Kubernetes PodDisruptionBudget map：ObjectMeta 字段与
+# maxUnavailable、minAvailable、selector、unhealthyPodEvictionPolicy 同层书写，
+# 不需要 apiVersion、kind、metadata、spec 外层包装。顶层模板也不接受 `spec` 嵌套写法：
+# `spec` 下的字段不会被读取。
+# 本文件只声明每个键的可用类型，不写具体取值，因此不能直接作为 values 渲染；
+# 渲染验证使用等价具体值。
+#
+# 注释约定：
+#   类型     写在值位置，如 <string>、<integer>、<boolean>、<object>、<array<object>>；
+#   写法     抽象字符串用 `<占位> [可选占位]` 描述；
+#   分隔符   明确写出可用的分隔符；
+#   枚举     列出全部合法取值；
+#   校验     只写结论（如 RFC1035、≤ 63），不写正则表达式。
+#
+# 官方字段定义：Kubernetes API v1.36
+#   https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/
+# 完整子项：
+#   本资源形如 `#poddisruptionbudget-v1-policy`，meta 组形如 `#objectmeta-v1-meta`，
+#   规格形如 `#poddisruptionbudgetspec-v1-policy`，
+#   选择器形如 `#labelselector-v1-meta`（表达式元素为 `#labelselectorrequirement-v1-meta`）。
+# 标注「完整子项」只说明去哪里查官方字段；模板实际支持范围仍以本文件列出的键为准。
+
+# ---------------------------------------------------------------------------
+# .Values.global：跨子 Chart 全局默认值（仅说明，字段统一写在 PodDisruptionBudget 下）
+# ---------------------------------------------------------------------------
+# `PodDisruptionBudget` 下的所有字段都支持原样提级到这里：优先级最低，可被本 Chart
+# 与所有子 Chart 复用；同一字段在多个层级出现时按优先级取值。
+
+# ---------------------------------------------------------------------------
+# .Values：本 Chart 共享默认值（仅说明，字段统一写在 PodDisruptionBudget 下）
+# ---------------------------------------------------------------------------
+# `PodDisruptionBudget` 下的所有字段同样可以原样提级到这里，优先级高于 `.Values.global`、
+# 低于 `.Context`。
+
+# ---------------------------------------------------------------------------
+# .Values.PodDisruptionBudget：本资源字段（通过 Context 注入）
+# ---------------------------------------------------------------------------
+PodDisruptionBudget:
+  # 完整子项：`#poddisruptionbudget-v1-policy`（本资源）；本文件只列模板支持的键。
+
+  # -------------------------------------------------------------------------
+  # ObjectMeta
+  # -------------------------------------------------------------------------
+  # 完整子项：`#objectmeta-v1-meta`。
+
+  # 名称候选按 fullname > name 取值；两者均缺失或为空时中断。
+  # 最终名称按 RFC1035 标签校验：小写字母、数字与中划线，首字母为字母，≤ 63；
+  # 大写与下划线不合法；生成名称不参与本资源的名称判定。
+
+  # fullname（string，可选）：资源全名，优先级高于 name。
+  # 优先级：同级 fullnameAlias > fullname。
+  # 校验：RFC1035 标签，≤ 63。
+  # fullname: <string>
+
+  # name（string，与 fullname 至少提供一个）：PodDisruptionBudget 名称。
+  # 优先级：同级 nameAlias > name。
+  # 校验：RFC1035 标签，≤ 63。
+  name: <string>
+
+  # namespace（string，可选）：命名空间；缺失或为空时输出 default，取值统一转小写并去空白。
+  # 优先级：同级 namespaceAlias > namespace。
+  # 校验：RFC1123 标签，≤ 63。
+  namespace: <string>
+
+  # generateName（string，可选）：按 definitions.objectMeta 契约生成名称，但本模板要求
+  #   metadata 必须含 name，因此仅提供 generateName 时仍以名称缺失中断；
+  #   与 name 同时提供时被忽略。校验：RFC1035 标签，≤ 63。
+  # generateName: <string>
+
+  # labels（object<string,string>，可选）：通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签，
+  #   名称不满足标签值规则时不输出该标签。值必须为 string，非法值中断。
+  # 优先级：labels > helmLabels > .Values.global.labels；同级 labelsAlias > labels。
+  labels:
+    <string>: <string>
+
+  # helmLabels（boolean，可选）：输出 Helm 标准标签；同名键由 labels 覆盖。
+  # 优先级：labels > helmLabels。枚举：true | false。
+  # helmLabels: <boolean>
+
+  # justNameLabel（boolean，可选）：仅输出 name 标签，忽略 labels 与 helmLabels。
+  # 优先级：justNameLabel > labels > helmLabels。枚举：true | false。
+  # justNameLabel: <boolean>
+
+  # annotations（object<string,string>，可选）：PodDisruptionBudget 注解；值必须为 string，非 string 中断。
+  # 优先级：同级 annotationsAlias > annotations > .Values.global.annotations。
+  annotations:
+    <string>: <string>
+
+  # -------------------------------------------------------------------------
+  # PodDisruptionBudgetSpec
+  # -------------------------------------------------------------------------
+  # 完整子项：`#poddisruptionbudgetspec-v1-policy`。
+  #
+  # 顶层形态使用扁平输入：`maxUnavailable`、`minAvailable`、`selector`、
+  # `unhealthyPodEvictionPolicy` 与 ObjectMeta 字段同层书写，不需要 `metadata`、`spec`
+  # 外层包装；`policy.podDisruptionBudgetSpec` 也从同一层读取这四个字段。
+  # 同时提供时按 `maxUnavailable`、`minAvailable`、`selector`、`unhealthyPodEvictionPolicy`
+  # 顺序并列输出；`maxUnavailable` 与 `minAvailable` 互斥，实际只会出现其中之一。
+
+  # -------------------------------------------------------------------------
+  # maxUnavailable / minAvailable
+  # -------------------------------------------------------------------------
+  # 两者为 IntOrString，恰好设置一个：
+  #   两者均缺失（含 null 或空字符串）时中断；
+  #   两者同时设置时中断，不按官方顺序静默取其一。
+  # 校验：非负整数或 0%..100% 的整数百分比（如 `0`、`3`、`"50%"`、`"100%"`）；
+  #   负数、超过 100% 的百分比、小数与其他文本中断；
+  #   接受 YAML 标量写法，纯整数字符串（如 `"3"`）按整数输出。
+  # 省略时不补 API 默认值。
+
+  # maxUnavailable（integer|string，与 minAvailable 二选一）：驱逐后允许不可用的最大 Pod 数或百分比。
+  # 优先级：同级 maxUnavailableAlias > maxUnavailable。
+  # maxUnavailable: "<integer | string>"
+
+  # minAvailable（integer|string，与 maxUnavailable 二选一）：驱逐后必须可用的最小 Pod 数或百分比。
+  # 优先级：同级 minAvailableAlias > minAvailable。
+  # minAvailable: "<integer | string>"
+
+  # -------------------------------------------------------------------------
+  # selector
+  # -------------------------------------------------------------------------
+  # selector（object，可选）：受该预算保护的 Pod 标签选择器。
+  # 缺失、为 null 或为空字符串时不输出该字段；非 object 类型中断。
+  # 空对象语义：仅当调用方上下文直接提供 `selector: {}` 时输出空选择器，
+  #   表示选择命名空间内全部 Pod；仅置于 `.Values` 或通过 `selectorAlias` 提供的空对象
+  #   视为未设置，不输出该字段。
+  # 非空对象委托 definitions.labelSelector 渲染，其 matchLabels 必填且不得为空。
+  # 完整子项：`#labelselector-v1-meta`。
+  selector:
+    # matchLabels（object<string,string>，非空 selector 时必填）：精确匹配标签。
+    # 优先级：同级 matchLabelsAlias > matchLabels。
+    # 写法：`<键>: <值>`，键为标签键 `<prefix>/<name>`，值为 ≤ 63 个字母、数字与 - _ .。
+    matchLabels:
+      <string>: <string>
+
+    # matchExpressions（array<string|object>，可选）：标签表达式；字符串简写或原生对象。
+    # 优先级：同级 matchExpressionsAlias > matchExpressions。
+    # 字符串写法（三选一）：
+    #   相等/不等   `<key> = <value>`、`<key> == <value>`、`<key> != <value>`
+    #   集合        `<key> in (<v1>, <v2>)`、`<key> notin (<v1>, <v2>)`
+    #   存在        `<key>`（Exists）、`!<key>`（DoesNotExist）
+    # 分隔符：key 与运算符之间为空白（`=`、`!=` 两侧可省略空白）；括号内为逗号。
+    # 枚举：operator = In | NotIn | Exists | DoesNotExist。
+    # matchExpressions:
+    #   - "<string | object>"
+
+  # -------------------------------------------------------------------------
+  # unhealthyPodEvictionPolicy
+  # -------------------------------------------------------------------------
+
+  # unhealthyPodEvictionPolicy（string，可选）：不健康 Pod 是否可被驱逐的策略。
+  # 优先级：同级 unhealthyPodEvictionPolicyAlias > unhealthyPodEvictionPolicy。
+  # 枚举：AlwaysAllow | IfHealthyBudget（大小写不敏感，输出官方拼写）。
+  # 缺失、为 null 或为空字符串时不输出该字段，由 API 采用 IfHealthyBudget 默认行为；
+  #   其他取值与非 string 标量中断，失败信息列出允许值。
+  # unhealthyPodEvictionPolicy: <string>
+
+  # 输出顺序固定为 apiVersion、kind、metadata、spec；
+  # metadata 内固定为 annotations、generateName、labels、name、namespace；
+  # spec 内固定为 maxUnavailable、minAvailable、selector、unhealthyPodEvictionPolicy；
+  # selector 内固定为 matchExpressions、matchLabels；
+  # 不输出 status、文档分隔符或其他资源。
