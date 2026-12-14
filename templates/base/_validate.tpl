@@ -539,3 +539,132 @@
     {{- fail (printf "[base.string.verify] parameter 0 (data): regex '%s' does not match, got '%v' (kind: %s)" $regex $trimmed $dataType) }}
   {{- end }}
 {{- end }}
+
+{{- /*
+  校验并归一化 CIDR 表示。
+
+  行为:
+    - 入参为 string；先去首尾空白，再按单个 / 拆分为地址段与前缀段，段数不为 2 时中断。
+    - 地址段必须匹配 NET.IPV4 或 NET.IPV6，且不得包含 IPv6 zone 后缀 %。
+    - 前缀段必须为无符号十进制整数，IPv4 上限 32、IPv6 上限 128，越界或非数字时中断。
+    - 输出以十进制归一化前缀，前导零被折叠。
+
+  边界:
+    - 只校验形态与前缀范围，不做网络地址归零、不做包含关系判断、不做地址族混用判断。
+    - 不接受裸 IP、多斜杠、带 zone 的 IPv6 或非 string 入参。
+
+  入参: CIDR 字符串，形如 <address>/<prefix>。
+
+  返回值: 去空白后的 <address>/<prefix> 字符串；非法入参中断渲染。
+
+  示例:
+    {{- include "base.net.cidr" "10.0.0.0/8" }}        // 10.0.0.0/8
+    {{- include "base.net.cidr" "2001:db8::/64" }}     // 2001:db8::/64
+    {{- include "base.net.cidr" "10.0.0.0/33" }}       // [base.net.cidr] cidr: prefix must be in [0, 32] for IPv4, got '33'
+    {{- include "base.net.cidr" "10.0.0.1" }}          // [base.net.cidr] cidr: must contain exactly one '/' separator, got '10.0.0.1'
+*/ -}}
+{{- define "base.net.cidr" -}}
+  {{- if not (kindIs "string" .) }}
+    {{- fail (printf "[base.net.cidr] parameter: expected string type, got '%v' (kind: %s)" . (kindOf .)) }}
+  {{- end }}
+
+  {{- $const := include "base.env" "" | fromYaml }}
+  {{- $value := trim . }}
+  {{- $parts := splitList "/" $value }}
+  {{- if ne (len $parts) 2 }}
+    {{- fail (printf "[base.net.cidr] cidr: must contain exactly one '/' separator, got '%s'" $value) }}
+  {{- end }}
+
+  {{- $address := index $parts 0 }}
+  {{- $prefix := index $parts 1 }}
+  {{- if not (mustRegexMatch $const.TYPES.POSITIVE_INT $prefix) }}
+    {{- fail (printf "[base.net.cidr] cidr: prefix must be an unsigned decimal integer, got '%s'" $prefix) }}
+  {{- end }}
+
+  {{- if contains "%" $address }}
+    {{- fail (printf "[base.net.cidr] cidr: IPv6 zone suffix is not allowed, got '%s'" $address) }}
+  {{- end }}
+
+  {{- $limit := 0 }}
+  {{- $family := "" }}
+  {{- if mustRegexMatch $const.NET.IPV4 $address }}
+    {{- $limit = 32 }}
+    {{- $family = "IPv4" }}
+
+  {{- else if mustRegexMatch $const.NET.IPV6 $address }}
+    {{- $limit = 128 }}
+    {{- $family = "IPv6" }}
+
+  {{- end }}
+  {{- if eq $family "" }}
+    {{- fail (printf "[base.net.cidr] cidr: address must be a standard IPv4 or IPv6 address, got '%s'" $address) }}
+  {{- end }}
+
+  {{- $number := atoi $prefix }}
+  {{- if gt $number $limit }}
+    {{- fail (printf "[base.net.cidr] cidr: prefix must be in [0, %d] for %s, got '%s'" $limit $family $prefix) }}
+  {{- end }}
+  {{- printf "%s/%d" $address $number }}
+{{- end }}
+
+
+{{- /*
+  判断 IPv4 CIDR 是否包含另一个 IPv4 CIDR。
+
+  行为:
+    - 入参为 list [cidr, value]，两项都必须通过 base.net.cidr 并解析为 IPv4 CIDR。
+    - 把地址转换为 32 位整数后按 %032b 输出位串；value 前缀长度不小于 cidr 前缀长度，且两者前 cidr 位相同时返回 true。
+    - 前缀为 /0 时前 0 位相等，结果恒为 true。
+
+  边界:
+    - 只处理 IPv4；任一项为 IPv6 或其他地址族时中断。
+    - 回答子集关系，不判断地址族混用、不归零网络地址、不处理非 CIDR 输入。
+
+  入参: list [cidr, value]，两项均为 IPv4 CIDR 字符串。
+
+  返回值: 字符串 "true" 或 "false"；非法入参中断渲染。
+
+  示例:
+    {{- include "base.net.cidr.contains" (list "10.0.0.0/8" "10.1.0.0/16") }}   // true
+    {{- include "base.net.cidr.contains" (list "10.0.0.0/8" "11.0.0.0/16") }}   // false
+    {{- include "base.net.cidr.contains" (list "10.0.0.0/8" "10.0.0.0/4") }}     // false
+    {{- include "base.net.cidr.contains" (list "2001:db8::/32" "2001:db8::/48") }} // [base.net.cidr.contains] cidr: must be IPv4 CIDR, got '2001:db8::/32'
+*/ -}}
+{{- define "base.net.cidr.contains" -}}
+  {{- if not (kindIs "slice" .) }}
+    {{- fail (printf "[base.net.cidr.contains] parameter: must be slice type, got '%s'" (kindOf .)) }}
+  {{- end }}
+  {{- if ne (len .) 2 }}
+    {{- fail (printf "[base.net.cidr.contains] parameter: must contain 2 elements (cidr, value), got '%d'" (len .)) }}
+  {{- end }}
+
+  {{- $const := include "base.env" "" | fromYaml }}
+  {{- $cidr := include "base.net.cidr" (index . 0) }}
+  {{- $value := include "base.net.cidr" (index . 1) }}
+
+  {{- $cidrParts := splitList "/" $cidr }}
+  {{- $valueParts := splitList "/" $value }}
+  {{- $cidrAddress := index $cidrParts 0 }}
+  {{- $valueAddress := index $valueParts 0 }}
+  {{- if not (mustRegexMatch $const.NET.IPV4 $cidrAddress) }}
+    {{- fail (printf "[base.net.cidr.contains] cidr: must be IPv4 CIDR, got '%s'" $cidr) }}
+  {{- end }}
+  {{- if not (mustRegexMatch $const.NET.IPV4 $valueAddress) }}
+    {{- fail (printf "[base.net.cidr.contains] value: must be IPv4 CIDR, got '%s'" $value) }}
+  {{- end }}
+
+  {{- $cidrPrefix := atoi (index $cidrParts 1) }}
+  {{- $valuePrefix := atoi (index $valueParts 1) }}
+
+  {{- /* 地址段转为 32 位位串: 四段八位组按 2^24、2^16、2^8、2^0 权重求和后以 %032b 展开，前缀位比较无需掩码运算。 */ -}}
+  {{- $cidrOctets := splitList "." $cidrAddress }}
+  {{- $valueOctets := splitList "." $valueAddress }}
+  {{- $cidrBits := printf "%032b" (add (mul (atoi (index $cidrOctets 0)) 16777216) (mul (atoi (index $cidrOctets 1)) 65536) (mul (atoi (index $cidrOctets 2)) 256) (atoi (index $cidrOctets 3))) }}
+  {{- $valueBits := printf "%032b" (add (mul (atoi (index $valueOctets 0)) 16777216) (mul (atoi (index $valueOctets 1)) 65536) (mul (atoi (index $valueOctets 2)) 256) (atoi (index $valueOctets 3))) }}
+
+  {{- if and (ge $valuePrefix $cidrPrefix) (eq (substr 0 $cidrPrefix $cidrBits) (substr 0 $cidrPrefix $valueBits)) }}
+    {{- "true" }}
+  {{- else }}
+    {{- "false" }}
+  {{- end }}
+{{- end }}
