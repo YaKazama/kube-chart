@@ -130,6 +130,86 @@
 
 
 {{- /*
+  有符号整数类型校验：接受 int/int64、无小数 float64 或带符号十进制整数字符串。
+
+  行为:
+    - int / int64: 通过 printf "%d" 转为十进制
+    - float64: 仅当无小数部分且在 int64 范围内时转为十进制整数；小数或越界 float64 中断，不做四舍五入
+    - 字符串: 先 trim；去除后必须匹配 TYPES.INT（[+-]?[0-9]+），按符号、前导零与 int64 闭区间归一化为十进制整数字符串；trim 后为空、仅符号或非数字字符串中断
+    - 其他类型: 渲染中断
+
+  入参: int、int64、无小数 float64 或带符号十进制整数字符串。
+
+  边界:
+    - 字符串复用 TYPES.INT 校验形态、TYPES.ZERO 折叠前导零；去除 `+`，`-0` 与 `+0` 归一化为 `0`。
+    - 取值范围为 int64 闭区间 [-9223372036854775808, 9223372036854775807]；越界字符串与 float64 中断并给出允许范围。
+    - 业务范围仍由调用方或 base.int.range 负责；字符串与 float64 越界时以 [base.signedInt] 前缀中断。
+
+  返回值: 十进制整数文本；非法输入时中断渲染。
+
+  示例:
+    {{- include "base.signedInt" 42 }}      // 42
+    {{- include "base.signedInt" -42 }}     // -42
+    {{- include "base.signedInt" 3.0 }}     // 3
+    {{- include "base.signedInt" "0012" }}  // 12
+    {{- include "base.signedInt" "+3" }}    // 3
+    {{- include "base.signedInt" "-007" }}  // -7
+    {{- include "base.signedInt" "-0" }}    // 0
+    {{- include "base.signedInt" "1.5" }}   // [base.signedInt] expected integer string, got '1.5'
+    {{- include "base.signedInt" "9223372036854775808" }} // [base.signedInt] expected integer in range [-9223372036854775808, 9223372036854775807], got '9223372036854775808'
+*/ -}}
+{{- define "base.signedInt" -}}
+  {{- $type := kindOf . }}
+
+  {{- if or (eq $type "int") (eq $type "int64") }}
+    {{- printf "%d" . }}
+  {{- else if eq $type "float64" }}
+    {{- if ne . (floor .) }}
+      {{- fail (printf "[base.signedInt] expected integer, got '%v' (kind: float64)" .) }}
+    {{- end }}
+    {{- if or (ge . 9223372036854775808.0) (lt . -9223372036854775808.0) }}
+      {{- fail (printf "[base.signedInt] expected integer in range [-9223372036854775808, 9223372036854775807], got '%v' (kind: float64)" .) }}
+    {{- end }}
+    {{- printf "%.0f" . }}
+  {{- else if eq $type "string" }}
+    {{- $const := include "base.env" "" | fromYaml }}
+    {{- $value := trim . }}
+    {{- if or (eq $value "") (not (mustRegexMatch $const.TYPES.INT $value)) }}
+      {{- fail (printf "[base.signedInt] expected integer string, got '%v'" .) }}
+    {{- end }}
+    {{- $sign := "" }}
+    {{- $digits := $value }}
+    {{- if mustRegexMatch $const.TYPES.ZERO $value }}
+      {{- $sign = mustRegexReplaceAll $const.TYPES.ZERO $value "$1" }}
+      {{- $digits = mustRegexReplaceAll $const.TYPES.ZERO $value "$2" }}
+    {{- else if hasPrefix "-" $value }}
+      {{- $sign = "-" }}
+      {{- $digits = trimPrefix "-" $value }}
+    {{- else if hasPrefix "+" $value }}
+      {{- $digits = trimPrefix "+" $value }}
+    {{- end }}
+    {{- if eq $sign "+" }}
+      {{- $sign = "" }}
+    {{- end }}
+    {{- if eq $digits "" }}
+      {{- $digits = "0" }}
+      {{- $sign = "" }}
+    {{- end }}
+    {{- $limit := "9223372036854775807" }}
+    {{- if eq $sign "-" }}
+      {{- $limit = "9223372036854775808" }}
+    {{- end }}
+    {{- if or (gt (len $digits) (len $limit)) (and (eq (len $digits) (len $limit)) (gt $digits $limit)) }}
+      {{- fail (printf "[base.signedInt] expected integer in range [-9223372036854775808, 9223372036854775807], got '%v'" .) }}
+    {{- end }}
+    {{- printf "%s%s" $sign $digits }}
+  {{- else }}
+    {{- fail (printf "[base.signedInt] expected int/int64, integer-valued float64, or signed integer string, got '%v' (kind: %s)" . $type) }}
+  {{- end }}
+{{- end }}
+
+
+{{- /*
   正整数类型校验：接受非负 int/int64、无小数 float64 或正整数字符串。
 
   行为:

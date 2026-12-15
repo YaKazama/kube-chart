@@ -35,6 +35,7 @@
 - `base.scalar` 对 `base.get` 原始文本或等价 YAML 标量文本执行一次 YAML 标量解码，返回含 `kind` 与 `value` 的 map；string 保留字面值，bool 输出 `true`/`false`，整数输出十进制，整数值 float64 输出十进制整数；map、list 与非法标量中断。
 - `base.scalar.bool` 接受 raw string 或 `list [raw, insensitive]`，空值输出空字符串，其余输入经解码后交 `base.bool`；`insensitive` 控制字符串大小写。
 - `base.scalar.int` 接受 raw string 或 `list [raw, allowQuoted]`，空值输出空字符串，其余输入经解码后交 `base.int`；`allowQuoted=false` 时带引号整数字符串保持中断。`base.int` 仅接受无符号十进制整数字符串。
+- `base.signedInt` 接受 `int`、`int64`、无小数 `float64` 或去除首尾空白后匹配 `^[+-]?[0-9]+$` 的十进制整数字符串；字符串折叠前导零、去除 `+`、将 `-0`/`+0` 归一化为 `0`，并按 int64 闭区间 `[-9223372036854775808, 9223372036854775807]` 校验；返回十进制整数文本，小数、越界、空串、非数字与其他类型以 `[base.signedInt]` 前缀中断。
 - `base.scalar.rollingUpdate` 接受 raw string，空值输出空字符串，其余输入经解码后交 `base.rollingUpdate`。
 - `base.normalize.numbers` 接受 `dict "v" <value>` 并原地更新 `v`，递归把 map/slice 中的整数值 float64 归一化为 int64；不负责字段语义与渲染。
 - 字符串字段优先使用 `base.string.normalize`；bool、int 与 IntOrString 字段使用对应 `base.scalar.*` 能力；Quantity、文件模式与端口等混合类型使用 `base.scalar` 的 `kind`/`value` 后交既有校验器。
