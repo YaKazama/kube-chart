@@ -1,0 +1,199 @@
+# kube-chart / examples / ClusterRole.yaml
+# `rbac.clusterRole` values 数据结构示例（抽象格式，类型声明）。
+#
+# 推荐调用方式：本资源字段放 `.Values.ClusterRole`，通过 `Context` 注入。
+#   {{- $_ := set . "Context" .Values.ClusterRole -}}
+#   {{- include "rbac.clusterRole" . -}}
+#
+# 取值顺序由 base.get 统一维护：上下文自身 > .Context > .Values > .Values.global；
+# 同一数据源内：非空 `<key>Alias` > `<key>`，空别名回退规范键，别名不跨数据源。
+#
+# 本文件把字段集中在 `.Values.ClusterRole`；它们都可以原样上提到 `.Values`
+# 或 `.Values.global`（见下方两节），优先级更低，因此 `.Values` 中的字段
+# 天然是跨资源的全局默认值。
+#
+# 本文件不使用原生 Kubernetes ClusterRole map：ObjectMeta 字段与 aggregationRule、
+# rules 同层书写，不需要 apiVersion、kind、metadata 等外层包装，也不支持 `metadata`
+# 或 `spec` 嵌套写法：嵌套字段不会被读取。
+# 仅支持原生 map、array 与 string 结构，不提供抽象字符串简写。
+# 本文件只声明每个键的可用类型，不写具体取值，因此不能直接作为 values 渲染；
+# 渲染验证使用等价具体值。
+#
+# 注释约定：
+#   类型     写在值位置，如 <string>、<boolean>、<object>、<array<object>>；
+#   写法     抽象字符串或数组用 `<占位> [可选占位] (<子项>, ...)` 描述；
+#   分隔符   明确写出可用的分隔符；
+#   枚举     列出全部合法取值；
+#   校验     只写结论（如 RBAC 名称规则、≤ 253），不写正则表达式。
+#
+# 官方字段定义：Kubernetes API v1.36
+#   https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/
+# 完整子项：
+#   本资源形如 `#clusterrole-v1-rbac-authorization-k8s-io`，meta 组形如 `#objectmeta-v1-meta`，
+#   聚合规则形如 `#aggregationrule-v1-rbac-authorization-k8s-io`，
+#   规则形如 `#policyrule-v1-rbac-authorization-k8s-io`，
+#   选择器形如 `#labelselector-v1-meta`（表达式元素为 `#labelselectorrequirement-v1-meta`）。
+# 标注「完整子项」只说明去哪里查官方字段；模板实际支持范围仍以本文件列出的键为准。
+
+# ---------------------------------------------------------------------------
+# .Values.global：跨子 Chart 全局默认值（仅说明，字段统一写在 ClusterRole 下）
+# ---------------------------------------------------------------------------
+# `ClusterRole` 下的所有字段都支持原样提级到这里：优先级最低，可被本 Chart
+# 与所有子 Chart 复用；同一字段在多个层级出现时按优先级取值。
+
+# ---------------------------------------------------------------------------
+# .Values：本 Chart 共享默认值（仅说明，字段统一写在 ClusterRole 下）
+# ---------------------------------------------------------------------------
+# `ClusterRole` 下的所有字段同样可以原样提级到这里，优先级高于 `.Values.global`、
+# 低于 `.Context`。
+
+# ---------------------------------------------------------------------------
+# .Values.ClusterRole：本资源字段（通过 Context 注入）
+# ---------------------------------------------------------------------------
+ClusterRole:
+  # 完整子项：`#clusterrole-v1-rbac-authorization-k8s-io`（本资源）；本文件只列模板支持的键。
+
+  # -------------------------------------------------------------------------
+  # ObjectMeta
+  # -------------------------------------------------------------------------
+  # 完整子项：`#objectmeta-v1-meta`。
+
+  # 名称候选按 fullname > name 取值；两者均缺失或为空时中断。
+  # 最终名称按 RBAC 名称规则校验：去除空白并保留大小写；
+  #   字符仅限字母、数字与 `.` `_` `:` `-`，首尾必须为字母或数字，≤ 253；
+  #   生成名称不参与本资源的名称判定。
+
+  # fullname（string，可选）：资源全名，优先级高于 name。
+  # 优先级：同级 fullnameAlias > fullname。
+  # 校验：RBAC 名称规则，≤ 253。
+  # fullname: <string>
+
+  # name（string，与 fullname 至少提供一个）：ClusterRole 名称。
+  # 优先级：同级 nameAlias > name。
+  # 校验：RBAC 名称规则，≤ 253。
+  name: <string>
+
+  # generateName（string，可选）：按 definitions.objectMeta 契约生成名称，但本模板要求
+  #   metadata 必须含 name，因此仅提供 generateName 时仍以 metadata.name 缺失中断；
+  #   与 name 同时提供时被忽略。校验：RFC1035 标签，≤ 63。
+  # generateName: <string>
+
+  # labels（object<string,string>，可选）：通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签，
+  #   名称含 `:`、超过 63 字符或首尾非字母数字等不满足标签值规则时不输出该标签。
+  #   值必须为 string，非法值中断。
+  # 优先级：labels > helmLabels > .Values.global.labels；同级 labelsAlias > labels。
+  labels:
+    <string>: <string>
+
+  # helmLabels（boolean，可选）：输出 Helm 标准标签；同名键由 labels 覆盖。
+  # 优先级：labels > helmLabels。枚举：true | false。
+  # helmLabels: <boolean>
+
+  # justNameLabel（boolean，可选）：仅输出 name 标签，忽略 labels 与 helmLabels。
+  # 优先级：justNameLabel > labels > helmLabels。枚举：true | false。
+  # justNameLabel: <boolean>
+
+  # annotations（object<string,string>，可选）：ClusterRole 注解；值必须为 string，非 string 中断。
+  # 优先级：同级 annotationsAlias > annotations > .Values.global.annotations。
+  annotations:
+    <string>: <string>
+
+  # ClusterRole 为集群级资源，模板不输出 namespace；输入 namespace 被忽略。
+
+  # -------------------------------------------------------------------------
+  # AggregationRule
+  # -------------------------------------------------------------------------
+  # 完整子项：`#aggregationrule-v1-rbac-authorization-k8s-io`。
+
+  # aggregationRule（object，可选）：描述如何聚合其他 ClusterRole 的规则。
+  # 缺失、null 或空对象 `{}` 时不输出该字段。
+  # 非 object 类型时中断并指出 aggregationRule。
+  # 非空对象委托 definitions.aggregationRule；其 clusterRoleSelectors 缺失、
+  #   null 或为空数组时返回空内容，此时本模板不输出 aggregationRule。
+  aggregationRule:
+    # clusterRoleSelectors（array<object>，可选）：用于选择被聚合 ClusterRole 的标签选择器集合。
+    # 缺失、null 或为空数组时不输出该字段。
+    # 非 array 或元素非 object 时中断并指出 clusterRoleSelectors。
+    # 元素为空对象 `{}` 时保留并输出 `{}`，表示匹配所有对象（代表全部 ClusterRole），
+    #   不得作为空结果丢弃。
+    # 非空元素委托 definitions.labelSelector 渲染，沿用其 matchLabels 必填非空等失败边界。
+    # 渲染结果按完全相等去重并保留首次出现顺序；去重后为空时不输出 clusterRoleSelectors。
+    # 完整子项：`#labelselector-v1-meta`。
+    clusterRoleSelectors:
+      # 每个元素为 LabelSelector，字段顺序固定为 matchExpressions、matchLabels。
+      - # 空对象 `{}` 直接作为生效选择器输出。
+        # matchLabels（object<string,string>，非空 selector 时必填）：精确匹配标签。
+        # 优先级：同级 matchLabelsAlias > matchLabels。
+        # 写法：`<键>: <值>`，键为标签键 `<prefix>/<name>`，值为 ≤ 63 个字母、数字与 - _ .。
+        matchLabels:
+          <string>: <string>
+
+        # matchExpressions（array<string|object>，可选）：标签表达式；字符串简写或原生对象。
+        # 优先级：同级 matchExpressionsAlias > matchExpressions。
+        # 字符串写法（三选一）：
+        #   相等/不等   `<key> = <value>`、`<key> == <value>`、`<key> != <value>`
+        #   集合        `<key> in (<v1>, <v2>)`、`<key> notin (<v1>, <v2>)`
+        #   存在        `<key>`（Exists）、`!<key>`（DoesNotExist）
+        # 分隔符：key 与运算符之间为空白（`=`、`!=` 两侧可省略空白）；括号内为逗号。
+        # 枚举：operator = In | NotIn | Exists | DoesNotExist。
+        # matchExpressions:
+        #   - "<string | object>"
+
+  # -------------------------------------------------------------------------
+  # rules
+  # -------------------------------------------------------------------------
+
+  # rules（array<object>，可选）：ClusterRole 的权限规则集合。
+  # 缺失、null 或为空数组时不输出该字段。
+  # 非 array 或元素非 object 时中断并指出 rules。
+  # 每个元素委托 definitions.policyRule 渲染；空结果丢弃，按渲染后的完全相等去重并
+  #   保留首次出现顺序；去重后为空时不输出 rules。
+  # 完整子项：`#policyrule-v1-rbac-authorization-k8s-io`。
+  rules:
+    # 每个元素为 PolicyRule，字段顺序固定为 apiGroups、nonResourceURLs、
+    #   resourceNames、resources、verbs；五个字段均可选，各自同级 `<字段>Alias` 隐式生效。
+    - # apiGroups（array<string>，可选）：包含规则的 API 组；`""` 表示 core API group，
+        #   `"*"` 表示所有 API 组。
+        # 元素去首尾空白后保留显式空字符串并去重；清洗后非空（含仅由 `""` 组成）时输出，
+        #   显式 `""` 渲染为列表项 `""`。
+        # 缺失、null、空数组或清洗后为空时不输出该字段；非 array 或元素非 string 时中断。
+        apiGroups:
+          - <string>
+
+        # nonResourceURLs（array<string>，可选）：非资源 URL 路径集合。
+        # 元素去首尾空白、去空去重后非空时输出；非 array 或元素非 string 时中断。
+        # 清洗后非空时与 apiGroups、resourceNames、resources 互斥：任一同时非空则中断
+        #   并指出 nonResourceURLs。
+        # 通配符 `*` 仅允许作为完整最后一段：元素等于 `*`，或以 `/*` 结尾且此前不含 `*`；
+        #   如 `/healthz/*`、`*` 合法，`/api/*/pods`、`/api*` 中断。
+        # nonResourceURLs:
+        #   - <string>
+
+        # resourceNames（array<string>，可选）：规则适用的资源名称白名单。
+        # 元素去首尾空白、去空去重后非空时输出；非 array 或元素非 string 时中断。
+        # 清洗后非空且 nonResourceURLs 非空时中断（互斥）。
+        resourceNames:
+          - <string>
+
+        # resources（array<string>，可选）：规则适用的资源列表；`"*"` 表示所有资源。
+        # 元素去首尾空白、去空去重后非空时输出；非 array 或元素非 string 时中断。
+        # 清洗后非空且 nonResourceURLs 非空时中断（互斥）。
+        resources:
+          - <string>
+
+        # verbs（array<string>，可选）：规则适用的动作列表；`"*"` 表示所有动作。
+        # 元素去首尾空白、去空去重后非空时输出；非 array 或元素非 string 时中断。
+        verbs:
+          - <string>
+
+    # 五个字段均缺失、null、为空数组或清洗后为空时，definitions.policyRule 返回空内容，
+    #   该规则元素被丢弃；全部规则都被丢弃时不输出 rules。
+    # 上方同时列出 `apiGroups`、`resourceNames`、`resources` 仅示意字段与类型；
+    #   经 `apiGroups`/`resourceNames`/`resources` 的 API 资源规则与 `nonResourceURLs` 互斥。
+
+  # 输出顺序固定为 apiVersion、kind、aggregationRule、metadata、rules；
+  # metadata 内固定为 annotations、generateName、labels、name（不含 namespace）；
+  # aggregationRule 内固定为 clusterRoleSelectors；
+  # clusterRoleSelectors 元素内固定为 matchExpressions、matchLabels；
+  # rules 元素内固定为 apiGroups、nonResourceURLs、resourceNames、resources、verbs；
+  # 不输出 status、文档分隔符或其他资源。

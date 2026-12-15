@@ -579,3 +579,91 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - 非空 `selector` 委托 `definitions.labelSelector`，其 `matchLabels` 必填且不得为空；`matchExpressions` 支持字符串简写与原生对象，枚举为 `In`、`NotIn`、`Exists`、`DoesNotExist`。
 - `unhealthyPodEvictionPolicy` 缺失、为 `null` 或为空字符串时不输出，由 API 采用 `IfHealthyBudget` 默认行为；输入大小写不敏感地归一化为 `AlwaysAllow` 或 `IfHealthyBudget`（输出官方拼写），其他取值与非 string 标量中断，失败信息列出允许值。
 - 输出顺序为 `apiVersion → kind → metadata → spec`；`metadata` 内固定为 `annotations → generateName → labels → name → namespace`；`spec` 内固定为 `maxUnavailable → minAvailable → selector → unhealthyPodEvictionPolicy`；`selector` 内为 `matchExpressions → matchLabels`；不输出 `status`。
+
+## `rbac.clusterRole`
+
+[`ClusterRole.yaml`](ClusterRole.yaml) 是 `rbac.clusterRole` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.ClusterRole`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.ClusterRole -}}
+{{- include "rbac.clusterRole" . -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `aggregationRule`、`rules` 同层书写，不需要 `metadata`、`spec` 外层包装；不支持抽象字符串简写。
+- `metadata.name` 必填：`fullname` 与 `name` 均缺失或为空时中断；仅提供 `generateName` 无法渲染。名称按 RBAC 名称规则校验：去空白并保留大小写，字符仅限字母、数字与 `.` `_` `:` `-`，首尾必须为字母或数字，≤ 253。
+- ClusterRole 为集群级资源，`metadata` 不输出 `namespace`，输入 `namespace` 被忽略。
+- `aggregationRule` 可选：缺失、`null` 或空对象不输出；非 object 类型中断。非空时委托 `definitions.aggregationRule`，其 `clusterRoleSelectors` 缺失、`null` 或空数组时返回空内容，此时不输出 `aggregationRule`。
+- `clusterRoleSelectors` 元素为空对象 `{}` 时保留并输出 `{}`（匹配所有对象，代表全部 ClusterRole），不得丢弃；非空元素委托 `definitions.labelSelector`，`matchLabels` 必填非空，`matchExpressions` 支持字符串简写与原生对象，枚举为 `In`、`NotIn`、`Exists`、`DoesNotExist`。选择器按渲染结果完全相等去重并保留首次出现顺序。
+- `rules` 可选：非 array 或元素非 object 时中断；逐项委托 `definitions.policyRule`，空结果丢弃，按渲染结果去重并保持首次出现顺序，去重后为空时不输出 `rules`。
+- `definitions.policyRule` 五个字段均可选：`apiGroups` 去首尾空白后保留显式空字符串 `""`（core API group）并去重，其余字段去空去重；非 array 或元素非 string 时中断。`nonResourceURLs` 与 `apiGroups`、`resourceNames`、`resources` 互斥；`*` 仅允许作为完整最后一段（元素等于 `*`，或以 `/*` 结尾且此前不含 `*`），非法位置中断。
+- 输出顺序为 `apiVersion → kind → aggregationRule → metadata → rules`；`metadata` 内为 `annotations → generateName → labels → name` 且不含 `namespace`；`aggregationRule` 内为 `clusterRoleSelectors`；`rules` 元素内为 `apiGroups → nonResourceURLs → resourceNames → resources → verbs`；不输出 `status`。
+
+## `rbac.clusterRoleBinding`
+
+[`ClusterRoleBinding.yaml`](ClusterRoleBinding.yaml) 是 `rbac.clusterRoleBinding` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.ClusterRoleBinding`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.ClusterRoleBinding -}}
+{{- include "rbac.clusterRoleBinding" . -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `roleRef`、`subjects` 同层书写，不需要 `metadata` 外层包装；不支持抽象字符串简写。
+- `metadata.name` 必填：`fullname` 与 `name` 均缺失或为空时中断；仅提供 `generateName` 无法渲染。名称按 RBAC 名称规则校验：去空白并保留大小写，字符仅限字母、数字与 `.` `_` `:` `-`，首尾必须为字母或数字，≤ 253。
+- ClusterRoleBinding 为集群级资源，`metadata` 不输出 `namespace`，输入 `namespace` 被忽略。
+- `roleRef` 必填：缺失、`null`、空对象或非 object 类型时中断并指出 `roleRef`；非空对象委托 `definitions.roleRef`，`kind` 与 `name` 必填，`apiGroup` 可选且不补默认值，也不校验格式。
+- `subjects` 可选：非 array 或元素非 object 时中断；逐项委托 `old.subject`，按渲染结果完全相等去重并保留首次出现顺序，为空时不输出。`old.subject` 中 `kind` 与 `name` 必填，`kind` 大小写不敏感归一化为 `User`、`Group` 或 `ServiceAccount`；`ServiceAccount` 要求 `namespace` 非空且禁止非空 `apiGroup`，`User` 或 `Group` 禁止非空 `namespace`，且不自动补默认 `apiGroup`。
+- 输出顺序为 `apiVersion → kind → metadata → roleRef → subjects`；`metadata` 内为 `annotations → generateName → labels → name` 且不含 `namespace`；`roleRef` 内为 `apiGroup → kind → name`；`subjects` 元素内为 `apiGroup → kind → name → namespace`；不输出 `status`。
+
+## `rbac.role`
+
+[`Role.yaml`](Role.yaml) 是 `rbac.role` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.Role`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.Role -}}
+{{- include "rbac.role" . -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `rules` 同层书写，不需要 `metadata`、`spec` 外层包装；不支持抽象字符串简写。
+- `metadata.name` 必填：`fullname` 与 `name` 均缺失或为空时中断；仅提供 `generateName` 无法渲染。名称按 RBAC 名称规则校验：去空白并保留大小写，字符仅限字母、数字与 `.` `_` `:` `-`，首尾必须为字母或数字，≤ 253；Role 为命名空间级资源，`namespace` 缺失时输出 `default`。
+- `rules` 可选，处理规则与 `rbac.clusterRole` 相同：非 array 或元素非 object 时中断；逐项委托 `definitions.policyRule`，空结果丢弃，按渲染结果去重并保持首次出现顺序，去重后为空时不输出。
+- `definitions.policyRule` 五个字段均可选：`apiGroups` 保留显式空字符串 `""` 并去重，其余字段去空去重；`nonResourceURLs` 与 `apiGroups`、`resourceNames`、`resources` 互斥；`*` 仅允许作为完整最后一段。
+- 输出顺序为 `apiVersion → kind → metadata → rules`；`metadata` 内为 `annotations → generateName → labels → name → namespace`；`rules` 元素内为 `apiGroups → nonResourceURLs → resourceNames → resources → verbs`；不输出 `status`。
+
+## `rbac.roleBinding`
+
+[`RoleBinding.yaml`](RoleBinding.yaml) 是 `rbac.roleBinding` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.RoleBinding`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.RoleBinding -}}
+{{- include "rbac.roleBinding" . -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `roleRef`、`subjects` 同层书写，不需要 `metadata` 外层包装；不支持抽象字符串简写。
+- `metadata.name` 必填：`fullname` 与 `name` 均缺失或为空时中断；仅提供 `generateName` 无法渲染。名称按 RBAC 名称规则校验：去空白并保留大小写，字符仅限字母、数字与 `.` `_` `:` `-`，首尾必须为字母或数字，≤ 253；RoleBinding 为命名空间级资源，`namespace` 缺失时输出 `default`。
+- `roleRef` 必填：缺失、`null`、空对象或非 object 类型时中断并指出 `roleRef`；非空对象委托 `definitions.roleRef`，`kind` 与 `name` 必填，`apiGroup` 可选且不补默认值，也不校验格式。
+- `subjects` 可选：非 array 或元素非 object 时中断；逐项委托 `old.subject`，按渲染结果完全相等去重并保留首次出现顺序，为空时不输出。`old.subject` 中 `kind` 与 `name` 必填，`kind` 大小写不敏感归一化为 `User`、`Group` 或 `ServiceAccount`；`ServiceAccount` 要求 `namespace` 非空且禁止非空 `apiGroup`，`User` 或 `Group` 禁止非空 `namespace`，且不自动补默认 `apiGroup`。
+- 输出顺序为 `apiVersion → kind → metadata → roleRef → subjects`；`metadata` 内为 `annotations → generateName → labels → name → namespace`；`roleRef` 内为 `apiGroup → kind → name`；`subjects` 元素内为 `apiGroup → kind → name → namespace`；不输出 `status`。
