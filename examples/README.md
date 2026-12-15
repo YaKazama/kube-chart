@@ -691,3 +691,52 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `preemptionPolicy` 可选：大小写不敏感归一化为 `Never` 或 `PreemptLowerPriority`（输出官方拼写）；缺失、`null`、空字符串或仅空白时不输出，不补 API 默认值；其他取值与非 string 标量中断，失败信息列出允许值。
 - `value` 必填：接受原生整数、无小数浮点与带正负号的纯数字字符串，经 `base.signedInt` 归一化后校验 `-2147483648` 到 `1000000000` 闭区间，输出 integer；越界、小数、非数字字符串与 bool/array/map 中断，缺失、`null`、空字符串或仅空白字符串同样中断。
 - 输出顺序为 `apiVersion → kind → description → globalDefault → metadata → preemptionPolicy → value`；`metadata` 内为 `annotations → generateName → labels → name` 且不含 `namespace`；不输出 `status`。
+
+## `storage.storageClass`
+
+[`StorageClass.yaml`](StorageClass.yaml) 是 `storage.storageClass` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.StorageClass`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.StorageClass -}}
+{{- include "storage.storageClass" . -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `allowVolumeExpansion`、`allowedTopologies`、`mountOptions`、`parameters`、`provisioner`、`reclaimPolicy`、`volumeBindingMode` 同层书写，不需要 `metadata` 外层包装。
+- StorageClass 为集群级资源，`metadata` 不输出 `namespace`，输入 `namespace` 被忽略；`metadata` 必须可生成有效内容：`name` 或 `fullname` 至少提供一个，或仅提供 `generateName` 时同时提供有效 `labels` / `helmLabels`；名称按 RFC1035 标签校验，大写转为小写，下划线中断。
+- `provisioner` 必填：缺失、`null`、空字符串或仅空白时中断；去除首尾空白后输出，不校验格式与长度。
+- `allowVolumeExpansion` 可选：接受 boolean 或字符串 `true` / `false`，显式 `false` 也输出；缺失、`null`、空字符串或仅空白时不输出；其他取值或类型中断。
+- `allowedTopologies` 可选：缺失、`null`、空数组或清洗后无有效 term 时不输出；非数组、元素既非 string 也非 object、字符串条目缺少 values 段时中断。字符串条目按逗号或空白拆分，第 1 段为 key、其余段为 values，每个字符串条目生成仅含单个 requirement 的 `TopologySelectorTerm`；对象条目按原生 `TopologySelectorTerm` 处理；空白字符串条目与空 term 被移除，结果去重后输出。
+- `allowedTopologies` 的 `TopologySelectorLabelRequirement`：`key` 必填并按标签键语法校验；`values` 必填非空 string array，去首尾空白、去空去重后输出，不额外校验标签值语法。
+- `mountOptions` 可选：只接受 string array，元素去首尾空白、去空并去重后非空时输出；非数组或元素非 string 时中断；不校验选项内容。
+- `parameters` 可选：`map[string]string`，空对象不输出，非 object 或键值非 string 时中断；不限制空键、条目数量与累计大小。
+- `reclaimPolicy` 可选：大小写不敏感归一化为 `Delete`、`Recycle` 或 `Retain`；缺失或空白时不输出，非法值中断。
+- `volumeBindingMode` 可选：大小写不敏感归一化为 `Immediate` 或 `WaitForFirstConsumer`；缺失或空白时不输出，非法值中断。
+- 输出顺序为 `apiVersion → kind → allowVolumeExpansion → allowedTopologies → metadata → mountOptions → parameters → provisioner → reclaimPolicy → volumeBindingMode`；`metadata` 内为 `annotations → generateName → labels → name` 且不含 `namespace`；不输出 `status`。
+
+## `storage.volumeAttributesClass`
+
+[`VolumeAttributesClass.yaml`](VolumeAttributesClass.yaml) 是 `storage.volumeAttributesClass` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.VolumeAttributesClass`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.VolumeAttributesClass -}}
+{{- include "storage.volumeAttributesClass" . -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `driverName`、`parameters` 同层书写，不需要 `metadata` 外层包装。
+- VolumeAttributesClass 为集群级资源，`metadata` 不输出 `namespace`，输入 `namespace` 被忽略；`metadata` 必须可生成有效内容：`name` 或 `fullname` 至少提供一个，或仅提供 `generateName` 时同时提供有效 `labels` / `helmLabels`；名称按 RFC1035 标签校验，大写转为小写，下划线中断。
+- `driverName` 必填：缺失、`null`、空字符串或仅空白时中断；去除首尾空白后输出，不校验驱动名格式与长度。
+- `parameters` 必填且为非空 `map[string]string`：缺失、`null`、空对象、非 object、空键（去首尾空白后为空）或键值非 string 时中断；值允许空字符串。
+- `parameters` 条目数不超过 512，所有键与值的 UTF-8 字节长度累计不超过 262144；键名仅用于判空，输出保留原始键名与值。
+- 输出顺序为 `apiVersion → kind → driverName → metadata → parameters`；`metadata` 内为 `annotations → generateName → labels → name` 且不含 `namespace`；不输出 `status`。
