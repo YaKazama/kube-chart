@@ -667,3 +667,27 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `roleRef` 必填：缺失、`null`、空对象或非 object 类型时中断并指出 `roleRef`；非空对象委托 `definitions.roleRef`，`kind` 与 `name` 必填，`apiGroup` 可选且不补默认值，也不校验格式。
 - `subjects` 可选：非 array 或元素非 object 时中断；逐项委托 `old.subject`，按渲染结果完全相等去重并保留首次出现顺序，为空时不输出。`old.subject` 中 `kind` 与 `name` 必填，`kind` 大小写不敏感归一化为 `User`、`Group` 或 `ServiceAccount`；`ServiceAccount` 要求 `namespace` 非空且禁止非空 `apiGroup`，`User` 或 `Group` 禁止非空 `namespace`，且不自动补默认 `apiGroup`。
 - 输出顺序为 `apiVersion → kind → metadata → roleRef → subjects`；`metadata` 内为 `annotations → generateName → labels → name → namespace`；`roleRef` 内为 `apiGroup → kind → name`；`subjects` 元素内为 `apiGroup → kind → name → namespace`；不输出 `status`。
+
+## `scheduling.priorityClass`
+
+[`PriorityClass.yaml`](PriorityClass.yaml) 是 `scheduling.priorityClass` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.PriorityClass`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.PriorityClass -}}
+{{- include "scheduling.priorityClass" . -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `description`、`globalDefault`、`preemptionPolicy`、`value` 同层书写，不需要 `metadata` 外层包装。
+- `metadata.name` 必填：`fullname` 与 `name` 均缺失或为空时中断；仅提供 `generateName` 无法渲染。名称按 RFC1035 标签校验，大写转为小写，下划线中断。
+- PriorityClass 为集群级资源，`metadata` 不输出 `namespace`，输入 `namespace` 被忽略。
+- `description` 可选：按 YAML 标量语义解码并去除首尾空白，缺失、`null`、空字符串或仅空白时不输出；非 string 标量中断。
+- `globalDefault` 可选：接受 boolean 或字符串 `true` / `false`，显式 `false` 也输出；无法归一化为布尔值时中断。
+- `preemptionPolicy` 可选：大小写不敏感归一化为 `Never` 或 `PreemptLowerPriority`（输出官方拼写）；缺失、`null`、空字符串或仅空白时不输出，不补 API 默认值；其他取值与非 string 标量中断，失败信息列出允许值。
+- `value` 必填：接受原生整数、无小数浮点与带正负号的纯数字字符串，经 `base.signedInt` 归一化后校验 `-2147483648` 到 `1000000000` 闭区间，输出 integer；越界、小数、非数字字符串与 bool/array/map 中断，缺失、`null`、空字符串或仅空白字符串同样中断。
+- 输出顺序为 `apiVersion → kind → description → globalDefault → metadata → preemptionPolicy → value`；`metadata` 内为 `annotations → generateName → labels → name` 且不含 `namespace`；不输出 `status`。
