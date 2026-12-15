@@ -82,3 +82,4 @@ updated_at: "<UTC RFC 3339 时间>"
 - 归档目标已存在时停止，不覆盖既有归档。
 - 归档摘要输出到会话；除非当前 change 的正式制品明确要求，否则不创建额外 verification、sync 或 summary 记录。
 - 历史归档可以保留旧工作流结构和 frontmatter，但不能替代当前活动 change 的意图或执行契约。
+- 归档 change 默认只读；确需修改时必须获得用户明确授权，并在同一动作同步更新 draft、spec、design、tasks 及对应代码与验证事实；未获授权的归档内容变更改为新建 change。
