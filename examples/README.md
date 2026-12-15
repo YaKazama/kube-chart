@@ -740,3 +740,28 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `parameters` 必填且为非空 `map[string]string`：缺失、`null`、空对象、非 object、空键（去首尾空白后为空）或键值非 string 时中断；值允许空字符串。
 - `parameters` 条目数不超过 512，所有键与值的 UTF-8 字节长度累计不超过 262144；键名仅用于判空，输出保留原始键名与值。
 - 输出顺序为 `apiVersion → kind → driverName → metadata → parameters`；`metadata` 内为 `annotations → generateName → labels → name` 且不含 `namespace`；不输出 `status`。
+
+## `storagemigration.storageVersionMigration`
+
+[`StorageVersionMigration.yaml`](StorageVersionMigration.yaml) 是 `storagemigration.storageVersionMigration` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.StorageVersionMigration`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.StorageVersionMigration -}}
+{{- include "storagemigration.storageVersionMigration" . -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `resource` 同层书写，不需要 `metadata`、`spec` 外层包装；`storagemigration.storageVersionMigrationSpec` 也从同一层读取 `resource`，`spec` 嵌套写法不被读取。
+- StorageVersionMigration 为集群级资源，`metadata` 不输出 `namespace`，输入 `namespace` 被忽略；`metadata` 必须可生成有效内容：`name` 或 `fullname` 至少提供一个，或仅提供 `generateName` 时同时提供有效 `labels` / `helmLabels`；名称按 RFC1035 标签校验，大写转为小写，下划线中断。
+- `spec` 只在有输出时渲染：`resource` 缺失、`null`、空字符串或仅空白时，模板只输出 `apiVersion`、`kind`、`metadata`，不输出 `spec` 键。
+- `resource` 可选，接受原生 `GroupResource` 对象或 `<resource> <group>` 抽象字符串；原生对象为空对象 `{}`、类型既非 object 也非 string 时中断；非 string 字段中断。
+- `resource` 抽象字符串固定 2 段，资源在前、API group 在后；段间分隔符为一个或多个空格或逗号，两者等价且可混用，首尾空白忽略。
+- 抽象字符串的空段必须显式写成 `""` 或 `''`（两段均为空值允许）；非空段必须为不含空格或逗号的裸 token，非空段带单引号或双引号时中断；段数不是 2、存在未加引号的空段（如 `pods,`、`,apps`）或无法分割为 2 段时中断。
+- `GroupResource` 的 `group` 与 `resource` 均必填且为 string：缺失、`null` 或非 string 时中断；显式空字符串允许并渲染为 `""`；按 YAML 标量语义解码并去除首尾空白，空白值输出 `""`，非空值保留原文，两个字段始终以双引号标量输出；不校验名称格式与枚举。
+- `GroupResource` 字段取值遵循四层来源优先级（上下文自身 > `.Context` > `.Values` > `.Values.global`）与同名 `<字段>Alias` 规则：同源内非空别名优先、空别名回退规范键、别名不跨来源；显式空字符串不阻止回退到低优先级非空值，低优先级空字符串按未提供处理；全部来源无取值但直接上下文存在非 `null` 的规范键或同级别名时输出 `""`，否则按必填缺失中断。
+- 输出顺序为 `apiVersion → kind → metadata → spec`；`metadata` 内为 `annotations → generateName → labels → name` 且不含 `namespace`；`spec` 内为 `resource`，`resource` 内为 `group → resource`；不输出 `status`。
