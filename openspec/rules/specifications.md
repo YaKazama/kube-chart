@@ -6,7 +6,7 @@
 - `/opsx:spec` 只从当前 draft 的明确意图和适用工程规则生成或校对规格；`/opsx:sync` 只按当前代码、测试和既有文档事实创建或同步规格。来源保护统一遵循 [`change-documents.md`](change-documents.md)。
 - 代码事实与当前规格不一致时，`/opsx:code` 和 `/opsx:verify` 必须报告影响；是实现偏差时修代码，是用户接受的行为变化时通过 `/opsx:sync` 受控同步，不得静默反写。
 - `openspec/specs/` 中已有的稳定能力规格不参与活动 change 的制品判断或自动同步；只有当前动作明确涉及该能力时，才读取精确目标规格。
-- `openspec/changes/archive/` 保存历史，不参与活动执行契约判断；`/opsx:docs` 与 `/opsx:ck:publish` 可以按各自职责读取。
+- `openspec/changes/archive/` 保存历史，不参与活动执行契约判断；`/opsx:docs` 与 `/opsx:ck:publish` 可以按各自职责按需读取，不得一次性读取全部归档制品。
 
 ## 稳定能力规格 frontmatter
 

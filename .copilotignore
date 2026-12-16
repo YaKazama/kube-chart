@@ -1,0 +1,4 @@
+# 大体积历史与静态快照不进入 Copilot 默认索引与检索
+openspec/changes/archive/
+openspec/references/kubernetes-api-v1.36.html
+openspec/references/regex_example.tpl
