@@ -16,3 +16,5 @@ openspec/
 ```
 
 归档目录中的旧 change 可以保留历史工作流产生的 frontmatter、`plan/` 或 `records/`，不得用其结构推断当前活动 change 的制品要求。
+
+`.copilotignore` 将 `openspec/changes/archive/` 和本地 API 快照排除在 Copilot 默认索引之外；它们仍是有效文件，只在对应命令明确需要时按精确范围读取。

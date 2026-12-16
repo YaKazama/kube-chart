@@ -13,14 +13,15 @@
 - 保持标准化、低幻觉、类型稳定和代码 DRY，并遵循 Helm 与 Kubernetes 最佳实践。
 - 使用中文；数字、英文与中文混排保留必要空格；文件引用使用工作区相对路径。
 - 变更文档的入口、归属和推断保护统一遵循 [`openspec/rules/change-documents.md`](openspec/rules/change-documents.md)，不得在其他层复述为第二套规则。
+- 大体积资源必须纳入 Git LFS 管理并同步维护 [`.gitattributes`](.gitattributes)，不得以普通 Git blob 提交：图版/设计源文件、压缩包、PDF、图片、音视频、3D/纹理、办公文档、模型/数据、二进制/字体、安装包/镜像、CAD/BIM/GIS、HTML/网页归档快照；未列出类型按兜底阈值判断（二进制或不可文本 diff 文件 `≥ 1 MB`，文本生成物 `≥ 5 MB`）。密钥、凭据、`.env`、临时构建产物直接禁止提交，不得通过 LFS 合规化。
 - 文件末尾有且仅有一个换行符。
 
 ## 上下文访问
 
-> 禁止过度读取文件
+> 禁止读取无关文件
 
 - 文件路径必须来自已读文档的明确链接、本文映射或已授权目录的文件清单。AI 会话命令名与文件名属于不同命名空间；不得通过增删或替换命令前后缀猜测文件名。缺少映射时，先查询真实文件列表，再读取已确认的路径。
-- 每个命令按 [`openspec/workflow.md`](openspec/workflow.md) 的动作模型、文件即状态和共享门禁原则，以及唯一命令定义读取信息；只读取完成当前职责所需的文件。
+- 每个命令按 [`openspec/workflow.md`](openspec/workflow.md) 的动作模型、文件即状态和共享门禁原则，以及唯一命令定义读取信息；按需读取约束读取哪些文件，已确认需要读取的小型控制上下文文件按工作流一次读完，不逐段试探；大型参考或数据文件只读取定位到的精确片段，不得整文件读取。
 - 搜索只用于确认真实文件名或在已授权文件中定位标识符；不得借此无目的通读其他 change 或归档内容。
 - 本地参考统一从 [`openspec/references/README.md`](openspec/references/README.md) 路由；版本特定事实必须先在其映射的本地镜像或快照中定位精确片段。本地内容足以确认事实时禁止发起 URL 请求，不得仅为刷新、复核或获取更完整上下文访问在线资源。
 - 仅当缺少会改变契约的版本特定事实，且本地参考缺失、不可读或精确片段仍不足时，才查询对应的精确官方资源；已由用户输入、当前规格、适用规则或本地参考确认的事实不得重复查询。参考资料不得扩张需求。
@@ -37,7 +38,7 @@
 | `/opsx:code <change-id>` | [`openspec/commands/code.md`](openspec/commands/code.md) | 按已确认制品生成或局部修改代码。 |
 | `/opsx:verify <change-id>` | [`openspec/commands/verify.md`](openspec/commands/verify.md) | 在 `/tmp/sd-kube-chart/` 新建的最小 application Chart 中实际执行 `helm template`。 |
 | `/opsx:sync <change-id>` | [`openspec/commands/sync.md`](openspec/commands/sync.md) | 把代码与测试事实反向同步到执行制品，并保持 draft 与 spec 对齐。 |
-| `/opsx:docs [change-id]` | [`openspec/commands/docs.md`](openspec/commands/docs.md) | 从指定 change 或全部归档内容生成最终用户文档。 |
+| `/opsx:docs [change-id]` | [`openspec/commands/docs.md`](openspec/commands/docs.md) | 从指定 change、稳定规格或按需读取的归档事实生成最终用户文档。 |
 | `/opsx:archive <change-id>` | [`openspec/commands/archive.md`](openspec/commands/archive.md) | 轻量核对、总结并归档 change。 |
 | `/opsx:ck:publish` | [`openspec/commands/ck-publish.md`](openspec/commands/ck-publish.md) | 对整个 Chart 执行发布检查。 |
 
