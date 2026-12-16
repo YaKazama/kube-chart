@@ -4,6 +4,7 @@
 
 ## 设计原则
 
+- 规则维护：新增或修改条款时必须同时合并或删除重复、冲突的旧条款；条款只写约束、边界与反例，不写逐行实现流程。
 - 尽早报错：必填缺失、类型非法或无法消解的冲突必须通过 `required` 或 `fail` 中断渲染。
 - 类型稳定：新 values 字段只定义一种公共类型；已有明确支持多类型的字段必须在上层归一化为 dict 后再委托。
 - 简洁高效：在不改变规格、类型、失败与隔离边界的前提下用最少配置点表达逻辑，不得过度防御编程或滥用 Helm/Sprig 内置函数。
@@ -86,6 +87,7 @@ base（公共模板）：只被调用，不调用其他目录
 | 扩展项目 | `extensions/<Project>` | `extensions/<Project>/Definitions` |
 
 - `base` 提供取值、校验、转换、序列化、路径、错误及 Kubernetes 基础值等无状态原子能力和项目级基础类型；只能依赖 `base` 内模板，不得感知或调用其他目录下的模板。
+- 新资源所需的通用校验与归一化先放在 `api-resources/Definitions` 所属定义内；两个及以上 API 组共用时才提升到 `base`。新增 `base.*` 能力时，design 必须将该依赖标为 `availability: unavailable`、`source: 无`、`operation: add`，并与实际实现一致。
 - `api-resources/Definitions` 保存 Kubernetes 原生 API 中可跨资源复用的结构；`api-resources/Old` 保存 Kubernetes 官方文档中同一结构名出现在多个 API 组的旧版/legacy 形态，二者平级，可互相调用。
 - `api-resources/<APIGroup>` 对齐 Kubernetes 官方 API；只有目标 API 字段确实嵌套其他 API 组结构时才允许跨组依赖，不得借此组合多个独立资源。
 - `cloud/<Provider>/Definitions` 与 `extensions/<Project>/Definitions` 分别保存所属域内可跨资源复用的结构；跨目录调用不改变模板与结构的归属域。
@@ -107,6 +109,7 @@ base（公共模板）：只被调用，不调用其他目录
 
 - 每个命名模板必须使用中文整体契约注释，且紧邻对应 `{{- define "x.y" -}}` 之前，不得写入 `define` 块内；契约内容和字段注释遵循 [`命名模板注释`](../references/template-snippets.md#命名模板注释)。
 - 直接渲染 Kubernetes API 字段时，每个字段必须在 `define` 块内、紧邻对应处理闭环之前使用中文注释；整体契约中的字段概述不得替代该注释。
+- 整体契约只写输出范围、类型/异常边界与委托关系，不复述取值、解析、校验、中断的逐步流程；字段注释只写字段名、官方 API 类型与一句话职责。
 - API 类型必须按官方字段表原样记录；Schema 约束与 Helm/Sprig 运行时类型不得替代或拼接为 API 类型。典型映射见 [`API 类型表达`](../references/template-snippets.md#api-类型表达)。
 - 新增或修改直接 `include` 时，被调用模板的 `define` 名称、传入上下文和最小返回边界必须由当前 spec、design 与适用规则唯一确定；否则不得生成执行契约。可以引用 design 标记为 unavailable 的被调用模板，但不得在当前 change 中创建未经授权的实现或占位 `define`。
 - 库 Chart 命名模板首尾不得输出 `---`，不得通过 `range` 自行拼接多个独立资源。
@@ -129,8 +132,8 @@ base（公共模板）：只被调用，不调用其他目录
 
 - Pod 安全相关模板默认启用 `runAsNonRoot: true` 和 `readOnlyRootFilesystem: true`，默认禁用 `privileged`、`hostNetwork` 等高危权限。
 - values、样例和文档不得硬编码密钥、令牌、证书或私钥。
-- `/opsx:code` 只对当前已变更 write boundary 执行空白、冲突标记、明显 Go Template 结构和文件末尾换行等静态检查，不扫描、lint 或渲染整个 Chart。
-- `/opsx:verify` 必须在 `/tmp/sd-kube-chart/` 新建最小 application Chart，加载当前 change 已变更模板及必要依赖并实际执行 `helm template`，不得复用或修改已有 Chart，也不得混入其他 change 的模板与 fixture。
+- `/opsx:code` 只负责编写 write boundary 内的正式代码，不执行静态检查、扫描、lint 或渲染整个 Chart。
+- `/opsx:verify` 的最小 application Chart 只能创建在 `/tmp/sd-kube-chart/<change-id>*`，只加载当前 change 已变更模板及必要依赖并实际执行 `helm template`；同一 change 可复用目录，不得混入其他 change 的模板与 fixture。
 - 最小 Chart 必须覆盖最小有效输入、较完整有效输入和关键失败输入；同名最小 fixture 只证明当前模板自身的调用和分支行为，不得表述为真实依赖集成通过。
 - `/opsx:ck:publish` 必须对整个 Chart 实际执行 `helm lint .`，并用仓库真实存在的 Helm 命令验证核心样例和关键失败输入；轻量静态检查、隔离 Chart、Markdown checklist、静态推断或臆造校验器不得替代该检查。
 - 临时验证文件只能创建于 `/tmp/sd-kube-chart/`，验证后保留由用户统一清理。

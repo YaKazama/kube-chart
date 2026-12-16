@@ -18,32 +18,32 @@
 
 ## 命名模板注释
 
-整体契约依次说明功能、行为、边界、入参、返回值和最小示例。直接渲染 Kubernetes API 字段时，行为按 API 字段顺序概述官方类型、渲染条件或委托关系；`define` 内的字段注释说明字段名称、官方类型和当前层功能，不重复处理闭环的内部细节。
+整体契约只写输出范围、类型/异常边界与委托关系，并覆盖功能、输入、返回值和最小示例；不复述取值、解析、校验、中断的逐步流程。直接渲染 Kubernetes API 字段时，行为按 API 字段顺序概述官方类型、渲染条件或委托关系；`define` 内的字段注释只写字段名、官方 API 类型与一句话职责。
+
+反例：在整体契约或字段注释中逐步复述 `base.get`、`fromYaml`、`base.string.normalize`、枚举归一与 `fail` 分支。
 
 ```gotemplate
 {{- /*
   渲染 Kubernetes ExampleSpec 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - labels (object, 可选): 非空时渲染，值必须为 string 类型。
-    - selector (LabelSelector, 必填): 委托 definitions.labelSelector 渲染。
+    - labels (object, 可选): 非空时渲染。
+    - selector (LabelSelector, 必填): 委托 definitions.labelSelector。
 
-  边界: 只输出当前层字段，不包含 spec 父键；selector 的结构校验由下层模板收口。
+  边界: 只输出当前层字段；selector 非法时中断；未定义键忽略。
 
-  入参: 上下文 map，可包含以下字段:
-    - labels   (object, 可选)        标签键值
-    - selector (LabelSelector, 必填) 标签选择器
+  入参: 上下文 map，包含 labels 与 selector。
 
-  返回值: 可嵌入 spec 下的 ExampleSpec YAML 字段片段。
+  返回值: ExampleSpec 的 YAML 字段片段。
 
   示例:
     {{- include "example.spec" . }}
 */ -}}
 {{- define "example.spec" -}}
-  {{- /* labels（object）: 非空时渲染并校验值为 string 类型。 */ -}}
+  {{- /* labels（object, 可选）: 标签键值。 */ -}}
   ...
 
-  {{- /* selector（LabelSelector）: 委托 definitions.labelSelector 渲染。 */ -}}
+  {{- /* selector（LabelSelector, 必填）: 标签选择器。 */ -}}
   ...
 {{- end }}
 ```
