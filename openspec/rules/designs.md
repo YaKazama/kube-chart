@@ -54,6 +54,8 @@
 
 - 技术目标必须唯一确定 capability、产物类型和 target；存在会改变行为或文件边界的未决项时不得创建设计。
 - 每个直接依赖必须记录 availability、source、operation、input、output 和 ownership。`existing` 必须对应真实精确 source；`unavailable` 必须由 spec 已锁定调用契约且明确不在本 change 实现。
+- 调用契约已记录于 [`../references/core-capabilities.md`](../references/core-capabilities.md) 或依赖模板契约注释的 `consume` 依赖，`input`、`output`、`ownership` 可引用该契约位置，只写本次调用的特定约束或差异；非 `consume` 操作或契约未记录的依赖仍完整记录六字段。
 - operation 由当前事实与目标状态比较得到：既有能力完全一致时为 `consume`；缺失且当前 change 明确负责新增时为 `add`；现状与目标不同但用户未授权共享行为变化时停止，不自行选择 `update` 或新键。
-- 代码边界按文件聚合。同一文件只有 `consume` 时为 `access: read`；存在 `add | update | remove | rename` 时为 `access: write`。write 文件仍只能修改 writable scope，其他内容视为只读。同一文件不得重复列为 read 和 write；read/write 是当前 change 的权限，不是文件永久属性。缺少 design 的受限直接编辑不构成 write boundary，只用于不改变可观察行为的实现修正，并由 `/opsx:sync` 补齐 design。
+- 代码边界按文件聚合。同一文件只有 `consume` 时为 `access: read`；存在 `add | update | remove | rename` 时为 `access: write`。write 文件仍只能修改 writable scope，其他内容视为只读；新建文件的 writable-scopes 可记为「整文件（新建）」。同一文件不得重复列为 read 和 write；read/write 是当前 change 的权限，不是文件永久属性。缺少 design 的受限直接编辑不构成 write boundary，只用于不改变可观察行为的实现修正，并由 `/opsx:sync` 补齐 design。
 - design 只记录实现决策和边界，不复制 Requirement 或 Scenario 正文，不写任务进度或验证结论；验证设计必须区分真实依赖与 fixture，未实现依赖的 fixture 只证明调用方自身行为。
+- Decision 只写类型、异常边界与关键取舍，不逐行描述模板调用序列或分支顺序；单条 Decision 的 `choice` 不超过 240 字符，`rationale` 不超过 120 字符。

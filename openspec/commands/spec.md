@@ -12,7 +12,7 @@
 
 - change 目录和 `draft.md` 必须存在。
 - 本动作禁止修改 `draft.md`；draft 中影响行为、验收、技术目标、依赖、代码边界或任务的未确认 `[AI 推断]` 或阻塞性开放问题，必须作为冲突报告，不得自行选择后写入执行制品，也不得回写 draft 使其看起来已确认。
-- 创建或更新 design 依赖契约前，必须实际读取涉及的公共模板（`base.*`、`definitions.*` 和同 API 组既有模板）及其精确 source，按 [`../rules/helm-templates.md`](../rules/helm-templates.md) 与 [`../references/core-capabilities.md`](../references/core-capabilities.md) 复核是否存在且能力足够，并据此确定 `availability`、`operation` 和边界；不得凭推断或命名猜测写入依赖契约。
+- 创建或更新 design 依赖契约前，必须按 [`../references/core-capabilities.md`](../references/core-capabilities.md)、模板文件清单和 `define` 名称复核涉及的公共模板是否存在且能力足够；`consume` 既有能力可只读取契约注释确认边界，契约缺失、存在歧义或涉及 `add | update | remove | rename` 时必须读取精确 source；不得凭推断或命名猜测写入依赖契约。
 - 公共模板缺失或能力不足，且 draft 未确认由本 change 以 `add | update | remove | rename` 授权时，必须作为冲突报告；不得自行选择新增、改写公共模板或绕开缺口改为内联实现。
 - 已有 spec、design 或 tasks 不是失败条件。任一文件存在时必须读取并逐项比较；缺失文件按已确认 draft 和既有制品闭包创建。
 
@@ -20,7 +20,7 @@
 
 读取当前 `draft.md`、已有 `spec.md`、`design.md`、`tasks.md` 及 [`../rules/change-documents.md`](../rules/change-documents.md)、[`../rules/specifications.md`](../rules/specifications.md)、[`../rules/designs.md`](../rules/designs.md)、[`../rules/tasks.md`](../rules/tasks.md)。
 
-只按 draft 和已有制品明确涉及的产物读取精确能力规格、适用工程规则、文件清单、目标代码和直接依赖；复核依赖契约时读取相关公共模板及其精确 source，用于判定存在性、能力范围和调用边界。代码和参考资料只提供当前实现、版本和技术约束，不得反向生成 Requirement、默认值、失败边界或验收。
+只按 draft 和已有制品明确涉及的产物读取精确能力规格、适用工程规则、文件清单、目标代码和直接依赖；复核依赖契约时按「门禁」要求读取相关公共模板的契约注释或精确 source，用于判定存在性、能力范围和调用边界。代码和参考资料只提供当前实现、版本和技术约束，不得反向生成 Requirement、默认值、失败边界或验收。
 
 ## 重复执行
 
