@@ -73,6 +73,8 @@ K8S:
   QUANTITY_CPU: "^(\\d+)(m)?$"
   # 内存 Quantity：非负整数 + binarySI/decimalSI 单位，依次捕获整数与单位
   QUANTITY_MEMORY: "^(\\d+)((?:K|M|G|T|P|E)i|[kMGTPE])$"
+  # 通用 Kubernetes Quantity：可选符号、整数或最多 3 位小数、可选 binarySI/decimalSI 单位或十进制指数
+  QUANTITY_GENERIC: "^[+-]?(?:\\d+(?:\\.\\d{0,3})?|\\.\\d{1,3})(?:(?:Ki|Mi|Gi|Ti|Pi|Ei)|[mkMGTPE]|[eE][+-]?\\d+)?$"
   # IANA_SVC_NAME 的字符、首尾与连续连字符约束；长度与字母要求由调用方校验
   IANA_SVC_NAME: "^[a-z0-9]+(-[a-z0-9]+)*$"
   # IANA_SVC_NAME 至少包含一个字母
@@ -95,6 +97,19 @@ K8S:
   ENV_FROM: "^((?i:cm|configmap|secret))[,\\s]+([^,\\s]+)(?:[,\\s]+([^,\\s]+))?(?:[,\\s]+([^,\\s]+))?$"
   # Probe grpc 字符串简写，依次捕获可选 service 与必填 port，分隔符为空白或逗号
   GRPC_ACTION: "^\\s*(?:([^\\s,]+)[,\\s]+)?([^\\s,]+)\\s*$"
+  HORIZONTAL_POD_AUTOSCALER:
+    # CrossVersionObjectReference 字符串简写，依次捕获 name、kind 与可选 apiVersion；分隔符为空白或逗号
+    CROSS_VERSION_OBJECT_REFERENCE: "^([^,\\s]+)[,\\s]+([^,\\s]+)(?:[,\\s]+([^,\\s]+))?$"
+    # HorizontalPodAutoscalerBehavior 扩缩容规则字符串简写，依次捕获 stabilizationWindowSeconds、selectPolicy、可选 tolerance 与括号内 policies 原文；外层分隔符为空白、逗号或分号，policies 大小写不敏感且括号内容允许为空
+    SCALING_RULES: "^([^\\s,;]+)[\\s,;]+([^\\s,;]+)(?:[\\s,;]+([^\\s,;()]+))?[\\s,;]+(?i:policies)[\\s,;]*\\(([^()]*)\\)$"
+    # HPAScalingPolicy 字符串简写，依次捕获 type、value 与 periodSeconds；type 大小写不敏感，段间分隔符为空白或逗号
+    SCALING_POLICY: "^((?i:Pods|Percent))[\\s,]+(\\d+)[\\s,]+(\\d+)$"
+    # MetricTarget 字符串简写，依次捕获 type 与值；type 大小写不敏感，分隔符为空白或逗号
+    METRIC_TARGET: "^((?i:Utilization|Value|AverageValue))[\\s,]+([^\\s,]+)$"
+    # MetricSpec resource 字符串简写，依次捕获 name、type 与值；target 关键字与 type 大小写不敏感，分隔符为空白或逗号
+    METRIC_SPEC_RESOURCE: "^([^\\s,]+)[\\s,]+(?i:target)[\\s,]+((?i:Utilization|Value|AverageValue))[\\s,]+([^\\s,]+)$"
+    # MetricSpec containerResource 字符串简写，依次捕获 container、name、type 与值；type 大小写不敏感，分隔符为空白或逗号
+    METRIC_SPEC_CONTAINER_RESOURCE: "^([^\\s,]+)[\\s,]+([^\\s,]+)[\\s,]+((?i:Utilization|Value|AverageValue))[\\s,]+([^\\s,]+)$"
   LIFECYCLE_HANDLER:
     # LifecycleHandler httpGet 字符串简写，依次捕获 schema、host、port、path 与 headers 括号内容
     HTTP_GET: "^\\s*([^,\\s]*?)(?:[,\\s]+([^,\\s]*?))?(?:[,\\s]+([^,\\s]*?))?(?:[,\\s]+([^,\\s]*?))?(?:[,\\s]+headers[,\\s]*\\((.*)\\))?\\s*$"

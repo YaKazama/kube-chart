@@ -108,6 +108,30 @@
 - `service` 支持原生对象与字符串简写 `<name> [namespace] [port]`，两种写法等价且二选一，不能混用；`namespace` 归一化为小写，缺失时不回退为 `default`。
 - `metadata.namespace` 缺失或为空时按 `default` 输出；APIService 通常为集群级资源，一般省略该字段。
 
+## `autoscaling.horizontalPodAutoscaler`
+
+[`HorizontalPodAutoscaler.yaml`](HorizontalPodAutoscaler.yaml) 是 `autoscaling.horizontalPodAutoscaler` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.HorizontalPodAutoscaler`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.HorizontalPodAutoscaler -}}
+{{- include "autoscaling.horizontalPodAutoscaler" . -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `behavior`、`maxReplicas`、`metrics`、`minReplicas`、`scaleTargetRef` 同层书写，不需要 `metadata`、`spec` 外层包装；`autoscaling.horizontalPodAutoscalerSpec` 也从同一层读取这五个字段，`spec` 嵌套写法不被读取。
+- `metadata.name` 必填：`fullname` 与 `name` 均缺失或为空时中断；仅提供 `generateName` 无法渲染。名称按 RFC1035 标签校验，大写转为小写，下划线中断；HorizontalPodAutoscaler 为命名空间级资源，`namespace` 缺失或为空时输出 `default`。
+- `behavior` 仅接受 object，缺失、`null` 或空对象时不输出，空字符串、仅空白字符串或非 object 中断；`scaleDown`、`scaleUp` 支持原生对象与抽象字符串 `<stabilizationWindowSeconds> <selectPolicy> [tolerance] policies (<type> <value> <periodSeconds>, ...)`，缺失、`null`、空对象、空字符串或仅空白字符串时不输出对应字段，非 object 非 string 中断；`policies` 关键字大小写不敏感，外层分隔符为空白、逗号或分号，小括号内以逗号划分元素，括号内为空或格式非法时中断。
+- `maxReplicas` 必填，为 1..2147483647 的整数；`minReplicas` 可选，为 0..2147483647 的整数，显式 `0` 保留，显式空字符串或仅空白字符串时中断，超过 `maxReplicas` 时中断；整数字段接受整数、无小数整数浮点与无符号十进制整数字符串，不截断小数。
+- `metrics` 仅接受 object/null 数组，非数组（含空字符串、仅空白字符串）时中断；`null`、空对象与渲染为空内容的元素丢弃，清洗后为空时不输出；`type` 与五个来源字段严格一一对应，来源互斥且恰提供一个；`resource` 与 `containerResource` 支持 `<name> target <type> <值>` 与 `<container> <name> <type> <值>` 字符串简写，`external`、`object`、`pods` 仅接受原生对象。
+- `scaleTargetRef` 必填，支持原生对象与 `<name> <kind> [apiVersion]` 字符串简写；`object.describedObject` 同样支持该字符串简写；`metricIdentifier.selector` 缺失、`null` 或空对象时省略，非空对象委托 `definitions.labelSelector`，`matchLabels` 必填且不得为空。
+- `metricTarget` 的 `type` 与 `averageUtilization`、`averageValue`、`value` 严格对应且恰提供一个；`value`、`averageValue` 与 `tolerance` 按 Kubernetes Quantity 语法校验并保留去首尾空白后的原文，不做 canonical form、单位换算或前导零折叠。
+- 输出顺序为 `apiVersion → kind → metadata → spec`；`metadata` 内为 `annotations → generateName → labels → name → namespace`；`spec` 内为 `behavior → maxReplicas → metrics → minReplicas → scaleTargetRef`；不输出 `status`、文档分隔符或其他资源。
+
 ## `certificates.certificateSigningRequest`
 
 [`CertificateSigningRequest.yaml`](CertificateSigningRequest.yaml) 是 `certificates.certificateSigningRequest` 的 values 数据结构参考，按上述约定只声明类型。
