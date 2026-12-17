@@ -129,7 +129,7 @@ PersistentVolumeClaim:
     kind: <string>
     name: <string>
     # apiGroup: <string>
-  # apiGroup 可选且不校验格式；kind 与 name 必填。
+  # apiGroup 可选且不校验格式；缺省、null、显式空串或空白时省略输出；含 `*` 的值中断；kind 与 name 必填。
 
   # dataSourceRef（TypedObjectReference，可选）：卷数据源引用；只接受原生 map。
   # 优先级：同级 dataSourceRefAlias > dataSourceRef。
@@ -139,7 +139,7 @@ PersistentVolumeClaim:
     name: <string>
     # apiGroup: <string>
     # namespace: <string>
-  # apiGroup 可选且不校验格式；kind 与 name 必填；namespace 按 RFC1123 标签校验。
+  # apiGroup 可选且不校验格式；缺省、null、显式空串或空白时省略输出；含 `*` 的值中断；kind 与 name 必填；namespace 按 RFC1123 标签校验。
 
   # resources（VolumeResourceRequirements，可选）：卷资源需求。
   # 优先级：同级 resourcesAlias > resources。

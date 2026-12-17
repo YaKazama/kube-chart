@@ -131,8 +131,8 @@ IngressClass:
   parameters:
     # apiGroup（string，可选）：被引用资源所属 API 组，缺省表示 core。
     # 优先级：同级 apiGroupAlias > apiGroup。
-    # 只校验非空 string，不校验 API 组格式或注册状态；缺失或 null 时不输出；
-    #   显式空串或仅由空白组成时中断。
+    # 只校验非空 string，不校验 API 组格式或注册状态；缺失、null、显式空串或仅由空白组成时不输出；
+    #   含 `*` 的值（含独立 `*`）中断。
     # apiGroup: <string>
 
     # kind（string，必填）：被引用资源的类型。
