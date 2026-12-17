@@ -2,7 +2,7 @@
   渲染 Kubernetes PolicyRule 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - apiGroups (string array, 可选): 逐元素校验 string 并 trim，保留显式空字符串并去重；非空时以列表输出。
+    - apiGroups (string array, 可选): 逐元素校验 string 并 trim，保留显式空字符串、允许独立 * 并去重；非空时以列表输出。
     - nonResourceURLs (string array, 可选): 逐元素校验 string 并 trim、去空去重；通配符位置与资源规则互斥校验后非空时以列表输出。
     - resourceNames (string array, 可选): 逐元素校验 string 并 trim、去空去重；非空时以列表输出。
     - resources (string array, 可选): 逐元素校验 string 并 trim、去空去重；非空时以列表输出。
@@ -11,7 +11,7 @@
   边界:
     - 只输出上述五个字段，不包含 rules 父键、status 或其他字段；五字段均无有效内容时返回空内容。
     - 任一字段不是 array 或元素不是 string 时中断并指出对应字段名。
-    - apiGroups 的显式 "" 表示 core API group，必须保留并参与去重，不按去空丢弃。
+    - apiGroups 的显式 "" 表示 core API group，必须保留并参与去重，不按去空丢弃；* 仅允许独立出现，apps* 等含 * 的非独立值中断并指出 apiGroups。
     - nonResourceURLs 清洗后非空且 apiGroups、resourceNames、resources 任一非空时中断并指出 nonResourceURLs。
     - nonResourceURLs 元素含 * 时，仅允许元素等于 *，或以 /* 结尾且此前不含 *；其他位置中断并指出 nonResourceURLs。
     - base.get 默认开启别名识别，因此各字段同级 <字段>Alias 隐式生效；除五个字段及其同级别名以外的入参字段静默忽略。
@@ -29,7 +29,7 @@
     {{- include "definitions.policyRule" (dict "apiGroups" (list "" "apps") "resources" (list "pods") "verbs" (list "get" "list")) }}
 */ -}}
 {{- define "definitions.policyRule" -}}
-  {{- /* apiGroups（string array, 可选）: 解析为 array，逐元素校验 string 并 trim，保留显式空字符串，去重后非空时以列表输出。 */ -}}
+  {{- /* apiGroups（string array, 可选）: 解析为 array，逐元素校验 string 并 trim，保留显式空字符串，* 仅允许独立出现，去重后非空时以列表输出。 */ -}}
   {{- $_apiGroupsParsed := include "base.get" (list . "apiGroups") | fromYamlArray }}
   {{- if eq (include "base.isFromYamlArrayError" $_apiGroupsParsed) "true" }}
     {{- fail "[definitions.policyRule] apiGroups: must be array type" }}
@@ -39,7 +39,11 @@
     {{- if not (kindIs "string" $_item) }}
       {{- fail (printf "[definitions.policyRule] apiGroups: each item must be string type, got '%s'" (kindOf $_item)) }}
     {{- end }}
-    {{- $apiGroups = mustAppend $apiGroups (trim $_item) }}
+    {{- $_apiGroup := trim $_item }}
+    {{- if and (contains "*" $_apiGroup) (ne $_apiGroup "*") }}
+      {{- fail (printf "[definitions.policyRule] apiGroups: '%s' allows '*' only as a standalone wildcard" $_apiGroup) }}
+    {{- end }}
+    {{- $apiGroups = mustAppend $apiGroups $_apiGroup }}
   {{- end }}
   {{- $apiGroups = mustUniq $apiGroups }}
   {{- if $apiGroups }}

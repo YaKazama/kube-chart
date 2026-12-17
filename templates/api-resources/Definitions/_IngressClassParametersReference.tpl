@@ -2,7 +2,7 @@
   渲染 Kubernetes IngressClassParametersReference 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - apiGroup (string, 可选): 按 YAML 标量语义解码并 trim；为空时跳过，不补默认值，也不校验 API 组格式。
+    - apiGroup (string, 可选): 按 YAML 标量语义解码并 trim；缺省、null、显式空串或空白时跳过，不补默认值；含 * 时中断，且不校验 API 组格式。
     - kind (string, 必填): 解码并 trim 后为空时中断；非空时以带引号标量输出。
     - name (string, 必填): 解码并 trim 后为空时中断；非空时以带引号标量输出。
     - scope (string, 可选): 大小写不敏感接受 cluster / namespace，归一化为 Cluster / Namespace 后以带引号标量输出；缺失或为 null 时不输出，其他取值中断。
@@ -11,7 +11,8 @@
   边界:
     - 只输出 apiGroup、kind、name、namespace、scope，不包含 parameters 父键。
     - 字段值必须为 string 标量；数字、布尔、对象、数组等非字符串取值由 base.string.normalize 中断。
-    - 显式空字符串或纯空白由 allowEmpty=false 与字段层判空中断；缺失或 null 视为未设置。
+    - apiGroup 的显式空字符串或纯空白按未设置省略输出；仅 kind、name 强制非空，scope 与 namespace 由 allowEmpty=false 拒绝显式空字符串；缺失或 null 视为未设置。
+    - apiGroup 含 * 的值（含独立 *）由本模板中断并指出 apiGroup。
     - base.get 默认开启别名识别，因此同级 apiGroupAlias 等隐式生效。
     - 除上述字段及其同级别名以外的入参字段静默忽略。
 
@@ -29,8 +30,11 @@
     {{- include "definitions.ingressClassParametersReference" (dict "apiGroup" "example.com" "kind" "MyKind" "name" "myparams" "scope" "Namespace" "namespace" "default") }}
 */ -}}
 {{- define "definitions.ingressClassParametersReference" -}}
-  {{- /* apiGroup（string, 可选）: 解码后为空时跳过，不补默认值；非空时原样以带引号标量输出，不校验格式。 */ -}}
-  {{- $apiGroup := include "base.string.normalize" (include "base.get" (list . "apiGroup" (dict "allowEmpty" false))) | trim }}
+  {{- /* apiGroup（string, 可选）: 解码后为空时跳过，不补默认值；含 * 时中断；非空时原样以带引号标量输出，不校验格式。 */ -}}
+  {{- $apiGroup := include "base.string.normalize" (include "base.get" (list . "apiGroup")) | trim }}
+  {{- if contains "*" $apiGroup }}
+    {{- fail (printf "[definitions.ingressClassParametersReference] apiGroup: '%s' must not contain '*'" $apiGroup) }}
+  {{- end }}
   {{- if $apiGroup }}
     {{- include "base.field" (list "apiGroup" $apiGroup "quote") }}
   {{- end }}
