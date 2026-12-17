@@ -5,7 +5,7 @@
     - caBundle (string, 可选): 按 YAML 标量语义解码并 trim，缺失或为空时不输出；非空时以带引号标量输出。
     - group (string, 必填): 按 YAML 标量语义解码并 trim，缺失或为空时中断；以带引号标量输出。
     - groupPriorityMinimum (integer, 必填): 经 base.get 必填模式取值并按 YAML 标量语义归一化后由 base.int 归一化，缺失或为空时中断。
-    - insecureSkipTLSVerify (boolean, 可选): 缺失或为空时不输出；非空时按 YAML 标量语义归一化后由 base.bool 校验并渲染。
+    - insecureSkipTLSVerify (boolean, 可选): 大小写不敏感归一化为小写布尔值；缺失、null、空字符串与仅空白视为未设置并省略，显式 false 也输出。
     - service (ServiceReference, 可选): 缺失时不输出；map 直接委托 old.serviceReference；非 map 输入按字符串简写处理，经 base.string.normalize 确认 string 后按 K8S.SERVICE_REFERENCE 捕获 name、namespace、port 并归一化为 map；非 string 标量或其他类型中断。
     - version (string, 必填): 按 YAML 标量语义解码并 trim，缺失或为空时中断；以带引号标量输出。
     - versionPriority (integer, 必填): 经 base.get 必填模式取值并按 YAML 标量语义归一化后由 base.int 归一化，必须大于 0，否则中断。
@@ -48,11 +48,10 @@
   {{- $groupPriorityMinimum := int (include "base.scalar.int" (list $_groupPriorityMinimumRaw true)) }}
   {{- include "base.field" (list "groupPriorityMinimum" $groupPriorityMinimum "base.int") }}
 
-  {{- /* insecureSkipTLSVerify（boolean, 可选）: 缺失或为空时不输出；非空时按 YAML 标量语义归一化后由 base.bool 校验并渲染。 */ -}}
-  {{- $_insecureSkipTLSVerifyRaw := include "base.get" (list . "insecureSkipTLSVerify") | trim }}
-  {{- if $_insecureSkipTLSVerifyRaw }}
-    {{- $_insecureSkipTLSVerifyText := include "base.scalar.bool" $_insecureSkipTLSVerifyRaw }}
-    {{- include "base.field" (list "insecureSkipTLSVerify" $_insecureSkipTLSVerifyText "base.bool") }}
+  {{- /* insecureSkipTLSVerify（boolean, 可选）: 大小写不敏感归一化为小写布尔值，空值跳过，非空时以布尔输出，显式 false 也输出。 */ -}}
+  {{- $insecureSkipTLSVerify := include "base.scalar.bool" (include "base.get" (list . "insecureSkipTLSVerify") | trim) }}
+  {{- if $insecureSkipTLSVerify }}
+    {{- include "base.field" (list "insecureSkipTLSVerify" $insecureSkipTLSVerify "base.bool") }}
   {{- end }}
 
   {{- /* service（ServiceReference, 可选）: 缺失时不输出；fromYaml 解析错误进入 string 简写分支，map 直接委托；非 string 标量或其他类型中断。 */ -}}

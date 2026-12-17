@@ -2,7 +2,7 @@
   渲染 Kubernetes ISCSIPersistentVolumeSource 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - chapAuthDiscovery (boolean, 可选): 解码后 trim；空值跳过，非空时按 boolean 校验并输出小写。
+    - chapAuthDiscovery (boolean, 可选): 大小写不敏感归一化为小写布尔值；空值、null、空字符串或仅空白字符串跳过，显式 false 输出。
     - chapAuthSession   (boolean, 可选): 同上。
     - fsType            (string, 可选): 解码后 trim；空值跳过，非空时大小写不敏感匹配 ext4、xfs、ntfs 并输出官方小写。
     - initiatorName     (string, 可选): 解码后 trim；空值跳过，非空时以带引号标量输出。
@@ -10,7 +10,7 @@
     - iscsiInterface    (string, 可选): 解码后 trim；空值跳过，非空时以带引号标量输出。
     - lun               (integer, 必填): 非负整数，显式 0 输出。
     - portals           (string array, 可选): 清洗并归一化；非法元素丢弃，空列表不输出。
-    - readOnly          (boolean, 可选): 解码后 trim；空值跳过，非空时按 boolean 校验并输出小写。
+    - readOnly          (boolean, 可选): 大小写不敏感归一化为小写布尔值；空值、null、空字符串或仅空白字符串跳过，显式 false 输出。
     - secretRef         (SecretReference, 可选): 非空 map 委托 definitions.secretReference 渲染。
     - targetPortal      (string, 必填): host:port 归一化，省略端口补全 :3260。
 
@@ -45,16 +45,16 @@
 {{- define "definitions.iscsiPersistentVolumeSource" -}}
   {{- $const := include "base.env" "" | fromYaml }}
 
-  {{- /* chapAuthDiscovery（boolean, 可选）: 空值跳过，非空时按 boolean 校验并输出小写。 */ -}}
-  {{- $_chapDiscoveryRaw := include "base.scalar.bool" (list (include "base.get" (list . "chapAuthDiscovery") | trim) true) }}
-  {{- if $_chapDiscoveryRaw }}
-    {{- include "base.field" (list "chapAuthDiscovery" (include "base.bool" (lower $_chapDiscoveryRaw)) "base.bool") }}
+  {{- /* chapAuthDiscovery（boolean, 可选）: 大小写不敏感归一化为小写布尔值，空值跳过，非空时输出。 */ -}}
+  {{- $chapDiscovery := include "base.scalar.bool" (include "base.get" (list . "chapAuthDiscovery") | trim) }}
+  {{- if $chapDiscovery }}
+    {{- include "base.field" (list "chapAuthDiscovery" $chapDiscovery "base.bool") }}
   {{- end }}
 
   {{- /* chapAuthSession（boolean, 可选）: 同上。 */ -}}
-  {{- $_chapSessionRaw := include "base.scalar.bool" (list (include "base.get" (list . "chapAuthSession") | trim) true) }}
-  {{- if $_chapSessionRaw }}
-    {{- include "base.field" (list "chapAuthSession" (include "base.bool" (lower $_chapSessionRaw)) "base.bool") }}
+  {{- $chapSession := include "base.scalar.bool" (include "base.get" (list . "chapAuthSession") | trim) }}
+  {{- if $chapSession }}
+    {{- include "base.field" (list "chapAuthSession" $chapSession "base.bool") }}
   {{- end }}
 
   {{- /* fsType（string, 可选）: 空值跳过，非空时大小写不敏感匹配 ext4、xfs、ntfs 并输出官方小写。 */ -}}
@@ -111,10 +111,10 @@
     {{- end }}
   {{- end }}
 
-  {{- /* readOnly（boolean, 可选）: 空值跳过，非空时按 boolean 校验并输出小写。 */ -}}
-  {{- $_readOnlyRaw := include "base.scalar.bool" (list (include "base.get" (list . "readOnly") | trim) true) }}
-  {{- if $_readOnlyRaw }}
-    {{- include "base.field" (list "readOnly" (include "base.bool" (lower $_readOnlyRaw)) "base.bool") }}
+  {{- /* readOnly（boolean, 可选）: 大小写不敏感归一化为小写布尔值，空值跳过，非空时输出。 */ -}}
+  {{- $readOnly := include "base.scalar.bool" (include "base.get" (list . "readOnly") | trim) }}
+  {{- if $readOnly }}
+    {{- include "base.field" (list "readOnly" $readOnly "base.bool") }}
   {{- end }}
 
   {{- /* secretRef（SecretReference, 可选）: 非空 map 委托 definitions.secretReference 渲染。 */ -}}

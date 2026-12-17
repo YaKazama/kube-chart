@@ -9,7 +9,7 @@
     - nodeExpandSecretRef        (SecretReference, 可选): 同 controllerExpandSecretRef。
     - nodePublishSecretRef       (SecretReference, 可选): 同上。
     - nodeStageSecretRef         (SecretReference, 可选): 同上。
-    - readOnly                   (boolean, 可选): 按 YAML 标量语义归一化；空值跳过，显式 false 输出。
+    - readOnly                   (boolean, 可选): 大小写不敏感归一化为小写布尔值；空值、null、空字符串或仅空白字符串跳过，显式 false 输出。
     - volumeAttributes           (object, 可选): 非空 map 输出，值必须为 string。
     - volumeHandle               (string, 必填): 解码后 trim 判空，以带引号标量输出。
 
@@ -69,10 +69,10 @@
   {{- /* nodeStageSecretRef（SecretReference, 可选）: 同上。 */ -}}
   {{- include "definitions.csiPersistentVolumeSource.secretRef" (list . "nodeStageSecretRef") }}
 
-  {{- /* readOnly（boolean, 可选）: 解码后空值跳过，非空时按 boolean 校验并输出，显式 false 生效。 */ -}}
-  {{- $_readOnly := include "base.scalar.bool" (list (include "base.get" (list . "readOnly") | trim) true) }}
-  {{- if $_readOnly }}
-    {{- include "base.field" (list "readOnly" (include "base.bool" (lower $_readOnly)) "base.bool") }}
+  {{- /* readOnly（boolean, 可选）: 大小写不敏感归一化为小写布尔值，空值跳过，显式 false 生效。 */ -}}
+  {{- $readOnly := include "base.scalar.bool" (include "base.get" (list . "readOnly") | trim) }}
+  {{- if $readOnly }}
+    {{- include "base.field" (list "readOnly" $readOnly "base.bool") }}
   {{- end }}
 
   {{- /* volumeAttributes（object, 可选）: 非空 map 输出，值必须为 string。 */ -}}

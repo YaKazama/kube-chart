@@ -2,7 +2,7 @@
   渲染 Kubernetes SecurityContext 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - allowPrivilegeEscalation (boolean, 可选): 去引号后非空即生效，显式 false 有效；类型门禁与输出委托 base.bool。
+    - allowPrivilegeEscalation (boolean, 可选): 大小写不敏感归一化为小写布尔值；空值、null、空字符串与仅空白视为未设置并省略，显式 false 也输出。
     - appArmorProfile (AppArmorProfile, 可选): 非空 map 时委托 definitions.appArmorProfile 渲染。
     - capabilities (Capabilities, 可选): 非空 map 时委托 definitions.capabilities 渲染。
     - privileged (boolean, 可选): 同 allowPrivilegeEscalation。
@@ -20,7 +20,7 @@
     - os 只作为适用性控制输入：缺省、取不到 name、无法归一化为 string 或不是 linux、windows 时按 linux 处理，比较前统一转小写。
     - runAsNonRoot 同时适用于 linux 与 windows；os=windows 时出现其他字段、按 linux 处理时出现 windowsOptions 均中断。
     - 适用性按键存在性判定：null 视为不存在，空 map、空 array、空字符串与 0 视为存在；校验先于任何字段输出完成。
-    - 标量取值统一 trim；boolean 字段的非空原始输出按 YAML 标量语义归一化后交由 base.bool；integer 字段显式 0 有效，空值不按 0 处理。
+    - 标量取值统一 trim；boolean 字段按 YAML 标量语义归一化为小写布尔值，结果非空时输出，缺失、null、空字符串与仅空白视为未设置并省略；integer 字段显式 0 有效，空值不按 0 处理。
     - procMount 官方类型为 string，枚举为 Default、Unmasked；boolean、数字等非 string 输入中断。
     - 本模板自身产生的失败消息使用 [definitions.securityContext] 前缀并携带字段名；委托 base.* 与子模板时保留其自身前缀。
     - base.get 默认开启别名识别，因此各字段同级 <字段>Alias 隐式生效；除 os 与上述字段及其同级别名以外的入参字段静默忽略。
@@ -67,10 +67,10 @@
     {{- end }}
   {{- end }}
 
-  {{- /* allowPrivilegeEscalation（boolean, 可选）: 去引号后非空即生效，显式 false 有效；类型门禁与输出委托 base.bool。 */ -}}
-  {{- $_allowPrivilegeEscalationRaw := include "base.get" (list . "allowPrivilegeEscalation") | trim }}
-  {{- if $_allowPrivilegeEscalationRaw }}
-    {{- include "base.field" (list "allowPrivilegeEscalation" (include "base.scalar.bool" $_allowPrivilegeEscalationRaw) "base.bool") }}
+  {{- /* allowPrivilegeEscalation（boolean, 可选）: 大小写不敏感归一化为小写布尔值，空值跳过，非空时以布尔输出，显式 false 也输出。 */ -}}
+  {{- $allowPrivilegeEscalation := include "base.scalar.bool" (include "base.get" (list . "allowPrivilegeEscalation") | trim) }}
+  {{- if $allowPrivilegeEscalation }}
+    {{- include "base.field" (list "allowPrivilegeEscalation" $allowPrivilegeEscalation "base.bool") }}
   {{- end }}
 
   {{- /* appArmorProfile（AppArmorProfile, 可选）: 原始输出非空时委托 definitions.appArmorProfile。 */ -}}
@@ -80,9 +80,9 @@
   {{- include "definitions.securityContext.struct" (dict "key" "capabilities" "define" "definitions.capabilities" "raw" (include "base.get" (list . "capabilities"))) }}
 
   {{- /* privileged（boolean, 可选）: 同 allowPrivilegeEscalation。 */ -}}
-  {{- $_privilegedRaw := include "base.get" (list . "privileged") | trim }}
-  {{- if $_privilegedRaw }}
-    {{- include "base.field" (list "privileged" (include "base.scalar.bool" $_privilegedRaw) "base.bool") }}
+  {{- $privileged := include "base.scalar.bool" (include "base.get" (list . "privileged") | trim) }}
+  {{- if $privileged }}
+    {{- include "base.field" (list "privileged" $privileged "base.bool") }}
   {{- end }}
 
   {{- /* procMount（string, 可选）: 归一后非空时大小写不敏感匹配 Default、Unmasked 并输出官方值。 */ -}}
@@ -94,9 +94,9 @@
   {{- end }}
 
   {{- /* readOnlyRootFilesystem（boolean, 可选）: 同 allowPrivilegeEscalation。 */ -}}
-  {{- $_readOnlyRootFilesystemRaw := include "base.get" (list . "readOnlyRootFilesystem") | trim }}
-  {{- if $_readOnlyRootFilesystemRaw }}
-    {{- include "base.field" (list "readOnlyRootFilesystem" (include "base.scalar.bool" $_readOnlyRootFilesystemRaw) "base.bool") }}
+  {{- $readOnlyRootFilesystem := include "base.scalar.bool" (include "base.get" (list . "readOnlyRootFilesystem") | trim) }}
+  {{- if $readOnlyRootFilesystem }}
+    {{- include "base.field" (list "readOnlyRootFilesystem" $readOnlyRootFilesystem "base.bool") }}
   {{- end }}
 
   {{- /* runAsGroup（integer, 可选）: 缺失或 null 时不输出，显式空字符串与仅空白字符串中断；按 YAML 标量语义归一化后交 base.int.positive，显式 0 有效，负值中断。 */ -}}
@@ -108,9 +108,9 @@
   {{- end }}
 
   {{- /* runAsNonRoot（boolean, 可选）: 同 allowPrivilegeEscalation；linux 与 windows 均适用。 */ -}}
-  {{- $_runAsNonRootRaw := include "base.get" (list . "runAsNonRoot") | trim }}
-  {{- if $_runAsNonRootRaw }}
-    {{- include "base.field" (list "runAsNonRoot" (include "base.scalar.bool" $_runAsNonRootRaw) "base.bool") }}
+  {{- $runAsNonRoot := include "base.scalar.bool" (include "base.get" (list . "runAsNonRoot") | trim) }}
+  {{- if $runAsNonRoot }}
+    {{- include "base.field" (list "runAsNonRoot" $runAsNonRoot "base.bool") }}
   {{- end }}
 
   {{- /* runAsUser（integer, 可选）: 同 runAsGroup，非负整数，负值中断。 */ -}}

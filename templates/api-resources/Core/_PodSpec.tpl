@@ -33,27 +33,26 @@
     {{- $os = mustDeepCopy $_osParsed }}
   {{- end }}
 
-  {{- /* 布尔字段: 只接受布尔值或 true/false 字面量，归一化结果用于字段生效和互斥判断。 */ -}}
+  {{- /* 布尔字段: 大小写不敏感归一化为小写布尔文本，空值、null、空字符串与仅空白视为未设置，结果用于字段生效和互斥判断。 */ -}}
   {{- $bools := dict }}
   {{- range $_name := list "automountServiceAccountToken" "hostIPC" "hostNetwork" "hostPID" "hostUsers" "setHostnameAsFQDN" "shareProcessNamespace" }}
-    {{- $_raw := include "base.get" (list $ $_name) | trim }}
-    {{- if $_raw }}
-      {{- $_value := include "base.scalar.bool" $_raw }}
-      {{- $_ := set $bools $_name (eq $_value "true") }}
+    {{- $_value := include "base.scalar.bool" (include "base.get" (list $ $_name) | trim) }}
+    {{- if $_value }}
+      {{- $_ := set $bools $_name $_value }}
     {{- end }}
   {{- end }}
 
   {{- /* hostnameOverride（string, 可选）: 先取值，供互斥约束和字段渲染共同使用。 */ -}}
   {{- $hostnameOverride := include "base.string.normalize" (include "base.get" (list . "hostnameOverride")) | trim }}
 
-  {{- /* 跨字段互斥约束在任何字段输出前完成。 */ -}}
-  {{- if and (get $bools "hostPID") (get $bools "shareProcessNamespace") }}
+  {{- /* 跨字段互斥约束在任何字段输出前完成，仅在字段归一化结果为 true 时触发。 */ -}}
+  {{- if and (eq (get $bools "hostPID") "true") (eq (get $bools "shareProcessNamespace") "true") }}
     {{- fail "[core.podSpec] hostPID: must not be true together with shareProcessNamespace" }}
   {{- end }}
-  {{- if and $hostnameOverride (get $bools "hostNetwork") }}
+  {{- if and $hostnameOverride (eq (get $bools "hostNetwork") "true") }}
     {{- fail "[core.podSpec] hostnameOverride: conflicting with hostNetwork" }}
   {{- end }}
-  {{- if and $hostnameOverride (get $bools "setHostnameAsFQDN") }}
+  {{- if and $hostnameOverride (eq (get $bools "setHostnameAsFQDN") "true") }}
     {{- fail "[core.podSpec] hostnameOverride: conflicting with setHostnameAsFQDN" }}
   {{- end }}
 
@@ -103,9 +102,9 @@
     {{- end }}
   {{- end }}
 
-  {{- /* automountServiceAccountToken（boolean, 可选）: 仅 true 输出。 */ -}}
-  {{- if get $bools "automountServiceAccountToken" }}
-    {{- include "base.field" (list "automountServiceAccountToken" true "base.bool") }}
+  {{- /* automountServiceAccountToken（boolean, 可选）: 显式 true/false 输出，未设置省略。 */ -}}
+  {{- if hasKey $bools "automountServiceAccountToken" }}
+    {{- include "base.field" (list "automountServiceAccountToken" (get $bools "automountServiceAccountToken") "base.bool") }}
   {{- end }}
 
   {{- /* 容器委托上下文: 固定的 Files、Values、Context 只按存在状态取一次，供 containers 与 initContainers 共用。 */ -}}
@@ -182,22 +181,22 @@
     {{- include "base.field" (list "hostAliases" $hostAliases "base.slice") }}
   {{- end }}
 
-  {{- /* hostIPC（boolean, 可选）: 仅 true 输出。 */ -}}
-  {{- if get $bools "hostIPC" }}
-    {{- include "base.field" (list "hostIPC" true "base.bool") }}
+  {{- /* hostIPC（boolean, 可选）: 显式 true/false 输出，未设置省略。 */ -}}
+  {{- if hasKey $bools "hostIPC" }}
+    {{- include "base.field" (list "hostIPC" (get $bools "hostIPC") "base.bool") }}
   {{- end }}
 
-  {{- /* hostNetwork（boolean, 可选）: 仅 true 输出。 */ -}}
-  {{- if get $bools "hostNetwork" }}
-    {{- include "base.field" (list "hostNetwork" true "base.bool") }}
+  {{- /* hostNetwork（boolean, 可选）: 显式 true/false 输出，未设置省略。 */ -}}
+  {{- if hasKey $bools "hostNetwork" }}
+    {{- include "base.field" (list "hostNetwork" (get $bools "hostNetwork") "base.bool") }}
   {{- end }}
 
-  {{- /* hostPID（boolean, 可选）: 仅 true 输出。 */ -}}
-  {{- if get $bools "hostPID" }}
-    {{- include "base.field" (list "hostPID" true "base.bool") }}
+  {{- /* hostPID（boolean, 可选）: 显式 true/false 输出，未设置省略。 */ -}}
+  {{- if hasKey $bools "hostPID" }}
+    {{- include "base.field" (list "hostPID" (get $bools "hostPID") "base.bool") }}
   {{- end }}
 
-  {{- /* hostUsers（boolean, 可选）: true 与 false 均输出。 */ -}}
+  {{- /* hostUsers（boolean, 可选）: 显式 true/false 输出，未设置省略。 */ -}}
   {{- if hasKey $bools "hostUsers" }}
     {{- include "base.field" (list "hostUsers" (get $bools "hostUsers") "base.bool") }}
   {{- end }}
@@ -437,14 +436,14 @@
     {{- include "base.field" (list "serviceAccountName" $serviceAccountName "quote") }}
   {{- end }}
 
-  {{- /* setHostnameAsFQDN（boolean, 可选）: 仅 true 输出。 */ -}}
-  {{- if get $bools "setHostnameAsFQDN" }}
-    {{- include "base.field" (list "setHostnameAsFQDN" true "base.bool") }}
+  {{- /* setHostnameAsFQDN（boolean, 可选）: 显式 true/false 输出，未设置省略。 */ -}}
+  {{- if hasKey $bools "setHostnameAsFQDN" }}
+    {{- include "base.field" (list "setHostnameAsFQDN" (get $bools "setHostnameAsFQDN") "base.bool") }}
   {{- end }}
 
-  {{- /* shareProcessNamespace（boolean, 可选）: 仅 true 输出。 */ -}}
-  {{- if get $bools "shareProcessNamespace" }}
-    {{- include "base.field" (list "shareProcessNamespace" true "base.bool") }}
+  {{- /* shareProcessNamespace（boolean, 可选）: 显式 true/false 输出，未设置省略。 */ -}}
+  {{- if hasKey $bools "shareProcessNamespace" }}
+    {{- include "base.field" (list "shareProcessNamespace" (get $bools "shareProcessNamespace") "base.bool") }}
   {{- end }}
 
   {{- /* subdomain（string, 可选）: 非空时输出原字符串并保持字符串类型。 */ -}}

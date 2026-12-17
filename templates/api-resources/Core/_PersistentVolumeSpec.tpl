@@ -284,7 +284,7 @@
           {{- end }}
         {{- end }}
         {{- if $_readOnlyRaw }}
-          {{- $_ := set $value "readOnly" (include "base.bool" (lower $_readOnlyRaw)) }}
+          {{- $_ := set $value "readOnly" (include "base.bool" $_readOnlyRaw) }}
         {{- end }}
         {{- if $_targetKeyword }}
           {{- $targets := list }}
@@ -381,7 +381,7 @@
         {{- $_readOnlyRaw := mustRegexReplaceAll $const.K8S.VOLUME.NFS $text "$3" | trim }}
         {{- $value = dict "server" (include "base.net" (list $_server "dns")) "path" $_path }}
         {{- if $_readOnlyRaw }}
-          {{- $_ := set $value "readOnly" (include "base.bool" (lower $_readOnlyRaw)) }}
+          {{- $_ := set $value "readOnly" (include "base.bool" $_readOnlyRaw) }}
         {{- end }}
 
       {{- else if eq $source "local" }}

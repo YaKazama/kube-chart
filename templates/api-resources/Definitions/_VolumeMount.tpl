@@ -5,7 +5,7 @@
     - mountPath          (string, 必填): 非空且不得包含 ':'，以带引号标量输出。
     - mountPropagation   (string, 可选): 按 Bidirectional、HostToContainer、None 枚举校验后以带引号标量输出。
     - name               (string, 必填): 规范化为小写后按 RFC1123 Label 校验，以带引号标量输出。
-    - readOnly           (boolean, 可选): 仅接受 true/false；未提供时省略字段，显式 false 也输出。
+    - readOnly           (boolean, 可选): 大小写不敏感归一化为小写布尔值；未提供、null、空字符串或仅空白字符串时省略字段，显式 false 也输出。
     - recursiveReadOnly  (string, 可选): 按 Disabled、IfPossible、Enabled 枚举校验；非空时要求 readOnly=true；为 IfPossible 或 Enabled 时 mountPropagation 必须为 None 或未提供。
     - subPath            (string, 可选): 非空时以带引号标量输出。
     - subPathExpr        (string, 可选): 非空时以带引号标量输出；与 subPath 互斥。
@@ -16,7 +16,7 @@
     - map 只读取 name、mountPath、readOnly、recursiveReadOnly、mountPropagation、subPath、subPathExpr，未声明的键静默忽略；base.get 默认开启别名，因此各字段同级 <字段>Alias 隐式生效。
     - 字符串格式为 <name> <mountPath> [subPath|subPathExpr] [readOnly] [recursiveReadOnly] [mountPropagation]，字段间分隔符为一个或多个空白或逗号，整段匹配不区分大小写。
     - 字符串第 3 段按完整 $(VAR_NAME) 形式匹配：命中时作为 subPathExpr，否则作为 subPath；未提供的尾部可选段为空并省略，不能跳过前面的可选段。
-    - 捕获后的 readOnly、recursiveReadOnly 与 mountPropagation 与 map 形态一致：readOnly 大小写不敏感识别 true/false，枚举值大小写不敏感归一化为官方拼写；TRUE、enabled 等变体均可接受。
+    - 捕获后的 readOnly、recursiveReadOnly 与 mountPropagation 与 map 形态一致：readOnly 大小写不敏感归一化为小写布尔值，枚举值大小写不敏感归一化为官方拼写；TRUE、FALSE、enabled 等变体均可接受。
     - 字符串字段缺失、为 null、为空字符串或只含空白时按未提供处理；name 与 mountPath 必填缺失时中断；字符串字段不是 string 时由 base.string.normalize 中断。
     - name 在 RFC1123 校验与输出前规范化为小写。
     - subPath 与 subPathExpr 同时非空时中断；readOnly 不为 true 且 recursiveReadOnly 非空时中断。
@@ -114,10 +114,8 @@
   {{- end }}
   {{- $name = include "base.rfc" (list $name "1123") }}
 
-  {{- /* readOnly（boolean, 可选）: 仅接受 true/false，大小写不敏感。 */ -}}
-  {{- if $_readOnlyRaw }}
-    {{- $readOnly = include "base.scalar.bool" (list $_readOnlyRaw true) }}
-  {{- end }}
+  {{- /* readOnly（boolean, 可选）: 大小写不敏感归一化为小写布尔值，未提供时省略，显式 false 也输出。 */ -}}
+  {{- $readOnly = include "base.scalar.bool" $_readOnlyRaw }}
 
   {{- /* recursiveReadOnly（string, 可选）: 要求 readOnly=true，并限制 mountPropagation。 */ -}}
   {{- if and $recursiveReadOnly (ne $readOnly "true") }}
@@ -143,7 +141,7 @@
   {{- /* name（string, 必填）: 以带引号标量输出。 */ -}}
   {{- include "base.field" (list "name" $name "quote") }}
 
-  {{- /* readOnly（boolean, 可选）: 按布尔输出，显式 false 也输出。 */ -}}
+  {{- /* readOnly（boolean, 可选）: 按小写布尔值输出，未提供时省略，显式 false 也输出。 */ -}}
   {{- if $readOnly }}
     {{- include "base.field" (list "readOnly" $readOnly "base.bool") }}
   {{- end }}
