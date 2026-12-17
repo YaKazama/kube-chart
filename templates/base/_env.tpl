@@ -18,7 +18,6 @@ SPLIT:
   ALL: "\\s*[\\s:,./|*^@#-]+\\s*"
   COMMA: "\\s*,\\s*"
   SPACE_COMMA: "\\s*[,\\s]+\\s*"
-  SPACE_COMMA_SEMICOLON: "\\s*[;,\\s]+\\s*"
   SPACE: " +"
 TYPES:
   INT: "^[+-]?\\d+$"
@@ -63,8 +62,8 @@ K8S:
   PARENT_REFERENCE: "^([^/\\s]*)/([^/\\s]+)/([^/\\s]*)/([^/\\s]+)$"
   # IngressBackend 字符串简写，依次捕获 path、pathType、resource 关键字、resource.name、resource.kind、resource.apiGroup、service 关键字、service.name、service.port；分隔符为空白或逗号，关键字与 pathType 大小写不敏感
   INGRESS_BACKEND: "^(?i)[,\\s]*(?:([^,\\s]+)(?:[,\\s]+(Exact|Prefix|ImplementationSpecific))?[,\\s]+)?(?:(resource)[,\\s]+([^,\\s]+)[,\\s]+([^,\\s]+)(?:[,\\s]+([^,\\s]+))?|(service)[,\\s]+([^,\\s]+)[,\\s]+([^,\\s]+))[,\\s]*$"
-  # EndpointAddress 字符串简写，依次捕获 ip、hostname、nodeName 与 target 内 name、namespace、kind、apiVersion、uid、resourceVersion、fieldPath；地址内部仅 , 与 @，其余分隔符为空白或逗号
-  ENDPOINT_ADDRESS: "^([^,()\\s@]+)(?:,([^,()\\s@]+))?(?:@([^,()\\s]+))?(?:[\\s,]+target[\\s,]*\\(([^,()\\s]*)(?:(?:\\s*,\\s*|\\s+)([^,()\\s]*))?(?:(?:\\s*,\\s*|\\s+)([^,()\\s]*))?(?:(?:\\s*,\\s*|\\s+)([^,()\\s]*))?(?:(?:\\s*,\\s*|\\s+)([^,()\\s]*))?(?:(?:\\s*,\\s*|\\s+)([^,()\\s]*))?(?:(?:\\s*,\\s*|\\s+)([^,()\\s]*))?\\))?$"
+  # EndpointAddress 字符串简写，依次捕获 ip、hostname、nodeName 与 target 内 apiVersion、kind、namespace、name、uid、resourceVersion、fieldPath；地址内部仅 , 与 @，target 内可选段依次为 [apiVersion][:kind][:namespace][/name]（apiVersion 支持 group/version，单段时整个 token 视为 apiVersion），随后 uid、resourceVersion、fieldPath 以逗号或空白逐槽位分隔
+  ENDPOINT_ADDRESS: "^([^,()\\s@]+)(?:,([^,()\\s@]+))?(?:@([^,()\\s]+))?(?:[,\\s]+target[,\\s]*\\(([^:,()\\s/]+(?:/v[0-9][^:,()\\s/]*)?)?(?::([^:,()\\s/]*))?(?::([^:,()\\s/]*))?(?:/([^:,()\\s/]+))?(?:(?:\\s*,\\s*|\\s+)([^,()\\s]*))?(?:(?:\\s*,\\s*|\\s+)([^,()\\s]*))?(?:(?:\\s*,\\s*|\\s+)([^,()\\s]*))?\\))?$"
   # EndpointPort 字符串简写，依次捕获 port、protocol、name、appProtocol；分隔符 / # @ 两侧不允许空白
   ENDPOINT_PORT: "^(\\d+)(?:/((?i:tcp|udp|sctp)))?(?:#([^@\\s]+))?(?:@([^\\s]+))?$"
   # appProtocol 的 Kubernetes label 语法：可选 DNS 子域前缀 + 标签值
@@ -92,24 +91,24 @@ K8S:
   # ContainerPort 字符串简写，依次捕获 hostIP、hostPort、containerPort、protocol 与 name；分隔符 , / # 两侧不允许空白，hostIP 段必须含 . 或 :
   CONTAINER_PORT: "^(?:([^,\\s/#]*[.:][^,\\s/#]*),)?(?:(\\d+),)?(\\d+)(?:/([^,\\s/#]+))?(?:#([^,\\s/#]+))?$"
   # ContainerRestartRule 字符串简写，依次捕获 action、operator 与括号内 values 原文；action 大小写不敏感，operator 为非空 token 且由子模板校验，段间分隔符为空白或逗号
-  CONTAINER_RESTART_RULE: "^((?i:restart))[\\s,]+([^\\s,()]+)[\\s,]+\\(([^()]+)\\)$"
+  CONTAINER_RESTART_RULE: "^((?i:restart))[,\\s]+([^,\\s()]+)[,\\s]+\\(([^()]+)\\)$"
   # envFrom 字符串简写，依次捕获关键字、name、可选 prefix、可选 optional
   ENV_FROM: "^((?i:cm|configmap|secret))[,\\s]+([^,\\s]+)(?:[,\\s]+([^,\\s]+))?(?:[,\\s]+([^,\\s]+))?$"
   # Probe grpc 字符串简写，依次捕获可选 service 与必填 port，分隔符为空白或逗号
-  GRPC_ACTION: "^\\s*(?:([^\\s,]+)[,\\s]+)?([^\\s,]+)\\s*$"
+  GRPC_ACTION: "^\\s*(?:([^,\\s]+)[,\\s]+)?([^,\\s]+)\\s*$"
   HORIZONTAL_POD_AUTOSCALER:
     # CrossVersionObjectReference 字符串简写，依次捕获 name、kind 与可选 apiVersion；分隔符为空白或逗号
     CROSS_VERSION_OBJECT_REFERENCE: "^([^,\\s]+)[,\\s]+([^,\\s]+)(?:[,\\s]+([^,\\s]+))?$"
-    # HorizontalPodAutoscalerBehavior 扩缩容规则字符串简写，依次捕获 stabilizationWindowSeconds、selectPolicy、可选 tolerance 与括号内 policies 原文；外层分隔符为空白、逗号或分号，policies 大小写不敏感且括号内容允许为空
-    SCALING_RULES: "^([^\\s,;]+)[\\s,;]+([^\\s,;]+)(?:[\\s,;]+([^\\s,;()]+))?[\\s,;]+(?i:policies)[\\s,;]*\\(([^()]*)\\)$"
+    # HorizontalPodAutoscalerBehavior 扩缩容规则字符串简写，依次捕获 stabilizationWindowSeconds、selectPolicy、可选 tolerance 与括号内 policies 原文；外层分隔符为空白或逗号，policies 大小写不敏感且括号内容允许为空
+    SCALING_RULES: "^([^,\\s]+)[,\\s]+([^,\\s]+)(?:[,\\s]+([^,\\s()]+))?[,\\s]+(?i:policies)[,\\s]*\\(([^()]*)\\)$"
     # HPAScalingPolicy 字符串简写，依次捕获 type、value 与 periodSeconds；type 大小写不敏感，段间分隔符为空白或逗号
-    SCALING_POLICY: "^((?i:Pods|Percent))[\\s,]+(\\d+)[\\s,]+(\\d+)$"
+    SCALING_POLICY: "^((?i:Pods|Percent))[,\\s]+(\\d+)[,\\s]+(\\d+)$"
     # MetricTarget 字符串简写，依次捕获 type 与值；type 大小写不敏感，分隔符为空白或逗号
-    METRIC_TARGET: "^((?i:Utilization|Value|AverageValue))[\\s,]+([^\\s,]+)$"
+    METRIC_TARGET: "^((?i:Utilization|Value|AverageValue))[,\\s]+([^,\\s]+)$"
     # MetricSpec resource 字符串简写，依次捕获 name、type 与值；target 关键字与 type 大小写不敏感，分隔符为空白或逗号
-    METRIC_SPEC_RESOURCE: "^([^\\s,]+)[\\s,]+(?i:target)[\\s,]+((?i:Utilization|Value|AverageValue))[\\s,]+([^\\s,]+)$"
+    METRIC_SPEC_RESOURCE: "^([^,\\s]+)[,\\s]+(?i:target)[,\\s]+((?i:Utilization|Value|AverageValue))[,\\s]+([^,\\s]+)$"
     # MetricSpec containerResource 字符串简写，依次捕获 container、name、type 与值；type 大小写不敏感，分隔符为空白或逗号
-    METRIC_SPEC_CONTAINER_RESOURCE: "^([^\\s,]+)[\\s,]+([^\\s,]+)[\\s,]+((?i:Utilization|Value|AverageValue))[\\s,]+([^\\s,]+)$"
+    METRIC_SPEC_CONTAINER_RESOURCE: "^([^,\\s]+)[,\\s]+([^,\\s]+)[,\\s]+((?i:Utilization|Value|AverageValue))[,\\s]+([^,\\s]+)$"
   LIFECYCLE_HANDLER:
     # LifecycleHandler httpGet 字符串简写，依次捕获 schema、host、port、path 与 headers 括号内容
     HTTP_GET: "^\\s*([^,\\s]*?)(?:[,\\s]+([^,\\s]*?))?(?:[,\\s]+([^,\\s]*?))?(?:[,\\s]+([^,\\s]*?))?(?:[,\\s]+headers[,\\s]*\\((.*)\\))?\\s*$"
@@ -132,19 +131,19 @@ K8S:
     # 只接受原生 map 的 volume source 短写前缀
     UNSUPPORTED_SHORT: "^(?i:ephemeral|projected)(?:\\s|$)"
     # configMap/secret 简写，依次捕获 name、optional、defaultMode、items 关键字与内容
-    KEY_TO_PATH_SOURCE: "^\\s*([^\\s,]+)(?:\\s+((?i:true|false)))?(?:\\s+(\\d+))?(?:\\s+(?i:(items))\\s*\\((.*)\\))?\\s*$"
+    KEY_TO_PATH_SOURCE: "^\\s*([^,\\s]+)(?:\\s+((?i:true|false)))?(?:\\s+(\\d+))?(?:\\s+(?i:(items))\\s*\\((.*)\\))?\\s*$"
     # configMap/secret items 元素，依次捕获 key、path 与可选 mode
-    KEY_TO_PATH_ITEM: "^\\s*([^\\s,]+)\\s+([^\\s,]+)(?:\\s+([^\\s,]+))?\\s*$"
+    KEY_TO_PATH_ITEM: "^\\s*([^,\\s]+)\\s+([^,\\s]+)(?:\\s+([^,\\s]+))?\\s*$"
     # csi 简写，依次捕获 driver、nodePublishSecretRef、fsType、readOnly、属性关键字与内容
-    CSI: "^\\s*([^\\s,]+)(?:\\s+(\\S+))?(?:\\s+((?i:ext4|xfs|ntfs)))?(?:\\s+((?i:true|false)))?(?:\\s+(?i:(attr|volumeAttributes))\\s*\\((.*)\\))?\\s*$"
+    CSI: "^\\s*([^,\\s]+)(?:\\s+(\\S+))?(?:\\s+((?i:ext4|xfs|ntfs)))?(?:\\s+((?i:true|false)))?(?:\\s+(?i:(attr|volumeAttributes))\\s*\\((.*)\\))?\\s*$"
     # csi 属性段，依次捕获 key 与 value，分隔符为空白或冒号
     CSI_ATTRIBUTE: "^\\s*([^:\\s]+)\\s*[: ]+\\s*(.*?)\\s*$"
     # downwardAPI 简写，捕获 defaultMode 或 items 的两种组合及内容
     DOWNWARD_API: "^\\s*(?:(\\d+)(?:\\s+(?i:(items))\\s*\\((.*)\\))?|(?i:(items))\\s*\\((.*)\\))?\\s*$"
     # downwardAPI field 元素，依次捕获 path、可选 mode、fieldPath 与可选 apiVersion
-    DOWNWARD_API_FIELD_ITEM: "^\\s*([^\\s,]+)(?:\\s+([^\\s,]+))?\\s+(?i:field)\\s+(\\S+)(?:\\s+([^\\s,]+))?\\s*$"
+    DOWNWARD_API_FIELD_ITEM: "^\\s*([^,\\s]+)(?:\\s+([^,\\s]+))?\\s+(?i:field)\\s+(\\S+)(?:\\s+([^,\\s]+))?\\s*$"
     # downwardAPI resource 元素，依次捕获 path、可选 mode、resource、containerName 与 divisor
-    DOWNWARD_API_RESOURCE_ITEM: "^\\s*([^\\s,]+)(?:\\s+([^\\s,]+))?\\s+(?i:resource)\\s+(\\S+)(?:\\s+(\\S+))?(?:\\s+(\\S+))?\\s*$"
+    DOWNWARD_API_RESOURCE_ITEM: "^\\s*([^,\\s]+)(?:\\s+([^,\\s]+))?\\s+(?i:resource)\\s+(\\S+)(?:\\s+(\\S+))?(?:\\s+(\\S+))?\\s*$"
     # emptyDir 简写，依次捕获 medium 与 sizeLimit
     EMPTY_DIR: "^\\s*(?:(?i:(memory))(?:\\s+|$))?(\\S+)?\\s*$"
     # fc 简写，依次捕获 lun、fsType、readOnly、targetWWNs 关键字与内容、wwids 关键字与内容
@@ -172,7 +171,7 @@ K8S:
     # NodeSelectorTerm 条目, 依次捕获 ! 前缀、key、运算符、values 原文; 运算符大小写不敏感, 裸 key 与 !key 无运算符段, key 语法由 KEY_NAME_FOR_APPS / KEY_PREFIX_FOR_APPS 校验
     NODE_TERM_FOR_APPS: "(?i)^(!?)([^\\s()!]+)(?:\\s+(notin|in|!=|==|=|>|<)\\s+(.+))?$"
     # NodeSelectorTerm values 原文, 仅允许括号列表或单个不含空白、逗号与括号的 token
-    NODE_TERM_VALUES_FOR_APPS: "^(\\([^()]*\\)|[^\\s,()]+)$"
+    NODE_TERM_VALUES_FOR_APPS: "^(\\([^()]*\\)|[^,\\s()]+)$"
     # 标签键名称段 (1-63 字符, 首尾字母数字, 中间允许 -_.)
     KEY_NAME_FOR_APPS: "^[A-Za-z0-9]([-A-Za-z0-9_.]{0,61}[A-Za-z0-9])?$"
     # 标签键前缀段 (点分隔 DNS 标签序列, 每段 1-63 字符, 仅小写字母数字和 -)
@@ -183,18 +182,18 @@ K8S:
 APPS:
   DAEMON_SET:
     # DaemonSet 更新策略简写, 依次捕获必填 type、可选 maxSurge、可选 maxUnavailable; 分隔符仅空白与逗号且不可省略, type 大小写不敏感
-    UPDATE_STRATEGY: "^((?i:rollingupdate|ondelete))(?:[\\s,]+(\"\"|''|\\d+%?))?(?:[\\s,]+(\"\"|''|\\d+%?))?$"
+    UPDATE_STRATEGY: "^((?i:rollingupdate|ondelete))(?:[,\\s]+(\"\"|''|\\d+%?))?(?:[,\\s]+(\"\"|''|\\d+%?))?$"
   DEPLOYMENT:
     # 部署策略简写, 依次捕获必填 type、可选 maxSurge、可选 maxUnavailable; 分隔符仅空白与逗号且不可省略, type 大小写不敏感
-    STRATEGY: "^((?i:recreate|rollingupdate))(?:[\\s,]+(\"\"|''|\\d+%?))?(?:[\\s,]+(\"\"|''|\\d+%?))?$"
+    STRATEGY: "^((?i:recreate|rollingupdate))(?:[,\\s]+(\"\"|''|\\d+%?))?(?:[,\\s]+(\"\"|''|\\d+%?))?$"
   ROLLING_UPDATE:
     MAX_SURGE: "^\\d+(?:%)?$"
     MAX_UNAVAILABLE: "^(?:\\d+|0*(?:100|\\d{1,2})%)$"
   STATEFUL_SET:
     # StatefulSet 更新策略简写, 依次捕获必填 type、可选 maxUnavailable、可选 partition; 分隔符仅空白与逗号且不可省略, type 大小写不敏感, 可选段可用空引号占位
-    UPDATE_STRATEGY: "^((?i:rollingupdate|ondelete))(?:[\\s,]+(\"\"|''|\\d+%?))?(?:[\\s,]+(\"\"|''|\\d+))?$"
+    UPDATE_STRATEGY: "^((?i:rollingupdate|ondelete))(?:[,\\s]+(\"\"|''|\\d+%?))?(?:[,\\s]+(\"\"|''|\\d+))?$"
     # StatefulSet PVC 保留策略简写, 依次捕获可选 whenDeleted 与可选 whenScaled; 分隔符仅空白与逗号且不可省略, 值大小写不敏感, 空引号占位视为未设置
-    PERSISTENT_VOLUME_CLAIM_RETENTION_POLICY: "^((?i:retain|delete)|\"\"|'')?(?:[\\s,]+((?i:retain|delete)|\"\"|''))?$"
+    PERSISTENT_VOLUME_CLAIM_RETENTION_POLICY: "^((?i:retain|delete)|\"\"|'')?(?:[,\\s]+((?i:retain|delete)|\"\"|''))?$"
 BATCH:
   CRON_JOB:
     # 7 个时间宏与 @reboot，或 5 字段 Linux crontab；名称支持范围、列表与步长，步长为正整数

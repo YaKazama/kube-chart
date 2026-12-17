@@ -2,7 +2,7 @@
   渲染 Kubernetes Capabilities 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - add (string array, 可选): 恢复数组后按分号、逗号或空白拆分，校验名称并统一大写后输出。
+    - add (string array, 可选): 恢复数组后按逗号或空白拆分，校验名称并统一大写后输出。
     - drop (string array, 可选): 与 add 同构处理。
 
   边界:
@@ -39,7 +39,7 @@
 
     {{- /* add/drop（string array, 可选）: 拆分、空项移除与去重委托 base.slice.cleanup；名称正则校验与大写归一在本层完成。 */ -}}
     {{- $caps := list }}
-    {{- range $_cap := include "base.slice.cleanup" (list $__items $const.SPLIT.SPACE_COMMA_SEMICOLON) | fromYamlArray }}
+    {{- range $_cap := include "base.slice.cleanup" (list $__items $const.SPLIT.SPACE_COMMA) | fromYamlArray }}
       {{- if not (mustRegexMatch $const.K8S.CAPABILITY_NAME (toString $_cap)) }}
         {{- fail (printf "[definitions.capabilities] %s: '%v' is not a valid capability name" $key $_cap) }}
       {{- end }}

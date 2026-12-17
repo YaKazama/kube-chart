@@ -8,7 +8,7 @@
     - hints (EndpointHints, 可选): 非空 map 委托 definitions.endpointHints 渲染。
     - hostname (string, 可选): 小写 RFC 1123 DNS Label。
     - nodeName (string, 可选): 非空 string，不做格式校验。
-    - targetRef (ObjectReference 或 string, 可选): map 直接使用；string 按 claimRef 格式解析；非空时委托 definitions.objectReference 渲染。
+    - targetRef (ObjectReference 或 string, 可选): map 直接使用；string 按 `[apiVersion][:kind][:namespace][/name][<comma|space>uid][<comma|space>resourceVersion][<comma|space>fieldPath]` 解析；非空时委托 definitions.objectReference 渲染。
     - zone (string, 可选): 非空 string，不做格式校验。
 
   边界:
@@ -105,7 +105,7 @@
     {{- include "base.field" (list "nodeName" $nodeName "quote") }}
   {{- end }}
 
-  {{- /* targetRef（ObjectReference 或 string, 可选）: map 直接使用；string 按 claimRef 格式解析后委托 definitions.objectReference 渲染。 */ -}}
+  {{- /* targetRef（ObjectReference 或 string, 可选）: map 直接使用；string 按 `[apiVersion][:kind][:namespace][/name][<comma|space>uid][<comma|space>resourceVersion][<comma|space>fieldPath]` 解析后委托 definitions.objectReference 渲染。 */ -}}
   {{- $_targetRefRaw := include "base.get" (list . "targetRef") | trim }}
   {{- $targetRef := dict }}
   {{- if $_targetRefRaw }}
@@ -125,9 +125,9 @@
       {{- $_targetRefText := trim $_targetRefScalar.value }}
       {{- $_targetRefSource := printf "x target(%s)" $_targetRefText }}
       {{- if not (mustRegexMatch $const.K8S.ENDPOINT_ADDRESS $_targetRefSource) }}
-        {{- fail (printf "[definitions.endpoint] targetRef: '%s' does not match '<name>[,namespace][,kind][,apiVersion][,uid][,resourceVersion][,fieldPath]'" $_targetRefText) }}
+        {{- fail (printf "[definitions.endpoint] targetRef: '%s' does not match '[apiVersion][:kind][:namespace][/name][<comma|space>uid][<comma|space>resourceVersion][<comma|space>fieldPath]'" $_targetRefText) }}
       {{- end }}
-      {{- range $_index, $_key := list "name" "namespace" "kind" "apiVersion" "uid" "resourceVersion" "fieldPath" }}
+      {{- range $_index, $_key := list "apiVersion" "kind" "namespace" "name" "uid" "resourceVersion" "fieldPath" }}
         {{- $_value := mustRegexReplaceAll $const.K8S.ENDPOINT_ADDRESS $_targetRefSource (printf "${%d}" (add $_index 4)) | trim }}
         {{- if $_value }}
           {{- $_ := set $targetRef $_key $_value }}

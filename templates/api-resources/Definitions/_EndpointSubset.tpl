@@ -126,7 +126,7 @@
   把 EndpointSubset 的字符串简写归一化为字段 map。
 
   行为:
-    - kind=address 时使用 K8S.ENDPOINT_ADDRESS 全量匹配，捕获 ip、hostname、nodeName 与 target 位置字段；非空 target 字段组成 targetRef。
+    - kind=address 时使用 K8S.ENDPOINT_ADDRESS 全量匹配，捕获 ip、hostname、nodeName 与 target 内 apiVersion、kind、namespace、name、uid、resourceVersion、fieldPath；非空 target 字段组成 targetRef。
     - kind=port 时使用 K8S.ENDPOINT_PORT 全量匹配，捕获 port、protocol、name、appProtocol。
     - 仅保留非空字段；返回 YAML map。
 
@@ -142,7 +142,7 @@
   返回值: 字段 map 的 YAML 字符串。
 
   示例:
-    {{- include "definitions.endpointSubset.normalize" (dict "key" "addresses" "kind" "address" "value" "10.0.0.1 target(web,default,Service)") }}
+    {{- include "definitions.endpointSubset.normalize" (dict "key" "addresses" "kind" "address" "value" "10.0.0.1 target(v1:Service:default/web)") }}
 */ -}}
 {{- define "definitions.endpointSubset.normalize" -}}
   {{- $key := .key }}
@@ -152,15 +152,15 @@
 
   {{- if eq $kind "address" }}
     {{- if not (mustRegexMatch $const.K8S.ENDPOINT_ADDRESS $text) }}
-      {{- fail (printf "[definitions.endpointSubset] %s: '%s' does not match '<ip>[,hostname][@nodeName] [target (...)]'" $key $text) }}
+      {{- fail (printf "[definitions.endpointSubset] %s: '%s' does not match '<ip>[,hostname][@nodeName] [target ([apiVersion][:kind][:namespace][/name][<comma|space>uid][<comma|space>resourceVersion][<comma|space>fieldPath])]'" $key $text) }}
     {{- end }}
     {{- $ip := mustRegexReplaceAll $const.K8S.ENDPOINT_ADDRESS $text "$1" | trim }}
     {{- $hostname := mustRegexReplaceAll $const.K8S.ENDPOINT_ADDRESS $text "$2" | trim }}
     {{- $nodeName := mustRegexReplaceAll $const.K8S.ENDPOINT_ADDRESS $text "$3" | trim }}
-    {{- $targetName := mustRegexReplaceAll $const.K8S.ENDPOINT_ADDRESS $text "$4" | trim }}
-    {{- $targetNamespace := mustRegexReplaceAll $const.K8S.ENDPOINT_ADDRESS $text "$5" | trim }}
-    {{- $targetKind := mustRegexReplaceAll $const.K8S.ENDPOINT_ADDRESS $text "$6" | trim }}
-    {{- $targetApiVersion := mustRegexReplaceAll $const.K8S.ENDPOINT_ADDRESS $text "$7" | trim }}
+    {{- $targetApiVersion := mustRegexReplaceAll $const.K8S.ENDPOINT_ADDRESS $text "$4" | trim }}
+    {{- $targetKind := mustRegexReplaceAll $const.K8S.ENDPOINT_ADDRESS $text "$5" | trim }}
+    {{- $targetNamespace := mustRegexReplaceAll $const.K8S.ENDPOINT_ADDRESS $text "$6" | trim }}
+    {{- $targetName := mustRegexReplaceAll $const.K8S.ENDPOINT_ADDRESS $text "$7" | trim }}
     {{- $targetUid := mustRegexReplaceAll $const.K8S.ENDPOINT_ADDRESS $text "$8" | trim }}
     {{- $targetResourceVersion := mustRegexReplaceAll $const.K8S.ENDPOINT_ADDRESS $text "$9" | trim }}
     {{- $targetFieldPath := mustRegexReplaceAll $const.K8S.ENDPOINT_ADDRESS $text "${10}" | trim }}

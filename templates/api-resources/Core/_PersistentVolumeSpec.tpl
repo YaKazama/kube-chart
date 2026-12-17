@@ -4,7 +4,7 @@
   行为 (按 K8s API 规范字段顺序):
     - accessModes                   (string array, 必填): 元素必须为 string，去除首尾空白后大小写不敏感归一化为官方枚举值；按输入顺序输出。
     - capacity                      (object, 必填): 只支持 storage 键；storage 按存储类 Quantity 规则校验并归一化，其他资源键中断。
-    - claimRef                      (ObjectReference 或 string, 可选): 非空 map 直接使用；string 按 ENDPOINT_ADDRESS 的 target 括号字段顺序解析为字段 map；结果非空时委托 definitions.objectReference 渲染。
+    - claimRef                      (ObjectReference 或 string, 可选): 非空 map 直接使用；string 按 `[apiVersion][:kind][:namespace][/name][<comma|space>uid][<comma|space>resourceVersion][<comma|space>fieldPath]` 解析为字段 map；结果非空时委托 definitions.objectReference 渲染。
     - csi                           (CSIPersistentVolumeSource, 可选): 只接受原生 map；string 输入中断并提示只支持原生 map。
     - fc                            (FCVolumeSource 或 string, 可选): map 直接渲染；string 由本模板解析为字段 map 后交 definitions.fcVolumeSource。
     - hostPath                      (HostPathVolumeSource 或 string, 可选): map 直接渲染；string 由本模板解析为字段 map 后交 definitions.hostPathVolumeSource。
@@ -82,7 +82,7 @@
   {{- $capacityNormalized := dict "storage" (include "base.quantity" (list (toString (index $capacity "storage")) "storage")) }}
   {{- include "base.field" (list "capacity" $capacityNormalized "base.map") }}
 
-  {{- /* claimRef（ObjectReference 或 string, 可选）: map 直接使用；string 参考 ENDPOINT_ADDRESS 的 target 括号内容解析为字段 map；结果非空时委托 definitions.objectReference 渲染。 */ -}}
+  {{- /* claimRef（ObjectReference 或 string, 可选）: map 直接使用；string 按 `[apiVersion][:kind][:namespace][/name][<comma|space>uid][<comma|space>resourceVersion][<comma|space>fieldPath]` 解析为字段 map；结果非空时委托 definitions.objectReference 渲染。 */ -}}
   {{- $_claimRefRaw := include "base.get" (list . "claimRef") | trim }}
   {{- $claimRef := dict }}
   {{- if $_claimRefRaw }}
@@ -100,9 +100,9 @@
       {{- $_claimRefSource := printf "x target(%s)" $_claimRefText }}
       {{- $const := include "base.env" "" | fromYaml }}
       {{- if not (mustRegexMatch $const.K8S.ENDPOINT_ADDRESS $_claimRefSource) }}
-        {{- fail (printf "[core.persistentVolumeSpec] claimRef: '%s' does not match '<name>[,namespace][,kind][,apiVersion][,uid][,resourceVersion][,fieldPath]'" $_claimRefText) }}
+        {{- fail (printf "[core.persistentVolumeSpec] claimRef: '%s' does not match '[apiVersion][:kind][:namespace][/name][<comma|space>uid][<comma|space>resourceVersion][<comma|space>fieldPath]'" $_claimRefText) }}
       {{- end }}
-      {{- range $_index, $_key := list "name" "namespace" "kind" "apiVersion" "uid" "resourceVersion" "fieldPath" }}
+      {{- range $_index, $_key := list "apiVersion" "kind" "namespace" "name" "uid" "resourceVersion" "fieldPath" }}
         {{- $_value := mustRegexReplaceAll $const.K8S.ENDPOINT_ADDRESS $_claimRefSource (printf "${%d}" (add $_index 4)) | trim }}
         {{- if $_value }}
           {{- $_ := set $claimRef $_key $_value }}
