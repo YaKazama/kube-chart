@@ -32,6 +32,7 @@
 #   分隔符   明确写出可用的分隔符；
 #   枚举     列出全部合法取值；
 #   校验     只写结论（如 RFC1035、≤ 63），不写正则表达式。
+#   布尔     接受原生 boolean 或任意大小写字符串 true / false，归一化为小写；显式 false 也输出；缺失、null、空字符串与仅空白字符串省略。
 #
 # 官方字段定义：Kubernetes API v1.36
 #   https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/
@@ -201,9 +202,9 @@ DaemonSet:
   # 校验：正整数；枚举：无。
   activeDeadlineSeconds: <integer>
 
-  # automountServiceAccountToken（boolean，可选）：仅 true 输出。
+  # automountServiceAccountToken（boolean，可选）：显式 true/false 输出，未设置省略。
   # 优先级：同级 automountServiceAccountTokenAlias > automountServiceAccountToken。
-  # 枚举：true | false。
+  # 大小写不敏感归一化为小写布尔值；缺失、null、空字符串与仅空白字符串视为未设置并省略。枚举：true | false。
   automountServiceAccountToken: <boolean>
 
   # dnsPolicy（string，可选）：DNS 策略；大小写不敏感。
@@ -225,23 +226,23 @@ DaemonSet:
   # 优先级：同级 subdomainAlias > subdomain。枚举：无。
   subdomain: <string>
 
-  # hostIPC / hostNetwork / hostPID（boolean，可选）：仅 true 输出；
+  # hostIPC / hostNetwork / hostPID（boolean，可选）：显式 true/false 输出，未设置省略。
   # hostPID 与 shareProcessNamespace 不能同时为 true。
-  # 优先级：同级 <key>Alias > <key>。枚举：true | false。
+  # 优先级：同级 <key>Alias > <key>。大小写不敏感归一化为小写布尔值；缺失、null、空字符串与仅空白字符串视为未设置并省略。枚举：true | false。
   # hostIPC: <boolean>
   # hostNetwork: <boolean>
   # hostPID: <boolean>
 
-  # hostUsers（boolean，可选）：true 与 false 均输出。
-  # 优先级：同级 hostUsersAlias > hostUsers。枚举：true | false。
+  # hostUsers（boolean，可选）：显式 true/false 输出，未设置省略。
+  # 优先级：同级 hostUsersAlias > hostUsers。大小写不敏感归一化为小写布尔值；缺失、null、空字符串与仅空白字符串视为未设置并省略。枚举：true | false。
   hostUsers: <boolean>
 
-  # setHostnameAsFQDN（boolean，可选）：仅 true 输出；与 hostnameOverride 互斥。
-  # 优先级：同级 setHostnameAsFQDNAlias > setHostnameAsFQDN。枚举：true | false。
+  # setHostnameAsFQDN（boolean，可选）：显式 true/false 输出，未设置省略；为 true 时与 hostnameOverride 互斥。
+  # 优先级：同级 setHostnameAsFQDNAlias > setHostnameAsFQDN。大小写不敏感归一化为小写布尔值；缺失、null、空字符串与仅空白字符串视为未设置并省略。枚举：true | false。
   setHostnameAsFQDN: <boolean>
 
-  # shareProcessNamespace（boolean，可选）：仅 true 输出；与 hostPID 不能同时为 true。
-  # 优先级：同级 shareProcessNamespaceAlias > shareProcessNamespace。枚举：true | false。
+  # shareProcessNamespace（boolean，可选）：显式 true/false 输出，未设置省略；为 true 时与 hostPID 不能同时为 true。
+  # 优先级：同级 shareProcessNamespaceAlias > shareProcessNamespace。大小写不敏感归一化为小写布尔值；缺失、null、空字符串与仅空白字符串视为未设置并省略。枚举：true | false。
   shareProcessNamespace: <boolean>
 
   # hostAliases（array<string|object>，可选）：/etc/hosts 条目；字符串项或原生对象。
@@ -346,6 +347,7 @@ DaemonSet:
   #   seLinuxChangePolicy = MountOption | Recursive；
   #   supplementalGroupsPolicy = Merge | Strict；
   #   seccompProfile.type = Localhost | RuntimeDefault | Unconfined。
+  # 布尔字段：大小写不敏感归一化为小写布尔值；显式 false 也输出；缺失、null、空字符串与仅空白字符串视为未设置并省略。
   # 完整子项：`#podsecuritycontext-v1-core`；未展开的子项包括
   #   appArmorProfile（`#apparmorprofile-v1-core`）、seLinuxOptions（`#selinuxoptions-v1-core`）、
   #   seLinuxChangePolicy、supplementalGroupsPolicy、sysctls（`#sysctl-v1-core`）、
@@ -642,6 +644,7 @@ DaemonSet:
       # 校验：整数字段为非负整数；枚举：
       #   procMount = Default | Unmasked；
       #   seccompProfile.type = Localhost | RuntimeDefault | Unconfined。
+      # 布尔字段：大小写不敏感归一化为小写布尔值；显式 false 也输出；缺失、null、空字符串与仅空白字符串视为未设置并省略。
       # 完整子项：`#securitycontext-v1-core`；capabilities、seccompProfile、appArmorProfile、
       #   seLinuxOptions、windowsOptions 分别为 `#capabilities-v1-core`、
       #   `#seccompprofile-v1-core`、`#apparmorprofile-v1-core`、`#selinuxoptions-v1-core`、
@@ -669,6 +672,8 @@ DaemonSet:
       #   例：`data /data`、`cfg /etc/app config.yaml true IfPossible None`。
       # 分隔符：空白或逗号；第 3 段写成 `$(VAR_NAME)` 时按 subPathExpr 处理，否则按 subPath。
       # 校验：mountPath 非空且不含冒号；recursiveReadOnly 非空时 readOnly 必须为 true。
+      # readOnly 为 boolean：大小写不敏感归一化为小写布尔值；显式 false 也输出；
+      #   缺失、null、空字符串与仅空白字符串视为未设置并省略。
       # 枚举：recursiveReadOnly = Disabled | IfPossible | Enabled；
       #   mountPropagation = Bidirectional | HostToContainer | None。
       # 完整子项：`#volumemount-v1-core`。
@@ -719,8 +724,8 @@ DaemonSet:
       # 枚举：Always | OnFailure | Never。
       restartPolicy: <string>
 
-      # stdin / stdinOnce / tty（boolean，可选）：标准输入与 TTY；显式 false 也输出。
-      # 优先级：同级 <key>Alias > <key>。枚举：true | false。
+      # stdin / stdinOnce / tty（boolean，可选）：标准输入与 TTY；显式 false 也输出，未设置省略。
+      # 优先级：同级 <key>Alias > <key>。大小写不敏感归一化为小写布尔值；缺失、null、空字符串与仅空白字符串视为未设置并省略。枚举：true | false。
       stdin: <boolean>
       stdinOnce: <boolean>
       tty: <boolean>

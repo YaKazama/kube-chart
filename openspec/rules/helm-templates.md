@@ -64,7 +64,9 @@
 - 枚举值以 Kubernetes 官方文档拼写为准；用户输入不强制大小写敏感，模板必须在最终渲染前通过 `base.string.enum` 归一化为官方值，再交给 `base.field` 的官方允许值列表做大小写敏感校验。
 - 类型不匹配时只允许规格明确的安全转换，无法转换必须失败；字段冲突或互斥按当前规格的优先级处理，未定义优先级时必须失败。
 - 整数字段统一接受 `int`/`int64` 与纯整数字符串；小数 `float64` 与其他类型由 `base.int` 中断，不做截断或取整，最终统一按 integer 输出。Helm 将 YAML 整数解码为无小数 `float64` 时按整数接受。
-- 空值和零值是否输出由调用方字段生效条件决定，不得交给只接收 key/value 的通用渲染器猜测；解析错误、最终门禁和多类型分支遵循核心能力契约。
+- boolean 字段统一遵循「缺失、为空时不渲染、显式 true/false 渲染」：缺失、`null`、空字符串与仅空白字符串视为未设置并省略字段，不得设置缺失默认值或回退值；显式 `true`/`false`（原生 bool 或任意大小写字符串）经 `base.scalar.bool` 归一化为小写 `true`/`false` 后必须渲染，不得省略或改写；其他类型、非法字符串或非标量输入由 `base.bool`/`base.scalar` 中断。该规则适用于 map 字段、字符串简写捕获字段与模板间传递的布尔值。
+- boolean 字段输出守卫只能依据归一化结果非空判断，不得写成 `if <原始值>`、`if (get ...)` 或仅在 `true` 时输出；互斥、冲突与启用判断仅在归一化结果为 `true` 时触发，显式 `false` 不视为启用。
+- 空值和零值是否输出由调用方字段生效条件决定（boolean 字段按上述统一规则），不得交给只接收 key/value 的通用渲染器猜测；解析错误、最终门禁和多类型分支遵循核心能力契约。
 - 可选集合字段的缺失、`null`、显式空集合及清洗后为空统一按未设置处理，不输出该字段；不得为区分缺失/`null` 与显式空集合而检查 `base.get` 的原始字符串。
 
 ## 分层与依赖
@@ -130,7 +132,7 @@ base（公共模板）：只被调用，不调用其他目录
 
 ## 安全与验证
 
-- Pod 安全相关模板默认启用 `runAsNonRoot: true` 和 `readOnlyRootFilesystem: true`，默认禁用 `privileged`、`hostNetwork` 等高危权限。
+- Pod 安全相关字段遵循 boolean 统一规则：不内置默认值，缺失时不渲染；显式 `false` 按显式值渲染。
 - values、样例和文档不得硬编码密钥、令牌、证书或私钥。
 - `/opsx:code` 只负责编写 write boundary 内的正式代码，不执行静态检查、扫描、lint 或渲染整个 Chart。
 - `/opsx:verify` 的最小 application Chart 只能创建在 `/tmp/sd-kube-chart/<change-id>*`，只加载当前 change 已变更模板及必要依赖并实际执行 `helm template`；同一 change 可复用目录，不得混入其他 change 的模板与 fixture。

@@ -7,6 +7,7 @@
 - 取值顺序由 `base.get` 统一维护：上下文自身 > `.Context` > `.Values` > `.Values.global`；同一数据源内，非空 `<key>Alias` 先于 `<key>`，空别名回退规范键，别名不跨数据源。因此任意字段都可放在 `.Values` 或 `.Values.global`，只是优先级更低。
 - 结构参考文件只声明每个键的可用类型（如 `<string>`、`<integer>`、`"<string | object>"`），不写具体取值，因此不能直接作为 values 渲染；渲染验证使用等价的具体取值。
 - 注释按统一约定描述：值位置写类型；抽象字符串或数组用 `<占位> [可选占位]`，并写明分隔符、枚举与示例；校验只写结论（如 RFC1035、≤ 63），不写正则。
+- 所有 boolean 字段遵循统一规则：接受原生 boolean 或任意大小写字符串 `true` / `false`，归一化为小写布尔值；显式 `false` 也输出；缺失、`null`、空字符串与仅空白字符串视为未设置并省略；其他取值、类型或非法字符串中断。
 
 ## `apps.deployment`
 
@@ -103,7 +104,7 @@
 ### 注意事项
 
 - 不包含原生 Kubernetes APIService map，不需要 `apiVersion`、`kind`、`metadata`、`spec` 外层包装。
-- `spec` 必填，`group`、`groupPriorityMinimum`、`version`、`versionPriority` 为必填字段；`caBundle`、`insecureSkipTLSVerify`、`service` 缺失或为空时不输出。
+- `spec` 必填，`group`、`groupPriorityMinimum`、`version`、`versionPriority` 为必填字段；`caBundle`、`insecureSkipTLSVerify`、`service` 缺失或为空时不输出；`insecureSkipTLSVerify` 为 boolean，显式 `false` 也输出，大小写不敏感归一化为小写布尔值。
 - `name` 支持点分小写名称；名称含 `.` 时必须显式提供 `labels`，否则默认 name 标签不符合 RFC1035。
 - `service` 支持原生对象与字符串简写 `<name> [namespace] [port]`，两种写法等价且二选一，不能混用；`namespace` 归一化为小写，缺失时不回退为 `default`。
 - `metadata.namespace` 缺失或为空时按 `default` 输出；APIService 通常为集群级资源，一般省略该字段。
@@ -214,7 +215,7 @@
 - `data` 明文输出，`binaryData` 每个值统一 Base64；两者都只接受 `object<string,string>`。
 - `data` / `binaryData` 的键非空，仅 ASCII 字母、数字、`-`、`_`、`.`，且不得以 `..` 开头；不校验两者键是否重叠。
 - `dataFileRefs` / `binaryDataFileRefs` 支持 array 或 map，`filePath` 相对 Chart 根目录，`fieldPaths` 缺省取文件名去掉最后一个扩展名；FileRefs 向原生字段合并，原生键优先，合并后为空时省略字段。
-- `immutable` 接受 boolean 或字符串 `true` / `false`，显式 `false` 也输出。
+- `immutable` 为 boolean：接受原生 boolean 或任意大小写字符串 `true` / `false`，归一化为小写布尔值；显式 `false` 也输出；缺失、`null`、空字符串与仅空白字符串时省略。
 - 输出顺序为 `apiVersion → kind → binaryData → data → immutable → metadata`；不输出 `status`。
 
 ## `core.endpoints`
@@ -303,7 +304,7 @@
 - spec 字段与 metadata 字段同层书写；NodeSpec 只支持 `podCIDR`、`podCIDRs`、`providerID`、`taints`、`unschedulable`，其余字段（如 `configSource`、`externalID`）静默忽略。
 - `podCIDRs` 的元素必须为 string，按逗号拆分、去空并去重后输出，去重后最多 2 个元素。
 - `taints` 每项为 Taint 对象：`effect`、`key` 必填，`value`、`timeAdded` 可选；`effect` 枚举为 `NoExecute`、`NoSchedule`、`PreferNoSchedule`；重复污点按完整结构去重。
-- `unschedulable` 显式 `false` 同样输出；spec 无任何有效字段时中断渲染。
+- `unschedulable` 为 boolean：显式 `false` 同样输出，大小写不敏感归一化为小写布尔值，缺失、`null`、空字符串与仅空白字符串时省略；spec 无任何有效字段时中断渲染。
 - 输出顺序为 `apiVersion → kind → metadata → spec`；`metadata` 输出不含 `namespace`。
 
 ## `core.persistentVolume`
@@ -420,7 +421,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 - `metadata` 必须包含 `name`；仅提供 `generateName` 会以 `required field 'name' is missing` 中断，与其他顶层模板不同。
 - `name` 与 `fullname` 至少提供一个；`namespace` 缺失时输出 `default`。
-- `automountServiceAccountToken` 接受 boolean 或字符串 `true` / `false`，显式 `false` 也输出。
+- `automountServiceAccountToken` 为 boolean：接受原生 boolean 或任意大小写字符串 `true` / `false`，归一化为小写布尔值；显式 `false` 也输出；缺失、`null`、空字符串与仅空白字符串时省略。
 - `imagePullSecrets` 兼容字符串与对象两种元素：字符串归一化为只含 `name` 的引用；空结果丢弃，渲染后按整体去重。
 - `secrets` 已弃用，不读取、不输出、不校验；输入时静默忽略。
 - 输出顺序为 `apiVersion → kind → automountServiceAccountToken → imagePullSecrets → metadata`；不输出 `status`。
@@ -443,7 +444,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - 顶层形态使用扁平输入：ObjectMeta 字段与 `addressType`、`endpoints`、`ports` 同层书写，不需要 `metadata`、`spec` 外层包装。
 - `addressType` 必填，取值为 `IPv4`、`IPv6` 或 `FQDN`（大小写不敏感，输出官方拼写）；缺失、为空或非法时中断。
 - `endpoints` 必填；元素为 Endpoint map，委托 `definitions.endpoint`。缺失、`null` 或空数组时输出 `[]`；回收后去空、按整体内容去重并保持首次出现顺序；超过 1000 项或元素非 object 时中断。
-- Endpoint 的 `addresses` 必填且为 string array，清洗后保留 1–100 项并校验 IPv4/IPv6；`conditions` 的显式 `false` 也输出；`deprecatedTopology` 非空 map 原样渲染；`hints` 的 `forNodes`/`forZones` 支持 string 或 map 元素，空 `name` 省略、重复 `name` 去重、最多 8 项；`hostname` 校验为小写 RFC1123 DNS Label；`nodeName`、`zone` 只校验非空 string；`targetRef` 支持 map 与 claimRef 格式 string。
+- Endpoint 的 `addresses` 必填且为 string array，清洗后保留 1–100 项并校验 IPv4/IPv6；`conditions` 的三个字段为 boolean，显式 `false` 也输出，大小写不敏感归一化为小写布尔值，缺失、`null`、空字符串与仅空白字符串时省略；`deprecatedTopology` 非空 map 原样渲染；`hints` 的 `forNodes`/`forZones` 支持 string 或 map 元素，空 `name` 省略、重复 `name` 去重、最多 8 项；`hostname` 校验为小写 RFC1123 DNS Label；`nodeName`、`zone` 只校验非空 string；`targetRef` 支持 map 与 claimRef 格式 string。
 - `ports` 可选；元素为 EndpointPort map 或 `<port>[/protocol][#name][@appProtocol]` 简写。`port` 必填且为 1–65535；`protocol` 为 `SCTP`/`TCP`/`UDP`；`name` 为 DNS_LABEL；`appProtocol` 为 Kubernetes label 语法；超过 100 项时中断；为空时不输出。
 - 输出顺序为 `apiVersion → kind → addressType → endpoints → metadata → ports`；Endpoint 内固定为 `addresses → conditions → deprecatedTopology → hints → hostname → nodeName → targetRef → zone`；EndpointPort 内固定为 `appProtocol → name → port → protocol`；不输出 `status`。
 
@@ -711,7 +712,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `metadata.name` 必填：`fullname` 与 `name` 均缺失或为空时中断；仅提供 `generateName` 无法渲染。名称按 RFC1035 标签校验，大写转为小写，下划线中断。
 - PriorityClass 为集群级资源，`metadata` 不输出 `namespace`，输入 `namespace` 被忽略。
 - `description` 可选：按 YAML 标量语义解码并去除首尾空白，缺失、`null`、空字符串或仅空白时不输出；非 string 标量中断。
-- `globalDefault` 可选：接受 boolean 或字符串 `true` / `false`，显式 `false` 也输出；无法归一化为布尔值时中断。
+- `globalDefault` 可选：接受原生 boolean 或任意大小写字符串 `true` / `false`，归一化为小写布尔值，显式 `false` 也输出；缺失、`null`、空字符串与仅空白字符串时省略；无法归一化为布尔值时中断。
 - `preemptionPolicy` 可选：大小写不敏感归一化为 `Never` 或 `PreemptLowerPriority`（输出官方拼写）；缺失、`null`、空字符串或仅空白时不输出，不补 API 默认值；其他取值与非 string 标量中断，失败信息列出允许值。
 - `value` 必填：接受原生整数、无小数浮点与带正负号的纯数字字符串，经 `base.signedInt` 归一化后校验 `-2147483648` 到 `1000000000` 闭区间，输出 integer；越界、小数、非数字字符串与 bool/array/map 中断，缺失、`null`、空字符串或仅空白字符串同样中断。
 - 输出顺序为 `apiVersion → kind → description → globalDefault → metadata → preemptionPolicy → value`；`metadata` 内为 `annotations → generateName → labels → name` 且不含 `namespace`；不输出 `status`。
@@ -734,7 +735,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - 顶层形态使用扁平输入：ObjectMeta 字段与 `allowVolumeExpansion`、`allowedTopologies`、`mountOptions`、`parameters`、`provisioner`、`reclaimPolicy`、`volumeBindingMode` 同层书写，不需要 `metadata` 外层包装。
 - StorageClass 为集群级资源，`metadata` 不输出 `namespace`，输入 `namespace` 被忽略；`metadata` 必须可生成有效内容：`name` 或 `fullname` 至少提供一个，或仅提供 `generateName` 时同时提供有效 `labels` / `helmLabels`；名称按 RFC1035 标签校验，大写转为小写，下划线中断。
 - `provisioner` 必填：缺失、`null`、空字符串或仅空白时中断；去除首尾空白后输出，不校验格式与长度。
-- `allowVolumeExpansion` 可选：接受 boolean 或字符串 `true` / `false`，显式 `false` 也输出；缺失、`null`、空字符串或仅空白时不输出；其他取值或类型中断。
+- `allowVolumeExpansion` 可选：接受原生 boolean 或任意大小写字符串 `true` / `false`，归一化为小写布尔值，显式 `false` 也输出；缺失、`null`、空字符串或仅空白时不输出；其他取值或类型中断。
 - `allowedTopologies` 可选：缺失、`null`、空数组或清洗后无有效 term 时不输出；非数组、元素既非 string 也非 object、字符串条目缺少 values 段时中断。字符串条目按逗号或空白拆分，第 1 段为 key、其余段为 values，每个字符串条目生成仅含单个 requirement 的 `TopologySelectorTerm`；对象条目按原生 `TopologySelectorTerm` 处理；空白字符串条目与空 term 被移除，结果去重后输出。
 - `allowedTopologies` 的 `TopologySelectorLabelRequirement`：`key` 必填并按标签键语法校验；`values` 必填非空 string array，去首尾空白、去空去重后输出，不额外校验标签值语法。
 - `mountOptions` 可选：只接受 string array，元素去首尾空白、去空并去重后非空时输出；非数组或元素非 string 时中断；不校验选项内容。

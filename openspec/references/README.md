@@ -4,6 +4,7 @@
 
 - [`openspec/references/helm.md`](helm.md)：Helm library Chart、模板能力与真实验证命令的必要官方入口。
 - [`openspec/references/kubernetes.md`](kubernetes.md)：Kubernetes API、对象约定与安全边界的必要官方入口。
+- [Gateway API v1.7 参考规格](https://gateway-api.sigs.k8s.io/reference/api-spec/1.7/spec/#gatewaynetworkingk8siov1)：Gateway API v1.7 版本特定字段、类型与语义的官方入口。
 - [`openspec/references/kubernetes-api-v1.36.html`](kubernetes-api-v1.36.html)：Kubernetes API v1.36 版本特定字段、类型与语义的本地镜像；体积较大且默认不进入 Copilot 索引，只按定位到的精确片段读取，不得整文件读取。
 - [`openspec/references/core-capabilities.md`](core-capabilities.md)：核心命名模板调用契约；由 [`rules/helm-templates.md`](../rules/helm-templates.md) 引用。
 - [`openspec/references/template-snippets.md`](template-snippets.md)：与当前工程规则和正式基础模板一致的实现模式、排版约定与代码片段；仅在模板变更涉及相应处理模式时读取。

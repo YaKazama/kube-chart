@@ -33,7 +33,9 @@
 ## YAML 标量归一化
 
 - `base.scalar` 对 `base.get` 原始文本或等价 YAML 标量文本执行一次 YAML 标量解码，返回含 `kind` 与 `value` 的 map；string 保留字面值，bool 输出 `true`/`false`，整数输出十进制，整数值 float64 输出十进制整数；map、list 与非法标量中断。
-- `base.scalar.bool` 接受 raw string 或 `list [raw, insensitive]`，空值输出空字符串，其余输入经解码后交 `base.bool`；`insensitive` 控制字符串大小写。
+- `base.bool` 接受原生 bool 或任意大小写 `true`/`false` 字符串；原生 bool 与字符串均归一化为小写 `true`/`false` 文本，其他类型或非法字符串以 `[base.bool]` 前缀中断；字符串首尾空白由 `base.scalar.bool` 先行 trim。
+- `base.scalar.bool` 接受 raw string（不接受 list 参数），`null`、空字符串与仅空白字符串输出空字符串，其余输入经解码后交 `base.bool` 完成大小写不敏感归一化与校验。
+- boolean 字段统一遵循「缺失、为空时不渲染、显式 true/false 渲染」：调用方仅在 `base.scalar.bool` 归一化结果非空时以 `base.field` 输出字段；缺失、`null`、空字符串与仅空白字符串输出空字符串并省略字段，不设置缺失默认值或回退值；显式 `false` 归一化为 `"false"`（非空）并正常输出。布尔互斥、冲突与启用判断只在归一化结果为 `"true"` 时触发，不得以 `"false"` 或原始值作为输出守卫。
 - `base.scalar.int` 接受 raw string 或 `list [raw, allowQuoted]`，空值输出空字符串，其余输入经解码后交 `base.int`；`allowQuoted=false` 时带引号整数字符串保持中断。`base.int` 仅接受无符号十进制整数字符串。
 - `base.signedInt` 接受 `int`、`int64`、无小数 `float64` 或去除首尾空白后匹配 `^[+-]?[0-9]+$` 的十进制整数字符串；字符串折叠前导零、去除 `+`、将 `-0`/`+0` 归一化为 `0`，并按 int64 闭区间 `[-9223372036854775808, 9223372036854775807]` 校验；返回十进制整数文本，小数、越界、空串、非数字与其他类型以 `[base.signedInt]` 前缀中断。
 - `base.scalar.rollingUpdate` 接受 raw string，空值输出空字符串，其余输入经解码后交 `base.rollingUpdate`。
@@ -52,7 +54,7 @@
 ## Kubernetes 共用入口
 
 - Kubernetes 资源和共享结构需要生成名称时使用 `base.name`。map 上下文按 `fullname` > `name` 取值；两者均缺失或为空时中断渲染，不得生成随机名或默认名。`name`、`rbac` 和 `apiservice` 模式分别执行对应格式及长度校验。
-- Kubernetes 资源和共享结构需要生成标签时使用 `base.labels`。`justNameLabel=true` 时只输出 name 标签；否则合并自定义 `labels` 和可选 `helmLabels`，自定义标签优先于默认 Helm 标签，最终为空时补充 name 标签。`labels` 必须是 map，解析失败时中断；`helmLabels`、`justNameLabel` 接受 bool 或字符串 `true`/`false`，由 `base.bool` 校验。
+- Kubernetes 资源和共享结构需要生成标签时使用 `base.labels`。`justNameLabel=true` 时只输出 name 标签；否则合并自定义 `labels` 和可选 `helmLabels`，自定义标签优先于默认 Helm 标签，最终为空时补充 name 标签。`labels` 必须是 map，解析失败时中断；`helmLabels`、`justNameLabel` 接受 bool 或任意大小写字符串 `true`/`false`，空值与仅空白视为未设置，归一化为小写后按 `"true"` 判定启用，非法值由 `base.bool` 中断。
 - `base.name` 和 `base.labels` 的用户可观察行为被变更触及时，必须先通过独立能力规格和 Helm 场景验证确认；静态实现说明不能替代当前规格。
 
 ## Kubernetes 字段引用扩展协议

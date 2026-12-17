@@ -23,6 +23,7 @@
 #   分隔符   明确写出可用的分隔符；
 #   枚举     列出全部合法取值；
 #   校验     只写结论（如 RFC1035、≤ 63），不写正则表达式。
+#   布尔     接受原生 boolean 或任意大小写字符串 true / false，归一化为小写；显式 false 也输出；缺失、null、空字符串与仅空白字符串省略。
 #
 # 官方字段定义：Kubernetes API v1.36
 #   https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/
@@ -133,7 +134,8 @@ PersistentVolume:
   # csi（CSIPersistentVolumeSource，可选）：只接受原生 map，string 输入中断。
   # 优先级：同级 csiAlias > csi。
   # driver、volumeHandle 必填；5 个 secretRef 可选，每个引用 name 必填、namespace 可选。
-  # readOnly 可选 boolean（显式 false 输出）；volumeAttributes 值为 string。
+  # readOnly 为 boolean：大小写不敏感归一化为小写布尔值；显式 false 输出；
+  #   缺失、null、空字符串或仅空白字符串时省略；volumeAttributes 值为 string。
   csi:
     controllerExpandSecretRef:
       name: <string>
@@ -161,6 +163,8 @@ PersistentVolume:
   # fc（FCVolumeSource | string，可选）：targetWWNs 与 wwids 必须至少提供一项。
   # 优先级：同级 fcAlias > fc。
   # lun 仅在 targetWWNs 生效时可用，非负整数，显式 0 输出；wwids 分支不渲染 lun。
+  # readOnly 为 boolean：大小写不敏感归一化为小写布尔值；显式 false 输出；
+  #   缺失、null、空字符串或仅空白字符串时省略。
   fc:
     fsType: <string>
     lun: <integer>
@@ -184,6 +188,8 @@ PersistentVolume:
 
   # iscsi（ISCSIPersistentVolumeSource | string，可选）：iqn、lun、targetPortal 必填。
   # 优先级：同级 iscsiAlias > iscsi。
+  # chapAuthDiscovery、chapAuthSession、readOnly 为 boolean：大小写不敏感归一化为小写布尔值；
+  #   显式 false 输出；缺失、null、空字符串或仅空白字符串时省略。
   iscsi:
     chapAuthDiscovery: <boolean>
     chapAuthSession: <boolean>
@@ -225,7 +231,8 @@ PersistentVolume:
     path: <string>
     readOnly: <boolean>
     server: <string>
-  # path 为绝对路径；server 为 IP 或主机名；readOnly 为 boolean。
+  # path 为绝对路径；server 为 IP 或主机名；readOnly 为 boolean（大小写不敏感归一化为小写布尔值；
+  #   显式 false 输出；缺失、null、空字符串或仅空白字符串时省略）。
   # string 写法：`<server> <path> [readOnly]`，空白分隔；示例：`nfs.example.com /export true`。
 
   # nodeAffinity（VolumeNodeAffinity，可选）：只处理 required；preferred、podAffinity、

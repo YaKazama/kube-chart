@@ -23,6 +23,7 @@
 #   分隔符   明确写出可用的分隔符；
 #   枚举     列出全部合法取值；
 #   校验     只写结论（如 RFC1035、≤ 63），不写正则表达式。
+#   布尔     接受原生 boolean 或任意大小写字符串 true / false，归一化为小写；显式 false 也输出；缺失、null、空字符串与仅空白字符串省略。
 #
 # 官方字段定义：Kubernetes API v1.36
 #   https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/
