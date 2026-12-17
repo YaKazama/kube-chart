@@ -8,20 +8,20 @@
     - completionMode (string, 可选): 大小写不敏感归一化为 NonIndexed 或 Indexed；缺失时不输出。
     - completions (integer, 可选): 非负 int32，显式 0 输出；缺失或 null 时不输出，显式空字符串与仅空白字符串中断。
     - managedBy (string, 可选): 官方 domain-prefixed path，最长 63 字符；缺失时不输出。
-    - manualSelector (boolean, 可选): 仅接受 true/false，缺失时不输出。
+    - manualSelector (boolean, 可选): 大小写不敏感归一化为小写布尔值；空值、null、空字符串或仅空白视为未设置，显式 false 输出。
     - maxFailedIndexes (integer, 可选): 非负 int32，显式 0 输出；缺失或 null 时不输出，显式空字符串与仅空白字符串中断。
     - parallelism (integer, 可选): 非负 int32，显式 0 输出；缺失或 null 时不输出，显式空字符串与仅空白字符串中断。
     - podFailurePolicy (PodFailurePolicy, 可选): 原生 map 委托 definitions.podFailurePolicy 渲染；恢复为空 map 或子模板空输出时省略，非 map 中断。
     - podReplacementPolicy (string, 可选): 大小写不敏感归一化为 Failed 或 TerminatingOrFailed；缺失时不输出。
     - selector (LabelSelector, 可选): 原生 map 委托 definitions.labelSelector 渲染；恢复为空 map 或子模板空输出时省略，非 map 中断。
     - successPolicy (SuccessPolicy, 可选): 原生 map 委托 definitions.successPolicy 渲染；委托前注入本层 completions 作为索引上界；恢复为空 map 或子模板空输出时省略，非 map 中断。
-    - suspend (boolean, 可选): 仅接受 true/false，缺失时不输出。
+    - suspend (boolean, 可选): 大小写不敏感归一化为小写布尔值；空值、null、空字符串或仅空白视为未设置，显式 false 输出。
     - template (PodTemplateSpec, 必填): 透传当前上下文委托 core.podTemplateSpec 渲染；空输出时中断。
     - ttlSecondsAfterFinished (integer, 可选): 非负 int32，显式 0 输出；缺失或 null 时不输出，显式空字符串与仅空白字符串中断。
 
   边界:
     - 以调用方传入的上下文为根，通过 base.get 直接解析 JobSpec 字段，不要求嵌套 spec 键；不输出 spec 父键、status 或控制字段。
-    - 所有必填缺失与字段非法均中断；可选字段缺失或 null 不输出，由 Kubernetes API 默认值生效；显式空字符串与仅空白字符串中断。
+    - 所有必填缺失与字段非法均中断；可选字段缺失或 null 不输出，由 Kubernetes API 默认值生效；整数字段显式空字符串与仅空白字符串中断，布尔字段将 null、空字符串与仅空白字符串视为未设置并省略。
     - 枚举先归一化再交 base.field 校验；布尔与整数的 YAML 文本先按 base.get 语义恢复。
     - 子模板自身失败原样向上传播；本模板自身失败消息使用 [batch.jobSpec] 前缀。
 
@@ -83,13 +83,10 @@
     {{- include "base.field" (list "managedBy" $managedBy "quote") }}
   {{- end }}
 
-  {{- /* manualSelector（boolean）: 仅接受 true/false，缺失时不输出。 */ -}}
-  {{- $_manualSelectorRaw := include "base.get" (list . "manualSelector") | trim }}
-  {{- if $_manualSelectorRaw }}
-    {{- if not (or (eq $_manualSelectorRaw "true") (eq $_manualSelectorRaw "false")) }}
-      {{- fail "[batch.jobSpec] manualSelector: must be a native boolean" }}
-    {{- end }}
-    {{- include "base.field" (list "manualSelector" (eq $_manualSelectorRaw "true") "base.bool") }}
+  {{- /* manualSelector（boolean）: 大小写不敏感归一化为小写布尔值，空值跳过，非空时以布尔输出。 */ -}}
+  {{- $manualSelector := include "base.scalar.bool" (include "base.get" (list . "manualSelector") | trim) }}
+  {{- if $manualSelector }}
+    {{- include "base.field" (list "manualSelector" $manualSelector "base.bool") }}
   {{- end }}
 
   {{- /* maxFailedIndexes（integer）: 非负 int32，显式 0 输出；缺失或 null 不输出，显式空字符串与仅空白字符串中断。 */ -}}
@@ -164,13 +161,10 @@
     {{- end }}
   {{- end }}
 
-  {{- /* suspend（boolean）: 仅接受 true/false，缺失时不输出。 */ -}}
-  {{- $_suspendRaw := include "base.get" (list . "suspend") | trim }}
-  {{- if $_suspendRaw }}
-    {{- if not (or (eq $_suspendRaw "true") (eq $_suspendRaw "false")) }}
-      {{- fail "[batch.jobSpec] suspend: must be a native boolean" }}
-    {{- end }}
-    {{- include "base.field" (list "suspend" (eq $_suspendRaw "true") "base.bool") }}
+  {{- /* suspend（boolean）: 大小写不敏感归一化为小写布尔值，空值跳过，非空时以布尔输出。 */ -}}
+  {{- $suspend := include "base.scalar.bool" (include "base.get" (list . "suspend") | trim) }}
+  {{- if $suspend }}
+    {{- include "base.field" (list "suspend" $suspend "base.bool") }}
   {{- end }}
 
   {{- /* template（PodTemplateSpec）: 必填，透传当前上下文委托 core.podTemplateSpec 渲染；空输出时中断。 */ -}}

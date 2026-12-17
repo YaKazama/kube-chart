@@ -6,7 +6,7 @@
     - fsGroup (integer, 可选): 非空时按非负整数输出，显式 0 有效，负值中断；缺失或 null 时不输出，显式空字符串与仅空白字符串中断。
     - fsGroupChangePolicy (string, 可选): 非空时以 Always、OnRootMismatch 枚举校验后输出。
     - runAsGroup (integer, 可选): 同 fsGroup。
-    - runAsNonRoot (boolean, 可选): 非空时按布尔输出，显式 false 有效。
+    - runAsNonRoot (boolean, 可选): 大小写不敏感归一化为小写布尔值；空值、null、空字符串与仅空白视为未设置并省略，显式 false 也输出。
     - runAsUser (integer, 可选): 同 fsGroup。
     - seLinuxChangePolicy (string, 可选): 非空时以 MountOption、Recursive 枚举校验后输出。
     - seLinuxOptions (SELinuxOptions, 可选): 非空 map 时委托 definitions.seLinuxOptions 渲染。
@@ -96,10 +96,10 @@
     {{- include "base.field" (list "runAsGroup" $_runAsGroupValue "base.int") }}
   {{- end }}
 
-  {{- /* runAsNonRoot（boolean, 可选）: 去引号后非空即生效，显式 false 有效；类型门禁与输出委托 base.bool。 */ -}}
-  {{- $_runAsNonRootRaw := include "base.get" (list . "runAsNonRoot") | trim }}
-  {{- if $_runAsNonRootRaw }}
-    {{- include "base.field" (list "runAsNonRoot" (include "base.scalar.bool" $_runAsNonRootRaw) "base.bool") }}
+  {{- /* runAsNonRoot（boolean, 可选）: 大小写不敏感归一化为小写布尔值，空值跳过，非空时以布尔输出，显式 false 也输出。 */ -}}
+  {{- $runAsNonRoot := include "base.scalar.bool" (include "base.get" (list . "runAsNonRoot") | trim) }}
+  {{- if $runAsNonRoot }}
+    {{- include "base.field" (list "runAsNonRoot" $runAsNonRoot "base.bool") }}
   {{- end }}
 
   {{- /* runAsUser（integer, 可选）: 同 fsGroup。 */ -}}

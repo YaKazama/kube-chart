@@ -3,7 +3,7 @@
 
   行为 (按 K8s API 规范字段顺序):
     - claimName (string, 必填): 解码后 trim 判空，以带引号标量输出。
-    - readOnly  (boolean, 可选): 按 YAML 标量语义归一化并 trim；空值跳过，非空时按 boolean 校验并输出小写。
+    - readOnly  (boolean, 可选): 大小写不敏感归一化为小写布尔值；空值、null、空字符串或仅空白字符串跳过，显式 false 输出。
 
   边界:
     - 只输出当前层字段，不输出 persistentVolumeClaim 父键、apiVersion 或 kind；claimName 必输出。
@@ -35,9 +35,9 @@
   {{- end }}
   {{- include "base.field" (list "claimName" $claimName "quote") }}
 
-  {{- /* readOnly（boolean, 可选）: 按 YAML 标量语义归一化并 trim；空值跳过，非空时按 boolean 校验并输出小写。 */ -}}
-  {{- $_readOnlyRaw := include "base.scalar.bool" (include "base.get" (list . "readOnly") | trim) }}
-  {{- if $_readOnlyRaw }}
-    {{- include "base.field" (list "readOnly" (include "base.bool" (lower $_readOnlyRaw)) "base.bool") }}
+  {{- /* readOnly（boolean, 可选）: 大小写不敏感归一化为小写布尔值；空值跳过，显式 false 输出。 */ -}}
+  {{- $readOnly := include "base.scalar.bool" (include "base.get" (list . "readOnly") | trim) }}
+  {{- if $readOnly }}
+    {{- include "base.field" (list "readOnly" $readOnly "base.bool") }}
   {{- end }}
 {{- end }}

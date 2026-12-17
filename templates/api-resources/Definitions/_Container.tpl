@@ -19,7 +19,7 @@
     - restartPolicyRules   (ContainerRestartRule array, 可选): 元素可为简写 string 或 map，逐项委托 definitions.containerRestartRule。
     - securityContext      (SecurityContext, 可选): 非空 map 时注入同源 os 后委托 definitions.securityContext。
     - startupProbe         (Probe, 可选): 非空 map 时委托 definitions.probe。
-    - stdin                (boolean, 可选): 按布尔输出，显式 false 也输出。
+    - stdin                (boolean, 可选): 大小写不敏感归一化为小写布尔值；空值、null、空字符串与仅空白视为未设置并省略，显式 false 也输出。
     - stdinOnce            (boolean, 可选): 同 stdin。
     - terminationMessagePath (string, 可选): 非空时以带引号标量输出。
     - terminationMessagePolicy (string, 可选): 按 File、FallbackToLogsOnError 枚举校验后以带引号标量输出。
@@ -162,16 +162,16 @@
   {{- /* startupProbe（Probe, 可选）: 非空 map 时委托 definitions.probe。 */ -}}
   {{- include "definitions.container.struct" (dict "key" "startupProbe" "define" "definitions.probe" "raw" (include "base.get" (list . "startupProbe"))) }}
 
-  {{- /* stdin（boolean, 可选）: 按布尔输出，显式 false 也输出。 */ -}}
-  {{- $_stdinRaw := include "base.get" (list . "stdin") | trim }}
-  {{- if $_stdinRaw }}
-    {{- include "base.field" (list "stdin" (include "base.scalar.bool" $_stdinRaw) "base.bool") }}
+  {{- /* stdin（boolean, 可选）: 大小写不敏感归一化为小写布尔值，空值跳过，非空时以布尔输出，显式 false 也输出。 */ -}}
+  {{- $stdin := include "base.scalar.bool" (include "base.get" (list . "stdin") | trim) }}
+  {{- if $stdin }}
+    {{- include "base.field" (list "stdin" $stdin "base.bool") }}
   {{- end }}
 
-  {{- /* stdinOnce（boolean, 可选）: 按布尔输出，显式 false 也输出。 */ -}}
-  {{- $_stdinOnceRaw := include "base.get" (list . "stdinOnce") | trim }}
-  {{- if $_stdinOnceRaw }}
-    {{- include "base.field" (list "stdinOnce" (include "base.scalar.bool" $_stdinOnceRaw) "base.bool") }}
+  {{- /* stdinOnce（boolean, 可选）: 同 stdin。 */ -}}
+  {{- $stdinOnce := include "base.scalar.bool" (include "base.get" (list . "stdinOnce") | trim) }}
+  {{- if $stdinOnce }}
+    {{- include "base.field" (list "stdinOnce" $stdinOnce "base.bool") }}
   {{- end }}
 
   {{- /* terminationMessagePath（string, 可选）: 非空时以带引号标量输出。 */ -}}
@@ -188,10 +188,10 @@
     {{- include "base.field" (list "terminationMessagePolicy" $terminationMessagePolicy "quote" $allows) }}
   {{- end }}
 
-  {{- /* tty（boolean, 可选）: 按布尔输出，显式 false 也输出。 */ -}}
-  {{- $_ttyRaw := include "base.get" (list . "tty") | trim }}
-  {{- if $_ttyRaw }}
-    {{- include "base.field" (list "tty" (include "base.scalar.bool" $_ttyRaw) "base.bool") }}
+  {{- /* tty（boolean, 可选）: 同 stdin。 */ -}}
+  {{- $tty := include "base.scalar.bool" (include "base.get" (list . "tty") | trim) }}
+  {{- if $tty }}
+    {{- include "base.field" (list "tty" $tty "base.bool") }}
   {{- end }}
 
   {{- /* volumeDevices（VolumeDevice array, 可选）: 元素可为简写 string 或 map，string 归一化后逐项委托 definitions.volumeDevice；完全重复项去重。 */ -}}

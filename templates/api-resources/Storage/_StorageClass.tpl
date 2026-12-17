@@ -4,7 +4,7 @@
   行为 (按 K8s API 规范字段顺序，apiVersion/kind 置前):
     - apiVersion (string, 必填): 固定渲染为 storage.k8s.io/v1。
     - kind (string, 必填): 固定渲染为 StorageClass。
-    - allowVolumeExpansion (boolean, 可选): 按 YAML 标量语义解码并交 base.bool 校验；缺失、null 或空白不输出，显式 false 也输出。
+    - allowVolumeExpansion (boolean, 可选): 大小写不敏感归一化为小写布尔值；缺失、null、空字符串或仅空白字符串视为未设置并省略，显式 false 也输出。
     - allowedTopologies (TopologySelectorTerm array, 可选): 接受原生 TopologySelectorTerm 数组、字符串数组或两者条目混用；字符串条目按空格或逗号分隔，第 1 段为 TopologySelectorLabelRequirement 的 key、其余段为 values，每个字符串条目生成仅含单个 requirement 的 TopologySelectorTerm；缺失、null、空数组或清洗后无有效 term 时不输出，有效 term 去重后输出。
     - metadata (ObjectMeta, 必填): 以当前上下文委托 definitions.objectMeta 渲染；StorageClass 为 cluster-scoped，不输出 namespace。
     - mountOptions (string array, 可选): 只接受 string array，元素必须为 string；trim 后去空并去重，结果非空时输出。
@@ -37,11 +37,9 @@
   {{- /* kind（string）：标识该 REST 资源的类型为 StorageClass。 */ -}}
   {{- nindent 0 "" -}}kind: "StorageClass"
 
-  {{- /* allowVolumeExpansion（boolean, 可选）: 先按 YAML 标量语义识别空白字符串并跳过，其余输入交 base.scalar.bool 归一化并由 base.bool 校验，显式 false 也输出。 */ -}}
-  {{- $_allowVolumeExpansionRaw := include "base.get" (list . "allowVolumeExpansion") }}
-  {{- $_allowVolumeExpansionScalar := include "base.scalar" $_allowVolumeExpansionRaw | fromYaml }}
-  {{- if and (ne $_allowVolumeExpansionScalar.kind "invalid") (not (and (eq $_allowVolumeExpansionScalar.kind "string") (eq (trim $_allowVolumeExpansionScalar.value) ""))) }}
-    {{- $allowVolumeExpansion := include "base.scalar.bool" $_allowVolumeExpansionRaw }}
+  {{- /* allowVolumeExpansion（boolean, 可选）: 按 YAML 标量语义归一化为小写布尔值，空值跳过，非空时以布尔输出，显式 false 也输出。 */ -}}
+  {{- $allowVolumeExpansion := include "base.scalar.bool" (include "base.get" (list . "allowVolumeExpansion") | trim) }}
+  {{- if $allowVolumeExpansion }}
     {{- include "base.field" (list "allowVolumeExpansion" $allowVolumeExpansion "base.bool") }}
   {{- end }}
 

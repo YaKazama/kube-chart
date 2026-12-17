@@ -102,7 +102,7 @@
         {{- $_ = set $context "secretName" $_sourceName }}
       {{- end }}
       {{- if $_optionalRaw }}
-        {{- $_ = set $context "optional" (include "base.bool" (lower $_optionalRaw)) }}
+        {{- $_ = set $context "optional" (include "base.bool" $_optionalRaw) }}
       {{- end }}
       {{- if $_defaultMode }}
         {{- $_ = set $context "defaultMode" $_defaultMode }}
@@ -155,7 +155,7 @@
         {{- $_ = set $context "fsType" (lower $_fsTypeRaw) }}
       {{- end }}
       {{- if $_readOnlyRaw }}
-        {{- $_ = set $context "readOnly" (include "base.bool" (lower $_readOnlyRaw)) }}
+        {{- $_ = set $context "readOnly" (include "base.bool" $_readOnlyRaw) }}
       {{- end }}
       {{- if $_attrKeyword }}
         {{- $_attrPattern := $const.K8S.VOLUME.CSI_ATTRIBUTE }}
@@ -261,7 +261,7 @@
         {{- end }}
       {{- end }}
       {{- if $_readOnlyRaw }}
-        {{- $_ = set $context "readOnly" (include "base.bool" (lower $_readOnlyRaw)) }}
+        {{- $_ = set $context "readOnly" (include "base.bool" $_readOnlyRaw) }}
       {{- end }}
       {{- if $_targetKeyword }}
         {{- $targets := list }}
@@ -341,7 +341,7 @@
 
       {{- $context = dict "server" (include "base.net" (list $_server "dns")) "path" $_path }}
       {{- if $_readOnlyRaw }}
-        {{- $_ = set $context "readOnly" (include "base.bool" (lower $_readOnlyRaw)) }}
+        {{- $_ = set $context "readOnly" (include "base.bool" $_readOnlyRaw) }}
       {{- end }}
 
     {{- /* persistentVolumeClaim: <claimName> [readOnly]。 */ -}}
@@ -355,7 +355,7 @@
 
       {{- $context = dict "claimName" $_claimName }}
       {{- if $_readOnlyRaw }}
-        {{- $_ = set $context "readOnly" (include "base.bool" (lower $_readOnlyRaw)) }}
+        {{- $_ = set $context "readOnly" (include "base.bool" $_readOnlyRaw) }}
       {{- end }}
     {{- end }}
 
