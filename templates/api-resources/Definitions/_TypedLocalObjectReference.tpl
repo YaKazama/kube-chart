@@ -2,14 +2,14 @@
   渲染 Kubernetes TypedLocalObjectReference 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - apiGroup (string, 可选): 解码后非空时以带引号标量输出；缺省、空白或 null 时不输出，不补默认值，也不校验格式。
+    - apiGroup (string, 可选): 解码后非空时以带引号标量输出；缺省、空白、null 或显式空串时不输出，不补默认值；含 * 时中断。
     - kind (string, 必填): 解码后判空，非空时以带引号标量输出，缺失或空白时中断。
     - name (string, 必填): 解码后判空，非空时以带引号标量输出，缺失或空白时中断。
 
   边界:
     - 只输出 apiGroup、kind 与 name，不包含父级键；父级引用的循环、合并与去重由调用方负责。
     - base.get 默认开启别名识别，因此同级 apiGroupAlias、kindAlias、nameAlias 隐式生效，本模板不额外实现别名映射。
-    - apiGroup 不校验 API 组格式或注册状态，允许任意非空字符串。
+    - apiGroup 不校验 API 组格式或注册状态，允许不含 * 的任意非空字符串；含 * 的值（含独立 *）由本模板中断。
     - kind 与 name 的类型错误由 base.string.normalize 中断，失败消息使用其自身前缀；缺失或空白由本模板以 [definitions.typedLocalObjectReference] 前缀中断。
     - 除三个字段及其同级别名以外的入参字段静默忽略；不输出 status、apiVersion 或其他父级字段。
 
@@ -25,8 +25,11 @@
     {{- include "definitions.typedLocalObjectReference" (dict "apiGroup" "example.com" "kind" "MyResource" "name" "sample") }}
 */ -}}
 {{- define "definitions.typedLocalObjectReference" -}}
-  {{- /* apiGroup（string, 可选）: 解码后为空时跳过，不补默认值；非空时原样以带引号标量输出，不校验格式。 */ -}}
+  {{- /* apiGroup（string, 可选）: 解码后为空时跳过，不补默认值；含 * 时中断；非空时原样以带引号标量输出，不校验格式。 */ -}}
   {{- $apiGroup := include "base.string.normalize" (include "base.get" (list . "apiGroup")) | trim }}
+  {{- if contains "*" $apiGroup }}
+    {{- fail (printf "[definitions.typedLocalObjectReference] apiGroup: '%s' must not contain '*'" $apiGroup) }}
+  {{- end }}
   {{- if $apiGroup }}
     {{- include "base.field" (list "apiGroup" $apiGroup "quote") }}
   {{- end }}
