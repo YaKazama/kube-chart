@@ -126,7 +126,7 @@
 
 - 顶层形态使用扁平输入：ObjectMeta 字段与 `behavior`、`maxReplicas`、`metrics`、`minReplicas`、`scaleTargetRef` 同层书写，不需要 `metadata`、`spec` 外层包装；`autoscaling.horizontalPodAutoscalerSpec` 也从同一层读取这五个字段，`spec` 嵌套写法不被读取。
 - `metadata.name` 必填：`fullname` 与 `name` 均缺失或为空时中断；仅提供 `generateName` 无法渲染。名称按 RFC1035 标签校验，大写转为小写，下划线中断；HorizontalPodAutoscaler 为命名空间级资源，`namespace` 缺失或为空时输出 `default`。
-- `behavior` 仅接受 object，缺失、`null` 或空对象时不输出，空字符串、仅空白字符串或非 object 中断；`scaleDown`、`scaleUp` 支持原生对象与抽象字符串 `<stabilizationWindowSeconds> <selectPolicy> [tolerance] policies (<type> <value> <periodSeconds>, ...)`，缺失、`null`、空对象、空字符串或仅空白字符串时不输出对应字段，非 object 非 string 中断；`policies` 关键字大小写不敏感，外层分隔符为空白、逗号或分号，小括号内以逗号划分元素，括号内为空或格式非法时中断。
+- `behavior` 仅接受 object，缺失、`null` 或空对象时不输出，空字符串、仅空白字符串或非 object 中断；`scaleDown`、`scaleUp` 支持原生对象与抽象字符串 `<stabilizationWindowSeconds> <selectPolicy> [tolerance] policies (<type> <value> <periodSeconds>, ...)`，缺失、`null`、空对象、空字符串或仅空白字符串时不输出对应字段，非 object 非 string 中断；`policies` 关键字大小写不敏感，外层分隔符为空白或逗号，小括号内以逗号划分元素，括号内为空或格式非法时中断。
 - `maxReplicas` 必填，为 1..2147483647 的整数；`minReplicas` 可选，为 0..2147483647 的整数，显式 `0` 保留，显式空字符串或仅空白字符串时中断，超过 `maxReplicas` 时中断；整数字段接受整数、无小数整数浮点与无符号十进制整数字符串，不截断小数。
 - `metrics` 仅接受 object/null 数组，非数组（含空字符串、仅空白字符串）时中断；`null`、空对象与渲染为空内容的元素丢弃，清洗后为空时不输出；`type` 与五个来源字段严格一一对应，来源互斥且恰提供一个；`resource` 与 `containerResource` 支持 `<name> target <type> <值>` 与 `<container> <name> <type> <值>` 字符串简写，`external`、`object`、`pods` 仅接受原生对象。
 - `scaleTargetRef` 必填，支持原生对象与 `<name> <kind> [apiVersion]` 字符串简写；`object.describedObject` 同样支持该字符串简写；`metricIdentifier.selector` 缺失、`null` 或空对象时省略，非空对象委托 `definitions.labelSelector`，`matchLabels` 必填且不得为空。
@@ -235,7 +235,7 @@
 
 - `metadata.name` 必须与 Service 资源同名；该约束仅写入模板注释，不做校验。
 - `subsets` 支持原生对象数组、字符串数组及对象/字符串混排；`addresses` 与 `notReadyAddresses` 使用地址简写，`ports` 使用端口简写。
-- 地址简写为 `<ip>[,hostname][@nodeName] [target (<name>, <namespace>, <kind>, <apiVersion>, <uid>, <resourceVersion>, <fieldPath>)]`；端口简写为 `<port>[/protocol][#name][@appProtocol]`。
+- 地址简写为 `<ip>[,hostname][@nodeName] [target ([apiVersion][:kind][:namespace][/name][<逗号或空格>uid][<逗号或空格>resourceVersion][<逗号或空格>fieldPath])]`；端口简写为 `<port>[/protocol][#name][@appProtocol]`。
 - `addresses`、`notReadyAddresses`、`ports` 缺失、null 或空数组时不输出；非法 IP、loopback、link-local、端口越界、未知协议/分隔符或非法 name/appProtocol 中断。
 - `subsets` 回收后去重、去空，并保持首次出现顺序；输出顺序为 `apiVersion → kind → metadata → subsets`。
 
@@ -327,7 +327,7 @@
 - `accessModes` 与 `capacity` 必填；`capacity` 只支持 `storage` 键，按存储类 Quantity 规则校验并归一化。
 - `csi` 只接受原生 map；`fc`、`hostPath`、`iscsi`、`nfs`、`local` 支持原生 map 或 string 简写，简写语法见字段注释。
 - `mountOptions` 仅在提供 `csi`、`iscsi` 或 `nfs` 时输出；`local` 仅在 `volumeMode` 为 `Filesystem` 或缺省时输出。
-- `claimRef` 支持 map 与 `<name>[,namespace][,kind][,apiVersion][,uid][,resourceVersion][,fieldPath]` string；`nodeAffinity.required` 支持 NodeSelector map、非空 NodeSelectorTerm array 与 string。
+- `claimRef` 支持 map 与 `[apiVersion][:kind][:namespace][/name][<逗号或空格>uid][<逗号或空格>resourceVersion][<逗号或空格>fieldPath]` string；`nodeAffinity.required` 支持 NodeSelector map、非空 NodeSelectorTerm array 与 string。
 - 多个卷源同时出现时全部渲染，模板不做互斥取舍；互斥由 values schema 承担。
 - 输出顺序为 `apiVersion → kind → metadata → spec`；`metadata` 输出不含 `namespace`。
 

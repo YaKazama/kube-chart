@@ -130,12 +130,12 @@ HorizontalPodAutoscaler:
   #   对象形态委托 definitions.hpaScalingRules。
   #   字符串形态：`<stabilizationWindowSeconds> <selectPolicy> [tolerance] policies (<type> <value> <periodSeconds>, ...)`
   #     - stabilizationWindowSeconds、selectPolicy 必填，tolerance 可选；
-  #     - `policies` 为大小写不敏感固定关键字，后接小括号；外层字段分隔符为空白、逗号或分号；
+  #     - `policies` 为大小写不敏感固定关键字，后接小括号；外层字段分隔符为空白或逗号；
   #       小括号内以逗号划分策略元素，每个元素以空格分隔 `type value periodSeconds`；
   #     - 小括号内为空、仅空白或仅空元素时中断；格式不匹配、段数不符或无法解析时中断；
   #       解析后委托 definitions.hpaScalingRules。
   #   示例：`"300 Min 0.01 policies (Pods 4 60, Percent 10 60)"`、
-  #         `"0;MAX;policies (Pods 4 60, Percent 20 60)"`。
+  #         `"0,MAX,policies (Pods 4 60, Percent 20 60)"`。
   # 完整子项：`#horizontalpodautoscalerbehavior-v2-autoscaling`。
   behavior:
     # scaleDown（HPAScalingRules | string，可选）：缩容规则。

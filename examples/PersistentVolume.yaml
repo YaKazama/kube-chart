@@ -128,8 +128,8 @@ PersistentVolume:
     namespace: <string>
     resourceVersion: <string>
     uid: <string>
-  # string 写法：`<name>[,namespace][,kind][,apiVersion][,uid][,resourceVersion][,fieldPath]`
-  #   分隔符：逗号或空白；最多 7 段；字段顺序固定，超出部分中断。
+  # string 写法：`[apiVersion][:kind][:namespace][/name][<逗号或空格>uid][<逗号或空格>resourceVersion][<逗号或空格>fieldPath]`
+  #   紧凑段以 `:` 与 `/` 连接，uid、resourceVersion、fieldPath 以逗号或空白分隔；格式不匹配或多余字段时中断。
 
   # csi（CSIPersistentVolumeSource，可选）：只接受原生 map，string 输入中断。
   # 优先级：同级 csiAlias > csi。
