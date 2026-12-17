@@ -768,7 +768,7 @@ StatefulSet:
         readOnlyRootFilesystem: <boolean>
         runAsNonRoot: <boolean>
         runAsUser: <integer>
-        # add/drop（array<string>）：元素可写多个能力，用空白、逗号或分号分隔；
+        # add/drop（array<string>）：元素可写多个能力，用空白或逗号分隔；
         # 名称可带 CAP_ 前缀，大小写不敏感，输出统一大写。
         capabilities:
           add:

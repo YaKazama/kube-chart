@@ -124,10 +124,11 @@ Endpoints:
           #   resourceVersion: <string>
           #   uid: <string>
       # 地址字符串写法：
-      #   `<ip>[,hostname][@nodeName] [target (<name>, <namespace>, <kind>, <apiVersion>, <uid>, <resourceVersion>, <fieldPath>)]`
+      #   `<ip>[,hostname][@nodeName] [target ([apiVersion][:kind][:namespace][/name][<逗号或空格>uid][<逗号或空格>resourceVersion][<逗号或空格>fieldPath])]`
       # ip 必填；hostname、nodeName、target 与 target 内字段均可省略。
       # 分隔符：`<ip>[,hostname][@nodeName]` 内部仅使用 `,` 与 `@`，不带空格；
-      #   其余位置使用空白或逗号。未知分隔符或格式不匹配时中断。
+      #   target 前使用空白或逗号；target 内 `[apiVersion][:kind][:namespace][/name]` 以 `:` 与 `/` 紧凑连接，
+      #   uid、resourceVersion、fieldPath 以逗号或空白分隔。未知分隔符或格式不匹配时中断。
       # IP 校验：IPv4/IPv6；禁止 loopback、link-local、link-local multicast。
 
       # notReadyAddresses（array<string|object>，可选）：not-ready 地址；写法与 addresses 相同。

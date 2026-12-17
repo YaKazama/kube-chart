@@ -162,7 +162,8 @@ EndpointSlice:
     # targetRef（object|string，可选）：Endpoint 引用的对象；完整子项 `#objectreference-v1-core`。
     # object 写法：apiVersion、fieldPath、kind、name、namespace、resourceVersion、uid 均可选，
     #   非空时输出；空对象不输出。
-    # string 写法：`<name>[,namespace][,kind][,apiVersion][,uid][,resourceVersion][,fieldPath]`
+    # string 写法：`[apiVersion][:kind][:namespace][/name][<逗号或空格>uid][<逗号或空格>resourceVersion][<逗号或空格>fieldPath]`
+    #   紧凑段以 `:` 与 `/` 连接，uid、resourceVersion、fieldPath 以逗号或空白分隔。
     # 空字符串不输出；非 object/非 string 或 string 格式非法时中断。
     # targetRef:
     #   apiVersion: <string>
