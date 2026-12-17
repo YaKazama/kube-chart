@@ -89,6 +89,7 @@ base（公共模板）：只被调用，不调用其他目录
 | 扩展项目 | `extensions/<Project>` | `extensions/<Project>/Definitions` |
 
 - `base` 提供取值、校验、转换、序列化、路径、错误及 Kubernetes 基础值等无状态原子能力和项目级基础类型；只能依赖 `base` 内模板，不得感知或调用其他目录下的模板。
+- 公共模板（`base.*` 基础能力模板，以及任意目录下命名超过 2 段的模板，如 `x.x.x`）只处理数据，仅返回处理后的结果数据字符串，不渲染结果；不得像其他模板一样调用 `base.field` 做字段渲染处理，字段生效判断与渲染由消费方负责。
 - 新资源所需的通用校验与归一化先放在 `api-resources/Definitions` 所属定义内；两个及以上 API 组共用时才提升到 `base`。新增 `base.*` 能力时，design 必须将该依赖标为 `availability: unavailable`、`source: 无`、`operation: add`，并与实际实现一致。
 - `api-resources/Definitions` 保存 Kubernetes 原生 API 中可跨资源复用的结构；`api-resources/Old` 保存 Kubernetes 官方文档中同一结构名出现在多个 API 组的旧版/legacy 形态，二者平级，可互相调用。
 - `api-resources/<APIGroup>` 对齐 Kubernetes 官方 API；只有目标 API 字段确实嵌套其他 API 组结构时才允许跨组依赖，不得借此组合多个独立资源。
