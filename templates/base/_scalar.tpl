@@ -53,46 +53,32 @@
   按 YAML 标量语义归一化布尔字段。
 
   行为:
-    - 接受 raw string 或 list [raw, insensitive]；insensitive 缺省 false。
-    - kind 为 invalid 时输出空字符串；bool 输出原值；string 经 trim 后按 insensitive 选择 lower，再交 base.bool。
+    - 入参必须是 raw string。
+    - kind 为 invalid 时输出空字符串。
+    - kind 为 string 时先 trim；trim 后为空输出空字符串视为未设置；非空交 base.bool 完成大小写不敏感校验与归一化。
     - 其他 kind 交 base.bool 产生其自身失败。
-    - insensitive 必须为 bool。
 
-  边界: 只做解码与大小写策略；布尔合法值判定由 base.bool 负责。
+  边界: 只做 YAML 标量解码、trim 与未设置值判定；大小写归一化与布尔合法值判定由 base.bool 负责。
 
-  返回值: true/false 文本或空字符串；非法输入中断渲染。
+  返回值: 小写 true/false 文本或空字符串；非法输入中断渲染。
 
   示例:
-    {{- include "base.scalar.bool" "true" }}
-    {{- include "base.scalar.bool" (list "\"True\"" true) }}
+    {{- include "base.scalar.bool" "true" }}        // true
+    {{- include "base.scalar.bool" "\"True\"" }}    // true
+    {{- include "base.scalar.bool" "   " }}         // 空字符串
 */ -}}
 {{- define "base.scalar.bool" -}}
-  {{- $raw := . }}
-  {{- $insensitive := false }}
-  {{- if kindIs "slice" . }}
-    {{- if ne (len .) 2 }}
-      {{- fail (printf "[base.scalar.bool] parameter: expected list length 2, got '%d'" (len .)) }}
-    {{- end }}
-    {{- $raw = index . 0 }}
-    {{- $insensitive = index . 1 }}
+  {{- if not (kindIs "string" .) }}
+    {{- fail (printf "[base.scalar.bool] raw: must be string type, got '%v' (kind: %s)" . (kindOf .)) }}
   {{- end }}
-  {{- if not (kindIs "string" $raw) }}
-    {{- fail (printf "[base.scalar.bool] raw: must be string type, got '%v' (kind: %s)" $raw (kindOf $raw)) }}
-  {{- end }}
-  {{- if not (kindIs "bool" $insensitive) }}
-    {{- fail (printf "[base.scalar.bool] insensitive: must be bool type, got '%v' (kind: %s)" $insensitive (kindOf $insensitive)) }}
-  {{- end }}
-  {{- $_scalar := include "base.scalar" $raw | fromYaml }}
+  {{- $_scalar := include "base.scalar" . | fromYaml }}
   {{- if eq $_scalar.kind "invalid" }}
     {{- "" }}
-  {{- else if eq $_scalar.kind "bool" }}
-    {{- $_scalar.value }}
   {{- else if eq $_scalar.kind "string" }}
     {{- $text := trim $_scalar.value }}
-    {{- if $insensitive }}
-      {{- $text = lower $text }}
+    {{- if $text }}
+      {{- include "base.bool" $text }}
     {{- end }}
-    {{- include "base.bool" $text }}
   {{- else }}
     {{- include "base.bool" $_scalar.value }}
   {{- end }}

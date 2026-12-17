@@ -29,31 +29,38 @@
 
 
 {{- /*
-  布尔类型校验：接受原生布尔值或字面量字符串 "true" / "false"。
+  布尔类型校验与归一化：接受原生布尔值或任意大小写 true/false 字符串。
 
   行为:
-    - bool 类型: 原样输出
-    - 字符串 "true" / "false": 原样输出
-    - 其他类型或非 "true"/"false" 字符串: 渲染中断
+    - bool 类型: 归一化为小写 "true" / "false" 文本
+    - 字符串: 转小写后仅接受 "true" / "false" 并输出该小写文本
+    - 其他类型或非法字符串: 渲染中断
 
-  入参: bool，或字面量字符串 "true"、"false"。
+  入参: bool，或任意大小写 "true" / "false" 字符串（不包含首尾空白，空白处理由 base.scalar.bool 负责）。
 
-  边界: 不接受 yes/no、0/1 等其他布尔表示。
+  边界: 不接受 yes/no、0/1、数字等其他布尔表示；不执行 trim 或 YAML 解码。
 
-  返回值: 布尔字符串（"true" 或 "false"）；非法输入时中断渲染。
+  返回值: 小写布尔字符串（"true" 或 "false"）；非法输入时中断渲染。
 
   示例:
-    {{- include "base.bool" true }}     // true
-    {{- include "base.bool" "true" }}   // true
-    {{- include "base.bool" "yes" }}    // [base.bool] expected bool or true/false string, got 'yes' (kind: string)
+    {{- include "base.bool" true }}      // true
+    {{- include "base.bool" "True" }}    // true
+    {{- include "base.bool" "FALSE" }}   // false
+    {{- include "base.bool" "yes" }}     // [base.bool] expected bool or true/false string, got 'yes' (kind: string)
 */ -}}
 {{- define "base.bool" -}}
   {{- if kindIs "bool" . }}
-    {{- . }}
-  {{- else if and (kindIs "string" .) (or (eq . "true") (eq . "false")) }}
-    {{- . }}
+    {{- ternary "true" "false" . }}
+  {{- else if kindIs "string" . }}
+    {{- $text := lower . }}
+    {{- if or (eq $text "true") (eq $text "false") }}
+      {{- $text }}
+    {{- else }}
+      {{- /* 快速失败: 非法布尔字符串，避免下游解析失败 */ -}}
+      {{- fail (printf "[base.bool] expected bool or true/false string, got '%v' (kind: %s)" . (kindOf .)) }}
+    {{- end }}
   {{- else }}
-    {{- /* 快速失败: 既非 bool 又非合法字符串，避免下游解析失败 */ -}}
+    {{- /* 快速失败: 既非 bool 又非字符串，避免下游解析失败 */ -}}
     {{- fail (printf "[base.bool] expected bool or true/false string, got '%v' (kind: %s)" . (kindOf .)) }}
   {{- end }}
 {{- end }}

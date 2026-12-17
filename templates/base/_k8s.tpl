@@ -410,14 +410,14 @@
     - 默认 name 标签派生在最终标签集合为空时执行一次：委托 base.name 的 label 模式取得标签值；
       该模式在名称不满足标签值规则时返回空串，此时省略 name 标签，不中断渲染、不截断、不改写。
     - 最终标签集合非空时不派生 name 标签，因此仅启用 helmLabels 时只有标准标签。
-    - helmLabels 与 justNameLabel 接受 bool 或字符串 true/false，由 base.bool 校验并归一化。
+    - helmLabels 与 justNameLabel 接受 bool 或任意大小写字符串 true/false，空值与仅空白视为未设置，归一化为小写后按 "true" 判定启用。
     - 所有字典合并均使用 mustDeepCopy 隔离，严禁污染 .Values。
 
   入参: 包含 justNameLabel、labels、helmLabels、name 的 map 上下文。
 
   边界:
     - 只构建标签 Map；不渲染 metadata 外层字段，也不修改输入上下文。
-    - labels 必须是 map，解析失败或不是 map 时中断；helmLabels、justNameLabel 不是 bool 且不是 true/false 字符串时由 base.bool 中断。
+    - labels 必须是 map，解析失败或不是 map 时中断；helmLabels、justNameLabel 非 bool 且非合法布尔字符串时由 base.bool 中断，空值与仅空白按未设置处理。
     - 名称取值优先级、标准化与标签值判定全部由 base.name 承担，本模板不复制。
 
   返回值: toYamlPretty 格式化后的标签 YAML 字符串；默认 name 标签被省略且无其他标签时返回空字符串
@@ -429,18 +429,9 @@
 */ -}}
 {{- define "base.labels" -}}
 
-  {{- /* 布尔字段经 base.get 得到 YAML 标量文本，按 YAML 标量语义归一化后交 base.bool；标签 map 使用 fromYaml 恢复并做错误保护，不使用 YAML 文本比较判断空值。 */ -}}
-  {{- $_hlRaw := include "base.get" (list . "helmLabels") | trim }}
-  {{- $isHelmLabels := false }}
-  {{- if $_hlRaw }}
-    {{- $isHelmLabels = eq (include "base.scalar.bool" $_hlRaw) "true" }}
-  {{- end }}
-
-  {{- $_jnlRaw := include "base.get" (list . "justNameLabel") | trim }}
-  {{- $isJustNameLabel := false }}
-  {{- if $_jnlRaw }}
-    {{- $isJustNameLabel = eq (include "base.scalar.bool" $_jnlRaw) "true" }}
-  {{- end }}
+  {{- /* 布尔字段经 base.get 得到 YAML 标量文本，交 base.scalar.bool 处理空白与大小写并由 base.bool 终检归一化为小写；标签 map 使用 fromYaml 恢复并做错误保护，不使用 YAML 文本比较判断空值。 */ -}}
+  {{- $isHelmLabels := eq (include "base.scalar.bool" (include "base.get" (list . "helmLabels") | trim)) "true" }}
+  {{- $isJustNameLabel := eq (include "base.scalar.bool" (include "base.get" (list . "justNameLabel") | trim)) "true" }}
 
   {{- $labels := dict }}
   {{- if not $isJustNameLabel }}
