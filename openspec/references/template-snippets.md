@@ -130,6 +130,17 @@ object 使用 `mustMergeOverwrite`；参数顺序等价、最终仍由高优先�
 {{- end }}
 ```
 
+### boolean 字段
+
+boolean 字段遵循「缺失、为空时不渲染、显式 true/false 渲染」。先经 `base.scalar.bool` 归一化，只在结果非空时交给 `base.field`；不得用原始值、`if (get ...)` 或 `eq ... "true"` 作为输出守卫。互斥、冲突与启用判断才比较 `"true"`。
+
+```gotemplate
+{{- $readOnly := include "base.scalar.bool" (include "base.get" (list . "readOnly") | trim) }}
+{{- if $readOnly }}
+  {{- include "base.field" (list "readOnly" $readOnly "base.bool") }}
+{{- end }}
+```
+
 ### `fromYamlArray` 数组恢复
 
 `base.get` 返回 YAML 字符串；array 目标类型直接交给 `fromYamlArray`，空输入会得到空 list。不要先用 `if` 判断原始字符串，也不要在解析成功后重复 `kindIs "slice"`；只用 `base.isFromYamlArrayError` 排除解析错误。
