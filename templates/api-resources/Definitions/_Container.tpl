@@ -75,11 +75,29 @@
 
   {{- /* env（EnvVar array, 可选）: envFileRefs 与 env 合并，原生条目优先，逐项委托 definitions.envVar。 */ -}}
   {{- $_envSource := include "base.fileRefs" (dict "files" .Files "fileRefs" (include "base.get" (list . "envFileRefs")) "native" (include "base.get" (list . "env")) "type" "slice" "owner" "definitions.container" "key" "env") }}
-  {{- include "definitions.container.array" (dict "key" "env" "define" "definitions.envVar" "raw" $_envSource) }}
+  {{- $_envRaw := include "definitions.container.array" (dict "key" "env" "define" "definitions.envVar" "raw" $_envSource) | trim }}
+  {{- if $_envRaw }}
+    {{- $_env := $_envRaw | fromYamlArray }}
+    {{- if eq (include "base.isFromYamlArrayError" $_env) "true" }}
+      {{- fail "[definitions.container] env: definitions.container.array returned invalid YAML" }}
+    {{- end }}
+    {{- if $_env }}
+      {{- include "base.field" (list "env" $_env "base.slice") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* envFrom（EnvFromSource array, 可选）: envFromFileRefs 与 envFrom 合并，原生条目优先；map 与 string 元素原样委托 definitions.envFromSource，字符串简写由该子模板解析。 */ -}}
   {{- $_envFromSource := include "base.fileRefs" (dict "files" .Files "fileRefs" (include "base.get" (list . "envFromFileRefs")) "native" (include "base.get" (list . "envFrom")) "type" "slice" "owner" "definitions.container" "key" "envFrom") }}
-  {{- include "definitions.container.array" (dict "key" "envFrom" "define" "definitions.envFromSource" "raw" $_envFromSource "allowString" true) }}
+  {{- $_envFromRaw := include "definitions.container.array" (dict "key" "envFrom" "define" "definitions.envFromSource" "raw" $_envFromSource "allowString" true) | trim }}
+  {{- if $_envFromRaw }}
+    {{- $_envFrom := $_envFromRaw | fromYamlArray }}
+    {{- if eq (include "base.isFromYamlArrayError" $_envFrom) "true" }}
+      {{- fail "[definitions.container] envFrom: definitions.container.array returned invalid YAML" }}
+    {{- end }}
+    {{- if $_envFrom }}
+      {{- include "base.field" (list "envFrom" $_envFrom "base.slice") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* image（string, 必填）: imageFileRefs 与 image 按 string coalesce 合并，原生非空值优先；最终为空时中断。 */ -}}
   {{- $image := include "base.fileRefs" (dict "files" .Files "fileRefs" (include "base.get" (list . "imageFileRefs")) "native" (include "base.get" (list . "image")) "type" "string" "owner" "definitions.container" "key" "image") }}
@@ -101,10 +119,28 @@
   {{- if hasKey $ "os" }}
     {{- $_lifecycleExtra = dict "os" (get $ "os") }}
   {{- end }}
-  {{- include "definitions.container.struct" (dict "key" "lifecycle" "define" "definitions.lifecycle" "raw" (include "base.get" (list . "lifecycle")) "extra" $_lifecycleExtra) }}
+  {{- $_lifecycleRaw := include "definitions.container.struct" (dict "key" "lifecycle" "define" "definitions.lifecycle" "raw" (include "base.get" (list . "lifecycle")) "extra" $_lifecycleExtra) | trim }}
+  {{- if $_lifecycleRaw }}
+    {{- $_lifecycle := $_lifecycleRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_lifecycle) "true" }}
+      {{- fail "[definitions.container] lifecycle: definitions.container.struct returned invalid YAML" }}
+    {{- end }}
+    {{- if $_lifecycle }}
+      {{- include "base.field" (list "lifecycle" $_lifecycle "base.map") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* livenessProbe（Probe, 可选）: 非空 map 时委托 definitions.probe。 */ -}}
-  {{- include "definitions.container.struct" (dict "key" "livenessProbe" "define" "definitions.probe" "raw" (include "base.get" (list . "livenessProbe"))) }}
+  {{- $_livenessProbeRaw := include "definitions.container.struct" (dict "key" "livenessProbe" "define" "definitions.probe" "raw" (include "base.get" (list . "livenessProbe"))) | trim }}
+  {{- if $_livenessProbeRaw }}
+    {{- $_livenessProbe := $_livenessProbeRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_livenessProbe) "true" }}
+      {{- fail "[definitions.container] livenessProbe: definitions.container.struct returned invalid YAML" }}
+    {{- end }}
+    {{- if $_livenessProbe }}
+      {{- include "base.field" (list "livenessProbe" $_livenessProbe "base.map") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* name（string, 必填）: 必填取值并按 DNS_LABEL 校验，以带引号标量输出。 */ -}}
   {{- $name := include "base.string.normalize" (include "base.get" (list . "name" (dict "required" true))) | trim }}
@@ -114,17 +150,53 @@
   {{- include "base.field" (list "name" (include "base.rfc" (list $name "1123")) "quote") }}
 
   {{- /* ports（ContainerPort array, 可选）: 元素可为简写 string 或 map，逐项委托 definitions.containerPort。 */ -}}
-  {{- include "definitions.container.array" (dict "key" "ports" "define" "definitions.containerPort" "raw" (include "base.get" (list . "ports")) "allowString" true) }}
+  {{- $_portsRaw := include "definitions.container.array" (dict "key" "ports" "define" "definitions.containerPort" "raw" (include "base.get" (list . "ports")) "allowString" true) | trim }}
+  {{- if $_portsRaw }}
+    {{- $_ports := $_portsRaw | fromYamlArray }}
+    {{- if eq (include "base.isFromYamlArrayError" $_ports) "true" }}
+      {{- fail "[definitions.container] ports: definitions.container.array returned invalid YAML" }}
+    {{- end }}
+    {{- if $_ports }}
+      {{- include "base.field" (list "ports" $_ports "base.slice") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* readinessProbe（Probe, 可选）: 非空 map 时委托 definitions.probe。 */ -}}
-  {{- include "definitions.container.struct" (dict "key" "readinessProbe" "define" "definitions.probe" "raw" (include "base.get" (list . "readinessProbe"))) }}
+  {{- $_readinessProbeRaw := include "definitions.container.struct" (dict "key" "readinessProbe" "define" "definitions.probe" "raw" (include "base.get" (list . "readinessProbe"))) | trim }}
+  {{- if $_readinessProbeRaw }}
+    {{- $_readinessProbe := $_readinessProbeRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_readinessProbe) "true" }}
+      {{- fail "[definitions.container] readinessProbe: definitions.container.struct returned invalid YAML" }}
+    {{- end }}
+    {{- if $_readinessProbe }}
+      {{- include "base.field" (list "readinessProbe" $_readinessProbe "base.map") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* resizePolicy（ContainerResizePolicy array, 可选）: 元素可为简写 string 或 map，逐项委托 definitions.containerResizePolicy。 */ -}}
-  {{- include "definitions.container.array" (dict "key" "resizePolicy" "define" "definitions.containerResizePolicy" "raw" (include "base.get" (list . "resizePolicy")) "allowString" true) }}
+  {{- $_resizePolicyRaw := include "definitions.container.array" (dict "key" "resizePolicy" "define" "definitions.containerResizePolicy" "raw" (include "base.get" (list . "resizePolicy")) "allowString" true) | trim }}
+  {{- if $_resizePolicyRaw }}
+    {{- $_resizePolicy := $_resizePolicyRaw | fromYamlArray }}
+    {{- if eq (include "base.isFromYamlArrayError" $_resizePolicy) "true" }}
+      {{- fail "[definitions.container] resizePolicy: definitions.container.array returned invalid YAML" }}
+    {{- end }}
+    {{- if $_resizePolicy }}
+      {{- include "base.field" (list "resizePolicy" $_resizePolicy "base.slice") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* resources（ResourceRequirements, 可选）: resourcesFileRefs 与 resources 按 map 规则递归合并，原生键优先；非空 map 时委托 definitions.resourceRequirements。 */ -}}
   {{- $_resourcesSource := include "base.fileRefs" (dict "files" .Files "fileRefs" (include "base.get" (list . "resourcesFileRefs")) "native" (include "base.get" (list . "resources")) "type" "map" "owner" "definitions.container" "key" "resources") }}
-  {{- include "definitions.container.struct" (dict "key" "resources" "define" "definitions.resourceRequirements" "raw" $_resourcesSource) }}
+  {{- $_resourcesRaw := include "definitions.container.struct" (dict "key" "resources" "define" "definitions.resourceRequirements" "raw" $_resourcesSource) | trim }}
+  {{- if $_resourcesRaw }}
+    {{- $_resources := $_resourcesRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_resources) "true" }}
+      {{- fail "[definitions.container] resources: definitions.container.struct returned invalid YAML" }}
+    {{- end }}
+    {{- if $_resources }}
+      {{- include "base.field" (list "resources" $_resources "base.map") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* restartPolicy（string, 可选）: 大小写不敏感归一化为官方值后按枚举校验，并以带引号标量输出。 */ -}}
   {{- $restartPolicy := include "base.string.normalize" (include "base.get" (list . "restartPolicy")) | trim }}
@@ -135,7 +207,16 @@
   {{- end }}
 
   {{- /* restartPolicyRules（ContainerRestartRule array, 可选）: 元素可为简写 string 或 map，逐项委托 definitions.containerRestartRule。 */ -}}
-  {{- include "definitions.container.array" (dict "key" "restartPolicyRules" "define" "definitions.containerRestartRule" "raw" (include "base.get" (list . "restartPolicyRules")) "allowString" true) }}
+  {{- $_restartPolicyRulesRaw := include "definitions.container.array" (dict "key" "restartPolicyRules" "define" "definitions.containerRestartRule" "raw" (include "base.get" (list . "restartPolicyRules")) "allowString" true) | trim }}
+  {{- if $_restartPolicyRulesRaw }}
+    {{- $_restartPolicyRules := $_restartPolicyRulesRaw | fromYamlArray }}
+    {{- if eq (include "base.isFromYamlArrayError" $_restartPolicyRules) "true" }}
+      {{- fail "[definitions.container] restartPolicyRules: definitions.container.array returned invalid YAML" }}
+    {{- end }}
+    {{- if $_restartPolicyRules }}
+      {{- include "base.field" (list "restartPolicyRules" $_restartPolicyRules "base.slice") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* securityContext（SecurityContext, 可选）: 非空 map 时注入同源 os 后委托 definitions.securityContext。 */ -}}
   {{- $_securityContextRaw := include "base.get" (list . "securityContext") | trim }}
@@ -160,7 +241,16 @@
   {{- end }}
 
   {{- /* startupProbe（Probe, 可选）: 非空 map 时委托 definitions.probe。 */ -}}
-  {{- include "definitions.container.struct" (dict "key" "startupProbe" "define" "definitions.probe" "raw" (include "base.get" (list . "startupProbe"))) }}
+  {{- $_startupProbeRaw := include "definitions.container.struct" (dict "key" "startupProbe" "define" "definitions.probe" "raw" (include "base.get" (list . "startupProbe"))) | trim }}
+  {{- if $_startupProbeRaw }}
+    {{- $_startupProbe := $_startupProbeRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_startupProbe) "true" }}
+      {{- fail "[definitions.container] startupProbe: definitions.container.struct returned invalid YAML" }}
+    {{- end }}
+    {{- if $_startupProbe }}
+      {{- include "base.field" (list "startupProbe" $_startupProbe "base.map") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* stdin（boolean, 可选）: 大小写不敏感归一化为小写布尔值，空值跳过，非空时以布尔输出，显式 false 也输出。 */ -}}
   {{- $stdin := include "base.scalar.bool" (include "base.get" (list . "stdin") | trim) }}
@@ -195,10 +285,28 @@
   {{- end }}
 
   {{- /* volumeDevices（VolumeDevice array, 可选）: 元素可为简写 string 或 map，string 归一化后逐项委托 definitions.volumeDevice；完全重复项去重。 */ -}}
-  {{- include "definitions.container.array" (dict "key" "volumeDevices" "define" "definitions.volumeDevice" "normalize" "definitions.container.array.normalize" "dedupe" true "raw" (include "base.get" (list . "volumeDevices"))) }}
+  {{- $_volumeDevicesRaw := include "definitions.container.array" (dict "key" "volumeDevices" "define" "definitions.volumeDevice" "normalize" "definitions.container.array.normalize" "dedupe" true "raw" (include "base.get" (list . "volumeDevices"))) | trim }}
+  {{- if $_volumeDevicesRaw }}
+    {{- $_volumeDevices := $_volumeDevicesRaw | fromYamlArray }}
+    {{- if eq (include "base.isFromYamlArrayError" $_volumeDevices) "true" }}
+      {{- fail "[definitions.container] volumeDevices: definitions.container.array returned invalid YAML" }}
+    {{- end }}
+    {{- if $_volumeDevices }}
+      {{- include "base.field" (list "volumeDevices" $_volumeDevices "base.slice") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* volumeMounts（VolumeMount array, 可选）: 元素可为简写 string 或 map，逐项委托 definitions.volumeMount。 */ -}}
-  {{- include "definitions.container.array" (dict "key" "volumeMounts" "define" "definitions.volumeMount" "allowString" true "raw" (include "base.get" (list . "volumeMounts"))) }}
+  {{- $_volumeMountsRaw := include "definitions.container.array" (dict "key" "volumeMounts" "define" "definitions.volumeMount" "allowString" true "raw" (include "base.get" (list . "volumeMounts"))) | trim }}
+  {{- if $_volumeMountsRaw }}
+    {{- $_volumeMounts := $_volumeMountsRaw | fromYamlArray }}
+    {{- if eq (include "base.isFromYamlArrayError" $_volumeMounts) "true" }}
+      {{- fail "[definitions.container] volumeMounts: definitions.container.array returned invalid YAML" }}
+    {{- end }}
+    {{- if $_volumeMounts }}
+      {{- include "base.field" (list "volumeMounts" $_volumeMounts "base.slice") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* workingDir（string, 可选）: 非空时以带引号标量输出。 */ -}}
   {{- $workingDir := include "base.string.normalize" (include "base.get" (list . "workingDir")) | trim }}
@@ -209,28 +317,28 @@
 
 
 {{- /*
-  渲染 Container 的数组字段。
+  处理 Container 的数组字段数据。
 
   行为:
     - 原始输出为空时跳过；非空时按 YAML 数组解析，解析错误或非数组时中断。
     - 逐项要求为 map；allowString 为真时 string 可原样传递，normalize 非空时 string 先经归一化模板转为 map；以该项为上下文调用指定子模板，回收非空结果。
-    - 子模板返回非法 YAML 时中断；全部结果为空时不输出该字段。
+    - 子模板返回非法 YAML 时中断；全部结果为空时返回空字符串。
     - dedupe 为真时对渲染结果执行 mustUniq，保留首个完全重复项。
 
   边界:
-    - 只处理单个数组字段，不负责取值来源选择与别名识别；FileRefs 与内联字段的优先级由调用方决定。
+    - 只处理单个数组字段数据，不调用 base.field，不输出字段，不负责取值来源选择与别名识别；FileRefs 与内联字段的优先级由调用方决定。
     - allowString 默认关闭；normalize 只作用于 string 元素，非 string 元素不经过归一化；归一化后仍不是 map 且不满足 allowString 时中断。
     - 失败消息使用 [definitions.container] 前缀并携带字段名，子模板失败消息保留其自身前缀。
 
   入参: 上下文 map，恒含以下字段:
-    - key         (string, 必填)  输出字段名
+    - key         (string, 必填)  字段名
     - define      (string, 必填)  子模板名
     - raw         (string, 可选)  数组字段的原始 YAML 字符串
     - allowString (boolean, 可选) 是否允许 string 元素直接传给子模板，默认 false
     - normalize   (string, 可选)  string 元素的归一化模板名；设置后 string 先转为 map
     - dedupe      (boolean, 可选) 是否对渲染结果去重，默认 false
 
-  返回值: 可嵌入 Container 的单字段 YAML 片段；无有效内容时为空内容。
+  返回值: 数组元素的 YAML 文本；无有效内容时为空字符串。
 
   示例:
     {{- include "definitions.container.array" (dict "key" "ports" "define" "definitions.containerPort" "raw" (include "base.get" (list . "ports")) "allowString" true) }}
@@ -277,7 +385,7 @@
     {{- end }}
 
     {{- if $items }}
-      {{- include "base.field" (list $key $items "base.slice") }}
+      {{- include "base.slice" $items }}
     {{- end }}
   {{- end }}
 {{- end }}
@@ -319,24 +427,24 @@
 
 
 {{- /*
-  渲染 Container 的对象字段。
+  处理 Container 的对象字段数据。
 
   行为:
     - 委托 base.structField 完成原始输出解析、空 map 跳过、可选 extra 合并、子模板委托与非空数据判定；固定 owner 为 definitions.container、类型错误文案为 must be object type，并原样转发 key、define、raw、extra。
-    - 返回数据非空时以 base.field 与 base.map 输出该字段。
+    - 返回数据非空时返回其 YAML 文本。
 
   边界:
-    - 只处理单个对象字段，不负责取值来源选择与别名识别；FileRefs 与内联字段的优先级由调用方决定。
+    - 只处理单个对象字段数据，不调用 base.field，不输出字段，不负责取值来源选择与别名识别；FileRefs 与内联字段的优先级由调用方决定。
     - extra 只用于调用方明确要求注入的上下文，不改变字段取值来源或字段生效判断。
     - 失败消息来自 base.structField，使用 [definitions.container] 前缀并携带字段名，子模板失败消息保留其自身前缀。
 
   入参: 上下文 map，恒含以下字段:
-    - key    (string, 必填) 输出字段名
+    - key    (string, 必填) 字段名
     - define (string, 必填) 子模板名
     - raw    (string, 可选) 对象字段的原始 YAML 字符串
     - extra  (map, 可选)    合并到解析结果的覆盖层，extra 优先
 
-  返回值: 可嵌入 Container 的单字段 YAML 片段；无有效内容时为空内容。
+  返回值: 对象字段数据 YAML 文本；无有效内容时为空字符串。
 
   示例:
     {{- include "definitions.container.struct" (dict "key" "lifecycle" "define" "definitions.lifecycle" "raw" (include "base.get" (list . "lifecycle")) "extra" (dict "os" (dict "name" "linux"))) }}
@@ -344,6 +452,6 @@
 {{- define "definitions.container.struct" -}}
   {{- $_rendered := include "base.structField" (dict "owner" "definitions.container" "key" .key "define" .define "raw" .raw "extra" .extra "typeError" "must be object type") | fromYaml }}
   {{- if $_rendered }}
-    {{- include "base.field" (list .key $_rendered "base.map") }}
+    {{- include "base.map" $_rendered }}
   {{- end }}
 {{- end }}

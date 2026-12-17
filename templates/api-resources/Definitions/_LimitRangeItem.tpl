@@ -2,7 +2,7 @@
   渲染 Kubernetes LimitRangeItem 字段片段。
 
   行为 (按 K8s API 规范字段顺序):
-    - default (object, 可选): 恢复为原生 map 后委托 definitions.limitRangeItem.field 渲染；空值不输出。
+    - default (object, 可选): 恢复为原生 map 后委托 definitions.limitRangeItem.field 处理并返回数据；空值不输出。
     - defaultRequest (object, 可选): 同 default。
     - max (object, 可选): 同 default。
     - maxLimitRequestRatio (object, 可选): 同 default。
@@ -36,35 +36,80 @@
   {{- if eq (include "base.isFromYamlError" $_default) "true" }}
     {{- fail "[definitions.limitRangeItem] default: must be map type" }}
   {{- end }}
-  {{- include "definitions.limitRangeItem.field" (dict "field" "default" "value" $_default) }}
+  {{- $_defaultRaw := include "definitions.limitRangeItem.field" (dict "field" "default" "value" $_default) | trim }}
+  {{- if $_defaultRaw }}
+    {{- $_defaultData := $_defaultRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_defaultData) "true" }}
+      {{- fail "[definitions.limitRangeItem] default: definitions.limitRangeItem.field returned invalid YAML" }}
+    {{- end }}
+    {{- if $_defaultData }}
+      {{- include "base.field" (list "default" $_defaultData "base.map") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* defaultRequest（object, 可选）: 恢复为 map；空值与 null 解析为空 map 后不输出，非 object 时中断。 */ -}}
   {{- $_defaultRequest := include "base.get" (list . "defaultRequest") | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $_defaultRequest) "true" }}
     {{- fail "[definitions.limitRangeItem] defaultRequest: must be map type" }}
   {{- end }}
-  {{- include "definitions.limitRangeItem.field" (dict "field" "defaultRequest" "value" $_defaultRequest) }}
+  {{- $_defaultRequestRaw := include "definitions.limitRangeItem.field" (dict "field" "defaultRequest" "value" $_defaultRequest) | trim }}
+  {{- if $_defaultRequestRaw }}
+    {{- $_defaultRequestData := $_defaultRequestRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_defaultRequestData) "true" }}
+      {{- fail "[definitions.limitRangeItem] defaultRequest: definitions.limitRangeItem.field returned invalid YAML" }}
+    {{- end }}
+    {{- if $_defaultRequestData }}
+      {{- include "base.field" (list "defaultRequest" $_defaultRequestData "base.map") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* max（object, 可选）: 恢复为 map；空值与 null 解析为空 map 后不输出，非 object 时中断。 */ -}}
   {{- $_max := include "base.get" (list . "max") | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $_max) "true" }}
     {{- fail "[definitions.limitRangeItem] max: must be map type" }}
   {{- end }}
-  {{- include "definitions.limitRangeItem.field" (dict "field" "max" "value" $_max) }}
+  {{- $_maxRaw := include "definitions.limitRangeItem.field" (dict "field" "max" "value" $_max) | trim }}
+  {{- if $_maxRaw }}
+    {{- $_maxData := $_maxRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_maxData) "true" }}
+      {{- fail "[definitions.limitRangeItem] max: definitions.limitRangeItem.field returned invalid YAML" }}
+    {{- end }}
+    {{- if $_maxData }}
+      {{- include "base.field" (list "max" $_maxData "base.map") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* maxLimitRequestRatio（object, 可选）: 恢复为 map；空值与 null 解析为空 map 后不输出，非 object 时中断。 */ -}}
   {{- $_maxLimitRequestRatio := include "base.get" (list . "maxLimitRequestRatio") | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $_maxLimitRequestRatio) "true" }}
     {{- fail "[definitions.limitRangeItem] maxLimitRequestRatio: must be map type" }}
   {{- end }}
-  {{- include "definitions.limitRangeItem.field" (dict "field" "maxLimitRequestRatio" "value" $_maxLimitRequestRatio) }}
+  {{- $_maxLimitRequestRatioRaw := include "definitions.limitRangeItem.field" (dict "field" "maxLimitRequestRatio" "value" $_maxLimitRequestRatio) | trim }}
+  {{- if $_maxLimitRequestRatioRaw }}
+    {{- $_maxLimitRequestRatioData := $_maxLimitRequestRatioRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_maxLimitRequestRatioData) "true" }}
+      {{- fail "[definitions.limitRangeItem] maxLimitRequestRatio: definitions.limitRangeItem.field returned invalid YAML" }}
+    {{- end }}
+    {{- if $_maxLimitRequestRatioData }}
+      {{- include "base.field" (list "maxLimitRequestRatio" $_maxLimitRequestRatioData "base.map") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* min（object, 可选）: 恢复为 map；空值与 null 解析为空 map 后不输出，非 object 时中断。 */ -}}
   {{- $_min := include "base.get" (list . "min") | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $_min) "true" }}
     {{- fail "[definitions.limitRangeItem] min: must be map type" }}
   {{- end }}
-  {{- include "definitions.limitRangeItem.field" (dict "field" "min" "value" $_min) }}
+  {{- $_minRaw := include "definitions.limitRangeItem.field" (dict "field" "min" "value" $_min) | trim }}
+  {{- if $_minRaw }}
+    {{- $_minData := $_minRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_minData) "true" }}
+      {{- fail "[definitions.limitRangeItem] min: definitions.limitRangeItem.field returned invalid YAML" }}
+    {{- end }}
+    {{- if $_minData }}
+      {{- include "base.field" (list "min" $_minData "base.map") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* type（string, 必填）: 必填读取并按 YAML 标量语义解码后 trim，大小写不敏感归一化为官方拼写，再按枚举校验输出。 */ -}}
   {{- $typeAllows := list "Container" "Pod" "PersistentVolumeClaim" }}
@@ -75,24 +120,24 @@
 
 
 {{- /*
-  渲染单个 LimitRangeItem 资源字段。
+  处理单个 LimitRangeItem 资源字段数据。
 
   行为:
-    - 逐键按资源名分类并归一化 Quantity，累积到结果 map 后以 base.field + base.map 输出。
+    - 逐键按资源名分类并归一化 Quantity，累积到结果 map 后返回该 map 的 YAML 文本。
     - cpu 使用 cpu 类别；memory 使用 memory 类别；ephemeral-storage 与 storage 使用 storage 类别。
     - 扩展资源键按 <prefix>/<name> 识别（恰好一个斜杠且两段非空），使用 extended 类别。
-    - 集合外的资源键静默忽略；全部键被忽略时不输出字段。
+    - 集合外的资源键静默忽略；全部键被忽略时返回空字符串。
 
   边界:
-    - 只输出传入的单个字段，不输出字段以外内容。
+    - 只处理传入的单个字段数据，不调用 base.field，不输出字段。
     - 数量格式、单位与零值归一化由 base.quantity 负责；本模板只按资源键选择类别。
-    - 零值按归一化结果原样输出，不做剔除。
+    - 零值按归一化结果原样保留，不做剔除。
 
   入参: map，恒含以下字段:
-    - field (string, 必填) 字段名，用于输出键名与失败路径
+    - field (string, 必填) 字段名，仅用于失败路径
     - value (object, 必填) 已恢复的资源 map
 
-  返回值: 可嵌入 LimitRangeItem 的单个字段 YAML 片段；无有效键时为空。
+  返回值: 资源字段数据 YAML 文本；无有效键时为空字符串。
 
   示例:
     {{- include "definitions.limitRangeItem.field" (dict "field" "max" "value" (dict "cpu" "1" "memory" "1Gi")) }}
@@ -123,6 +168,6 @@
   {{- end }}
 
   {{- if $resources }}
-    {{- include "base.field" (list $field $resources "base.map") }}
+    {{- include "base.map" $resources }}
   {{- end }}
 {{- end }}

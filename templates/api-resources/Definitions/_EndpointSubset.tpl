@@ -21,36 +21,63 @@
     {{- include "definitions.endpointSubset" (dict "addresses" (list "10.0.0.1" (dict "ip" "10.0.0.2")) "ports" (list "80/TCP#http")) }}
 */ -}}
 {{- define "definitions.endpointSubset" -}}
-  {{- /* addresses（EndpointAddress array, 可选）: 取值、清洗并交给 definitions.endpointAddress 后直接渲染。 */ -}}
-  {{- include "definitions.endpointSubset.array" (dict "key" "addresses" "define" "definitions.endpointAddress" "kind" "address" "raw" (include "base.get" (list . "addresses"))) }}
+  {{- /* addresses（EndpointAddress array, 可选）: 恢复辅助模板返回的数组数据，非空时在 addresses 位置渲染。 */ -}}
+  {{- $_addressesRaw := include "definitions.endpointSubset.array" (dict "key" "addresses" "define" "definitions.endpointAddress" "kind" "address" "raw" (include "base.get" (list . "addresses"))) | trim }}
+  {{- if $_addressesRaw }}
+    {{- $_addresses := $_addressesRaw | fromYamlArray }}
+    {{- if eq (include "base.isFromYamlArrayError" $_addresses) "true" }}
+      {{- fail "[definitions.endpointSubset] addresses: definitions.endpointSubset.array returned invalid YAML" }}
+    {{- end }}
+    {{- if $_addresses }}
+      {{- include "base.field" (list "addresses" $_addresses "base.slice") }}
+    {{- end }}
+  {{- end }}
 
-  {{- /* notReadyAddresses（EndpointAddress array, 可选）: 取值、清洗并交给 definitions.endpointAddress 后直接渲染。 */ -}}
-  {{- include "definitions.endpointSubset.array" (dict "key" "notReadyAddresses" "define" "definitions.endpointAddress" "kind" "address" "raw" (include "base.get" (list . "notReadyAddresses"))) }}
+  {{- /* notReadyAddresses（EndpointAddress array, 可选）: 恢复辅助模板返回的数组数据，非空时在 notReadyAddresses 位置渲染。 */ -}}
+  {{- $_notReadyRaw := include "definitions.endpointSubset.array" (dict "key" "notReadyAddresses" "define" "definitions.endpointAddress" "kind" "address" "raw" (include "base.get" (list . "notReadyAddresses"))) | trim }}
+  {{- if $_notReadyRaw }}
+    {{- $_notReady := $_notReadyRaw | fromYamlArray }}
+    {{- if eq (include "base.isFromYamlArrayError" $_notReady) "true" }}
+      {{- fail "[definitions.endpointSubset] notReadyAddresses: definitions.endpointSubset.array returned invalid YAML" }}
+    {{- end }}
+    {{- if $_notReady }}
+      {{- include "base.field" (list "notReadyAddresses" $_notReady "base.slice") }}
+    {{- end }}
+  {{- end }}
 
-  {{- /* ports（EndpointPort array, 可选）: 取值、清洗并交给 old.endpointPort 后直接渲染。 */ -}}
-  {{- include "definitions.endpointSubset.array" (dict "key" "ports" "define" "old.endpointPort" "kind" "port" "raw" (include "base.get" (list . "ports"))) }}
+  {{- /* ports（EndpointPort array, 可选）: 恢复辅助模板返回的数组数据，非空时在 ports 位置渲染。 */ -}}
+  {{- $_portsRaw := include "definitions.endpointSubset.array" (dict "key" "ports" "define" "old.endpointPort" "kind" "port" "raw" (include "base.get" (list . "ports"))) | trim }}
+  {{- if $_portsRaw }}
+    {{- $_ports := $_portsRaw | fromYamlArray }}
+    {{- if eq (include "base.isFromYamlArrayError" $_ports) "true" }}
+      {{- fail "[definitions.endpointSubset] ports: definitions.endpointSubset.array returned invalid YAML" }}
+    {{- end }}
+    {{- if $_ports }}
+      {{- include "base.field" (list "ports" $_ports "base.slice") }}
+    {{- end }}
+  {{- end }}
 {{- end }}
 
 {{- /*
-  解析 EndpointSubset 的单个字段。
+  解析 EndpointSubset 的单个字段数据。
 
   行为:
     - 使用 fromYamlArray 恢复 raw；缺失或空时返回空内容。
     - 逐元素处理：string 交给 definitions.endpointSubset.normalize 归一化为 map，map 原样使用；其他类型中断。
     - 每个 map 交给 define 子模板，解析其 YAML map 输出；空结果跳过。
-    - 有结果时通过 base.field 与 base.slice 输出字段片段。
+    - 有结果时返回数组元素的 YAML 文本。
 
   边界:
-    - 只处理单个字段，不决定 subset 是否输出。
+    - 只处理单个字段数据，不调用 base.field，不输出字段，不决定 subset 是否输出。
     - 非数组、非对象/字符串元素、归一化或子模板输出非法 YAML 时中断。
 
   入参: map，恒含以下字段:
-    - key    (string, 必填) 输出字段名
+    - key    (string, 必填) 字段名
     - define (string, 必填) 子模板名
     - kind   (string, 必填) address 或 port
     - raw    (string, 可选) 字段原始 YAML 字符串
 
-  返回值: 字段 YAML 片段；无有效内容时为空字符串。
+  返回值: 数组元素的 YAML 文本；无有效内容时为空字符串。
 
   示例:
     {{- include "definitions.endpointSubset.array" (dict "key" "addresses" "define" "definitions.endpointAddress" "kind" "address" "raw" (include "base.get" (list . "addresses"))) }}
@@ -90,7 +117,7 @@
     {{- end }}
 
     {{- if $items }}
-      {{- include "base.field" (list $key $items "base.slice") }}
+      {{- toYamlPretty $items }}
     {{- end }}
   {{- end }}
 {{- end }}

@@ -40,10 +40,28 @@
 */ -}}
 {{- define "definitions.csiPersistentVolumeSource" -}}
   {{- /* controllerExpandSecretRef（SecretReference, 可选）: 非空 map 委托 definitions.secretReference，结果非空时输出。 */ -}}
-  {{- include "definitions.csiPersistentVolumeSource.secretRef" (list . "controllerExpandSecretRef") }}
+  {{- $_controllerExpandSecretRefRaw := include "definitions.csiPersistentVolumeSource.secretRef" (list . "controllerExpandSecretRef") | trim }}
+  {{- if $_controllerExpandSecretRefRaw }}
+    {{- $_controllerExpandSecretRefData := $_controllerExpandSecretRefRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_controllerExpandSecretRefData) "true" }}
+      {{- fail "[definitions.csiPersistentVolumeSource] controllerExpandSecretRef: definitions.csiPersistentVolumeSource.secretRef returned invalid YAML" }}
+    {{- end }}
+    {{- if $_controllerExpandSecretRefData }}
+      {{- include "base.field" (list "controllerExpandSecretRef" $_controllerExpandSecretRefData "base.map") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* controllerPublishSecretRef（SecretReference, 可选）: 同上。 */ -}}
-  {{- include "definitions.csiPersistentVolumeSource.secretRef" (list . "controllerPublishSecretRef") }}
+  {{- $_controllerPublishSecretRefRaw := include "definitions.csiPersistentVolumeSource.secretRef" (list . "controllerPublishSecretRef") | trim }}
+  {{- if $_controllerPublishSecretRefRaw }}
+    {{- $_controllerPublishSecretRefData := $_controllerPublishSecretRefRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_controllerPublishSecretRefData) "true" }}
+      {{- fail "[definitions.csiPersistentVolumeSource] controllerPublishSecretRef: definitions.csiPersistentVolumeSource.secretRef returned invalid YAML" }}
+    {{- end }}
+    {{- if $_controllerPublishSecretRefData }}
+      {{- include "base.field" (list "controllerPublishSecretRef" $_controllerPublishSecretRefData "base.map") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* driver（string, 必填）: 解码后 trim 判空，以带引号标量输出。 */ -}}
   {{- $driver := include "base.string.normalize" (include "base.get" (list . "driver" (dict "required" true))) | trim }}
@@ -61,13 +79,40 @@
   {{- end }}
 
   {{- /* nodeExpandSecretRef（SecretReference, 可选）: 同上。 */ -}}
-  {{- include "definitions.csiPersistentVolumeSource.secretRef" (list . "nodeExpandSecretRef") }}
+  {{- $_nodeExpandSecretRefRaw := include "definitions.csiPersistentVolumeSource.secretRef" (list . "nodeExpandSecretRef") | trim }}
+  {{- if $_nodeExpandSecretRefRaw }}
+    {{- $_nodeExpandSecretRefData := $_nodeExpandSecretRefRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_nodeExpandSecretRefData) "true" }}
+      {{- fail "[definitions.csiPersistentVolumeSource] nodeExpandSecretRef: definitions.csiPersistentVolumeSource.secretRef returned invalid YAML" }}
+    {{- end }}
+    {{- if $_nodeExpandSecretRefData }}
+      {{- include "base.field" (list "nodeExpandSecretRef" $_nodeExpandSecretRefData "base.map") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* nodePublishSecretRef（SecretReference, 可选）: 同上。 */ -}}
-  {{- include "definitions.csiPersistentVolumeSource.secretRef" (list . "nodePublishSecretRef") }}
+  {{- $_nodePublishSecretRefRaw := include "definitions.csiPersistentVolumeSource.secretRef" (list . "nodePublishSecretRef") | trim }}
+  {{- if $_nodePublishSecretRefRaw }}
+    {{- $_nodePublishSecretRefData := $_nodePublishSecretRefRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_nodePublishSecretRefData) "true" }}
+      {{- fail "[definitions.csiPersistentVolumeSource] nodePublishSecretRef: definitions.csiPersistentVolumeSource.secretRef returned invalid YAML" }}
+    {{- end }}
+    {{- if $_nodePublishSecretRefData }}
+      {{- include "base.field" (list "nodePublishSecretRef" $_nodePublishSecretRefData "base.map") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* nodeStageSecretRef（SecretReference, 可选）: 同上。 */ -}}
-  {{- include "definitions.csiPersistentVolumeSource.secretRef" (list . "nodeStageSecretRef") }}
+  {{- $_nodeStageSecretRefRaw := include "definitions.csiPersistentVolumeSource.secretRef" (list . "nodeStageSecretRef") | trim }}
+  {{- if $_nodeStageSecretRefRaw }}
+    {{- $_nodeStageSecretRefData := $_nodeStageSecretRefRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_nodeStageSecretRefData) "true" }}
+      {{- fail "[definitions.csiPersistentVolumeSource] nodeStageSecretRef: definitions.csiPersistentVolumeSource.secretRef returned invalid YAML" }}
+    {{- end }}
+    {{- if $_nodeStageSecretRefData }}
+      {{- include "base.field" (list "nodeStageSecretRef" $_nodeStageSecretRefData "base.map") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* readOnly（boolean, 可选）: 大小写不敏感归一化为小写布尔值，空值跳过，显式 false 生效。 */ -}}
   {{- $readOnly := include "base.scalar.bool" (include "base.get" (list . "readOnly") | trim) }}
@@ -98,31 +143,32 @@
 {{- end }}
 
 {{- /*
-  渲染 CSIPersistentVolumeSource 的单个 SecretReference 字段。
+  处理 CSIPersistentVolumeSource 的单个 SecretReference 字段数据。
 
   行为:
     - 入参为 list [上下文 map, 字段名]。
-    - 经 base.get 取值并 trim 后直接 fromYaml；空输入解析为空 map 时跳过。
-    - 非空 map 交 definitions.secretReference；非 map 或缺少 name 时由 definitions.secretReference 中断；结果非空时以 base.map 输出。
+    - 经 base.get 取值并 trim 后直接 fromYaml；空输入解析为空 map 时返回空字符串。
+    - 非空 map 交 definitions.secretReference；非 map 或缺少 name 时由 definitions.secretReference 中断；结果非空时返回其 YAML 文本。
 
   边界:
-    - 只处理单个秘密引用字段，不输出父级键。
+    - 只处理单个秘密引用字段数据，不调用 base.field，不输出字段，不输出父级键。
     - 委托 definitions.secretReference 时保留其自身前缀。
 
   入参: list [上下文 map, 字段名]。
 
-  返回值: 单个 SecretReference 字段片段；字段为空时为空内容。
+  返回值: SecretReference 字段数据 YAML 文本；字段为空时为空字符串。
 */ -}}
 {{- define "definitions.csiPersistentVolumeSource.secretRef" -}}
   {{- $field := index . 1 }}
   {{- $_parsed := include "base.get" (list (index . 0) $field) | trim | fromYaml }}
   {{- if $_parsed }}
-    {{- $_rendered := include "definitions.secretReference" $_parsed | fromYaml }}
+    {{- $raw := include "definitions.secretReference" $_parsed }}
+    {{- $_rendered := $raw | fromYaml }}
     {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
       {{- fail (printf "[definitions.csiPersistentVolumeSource] %s: definitions.secretReference returned invalid YAML" $field) }}
     {{- end }}
     {{- if $_rendered }}
-      {{- include "base.field" (list $field $_rendered "base.map") }}
+      {{- $raw }}
     {{- end }}
   {{- end }}
 {{- end }}

@@ -118,93 +118,144 @@
     {{- end }}
   {{- end }}
 
-  {{- /* 动作子模板委托: 生效动作映射到子模板并提前渲染，输出位置由官方字段顺序决定。 */ -}}
+  {{- /* 动作子模板委托: 生效动作映射到子模板并提前取得字段数据，输出位置由官方字段顺序决定。 */ -}}
   {{- $defines := dict "exec" "definitions.execAction" "grpc" "definitions.grpcAction" "httpGet" "definitions.httpGetAction" "tcpSocket" "definitions.tcpSocketAction" }}
-  {{- $actionRendered := "" }}
+  {{- $actionData := "" }}
   {{- if $action }}
-    {{- $actionRendered = include "definitions.probe.render" (dict "key" $action "define" (get $defines $action) "context" $context) }}
+    {{- $actionData = include "definitions.probe.render" (dict "key" $action "define" (get $defines $action) "context" $context) }}
   {{- end }}
 
-  {{- /* exec（ExecAction）: 生效时输出子模板结果。 */ -}}
-  {{- if eq $action "exec" }}{{ $actionRendered }}{{- end }}
+  {{- /* exec（ExecAction）: 生效时恢复动作数据并在 exec 位置渲染。 */ -}}
+  {{- if eq $action "exec" }}
+    {{- $_exec := $actionData | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_exec) "true" }}
+      {{- fail "[definitions.probe] exec: definitions.probe.render returned invalid YAML" }}
+    {{- end }}
+    {{- if $_exec }}
+      {{- include "base.field" (list "exec" $_exec "base.map") }}
+    {{- end }}
+  {{- end }}
 
-  {{- /* failureThreshold（integer）: 按整数语义校验后以十进制整数输出。 */ -}}
-  {{- include "definitions.probe.integer" (dict "context" . "key" "failureThreshold") }}
+  {{- /* failureThreshold（integer）: 恢复整数字段数据，非空时在 failureThreshold 位置渲染。 */ -}}
+  {{- $_failureThreshold := include "definitions.probe.integer" (dict "context" . "key" "failureThreshold") }}
+  {{- if $_failureThreshold }}
+    {{- include "base.field" (list "failureThreshold" $_failureThreshold "base.int") }}
+  {{- end }}
 
-  {{- /* grpc（GRPCAction）: 生效时输出子模板结果。 */ -}}
-  {{- if eq $action "grpc" }}{{ $actionRendered }}{{- end }}
+  {{- /* grpc（GRPCAction）: 生效时恢复动作数据并在 grpc 位置渲染。 */ -}}
+  {{- if eq $action "grpc" }}
+    {{- $_grpc := $actionData | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_grpc) "true" }}
+      {{- fail "[definitions.probe] grpc: definitions.probe.render returned invalid YAML" }}
+    {{- end }}
+    {{- if $_grpc }}
+      {{- include "base.field" (list "grpc" $_grpc "base.map") }}
+    {{- end }}
+  {{- end }}
 
-  {{- /* httpGet（HTTPGetAction）: 生效时输出子模板结果。 */ -}}
-  {{- if eq $action "httpGet" }}{{ $actionRendered }}{{- end }}
+  {{- /* httpGet（HTTPGetAction）: 生效时恢复动作数据并在 httpGet 位置渲染。 */ -}}
+  {{- if eq $action "httpGet" }}
+    {{- $_httpGet := $actionData | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_httpGet) "true" }}
+      {{- fail "[definitions.probe] httpGet: definitions.probe.render returned invalid YAML" }}
+    {{- end }}
+    {{- if $_httpGet }}
+      {{- include "base.field" (list "httpGet" $_httpGet "base.map") }}
+    {{- end }}
+  {{- end }}
 
-  {{- /* initialDelaySeconds（integer）: 按整数语义校验后以十进制整数输出。 */ -}}
-  {{- include "definitions.probe.integer" (dict "context" . "key" "initialDelaySeconds") }}
+  {{- /* initialDelaySeconds（integer）: 恢复整数字段数据，非空时在 initialDelaySeconds 位置渲染。 */ -}}
+  {{- $_initialDelaySeconds := include "definitions.probe.integer" (dict "context" . "key" "initialDelaySeconds") }}
+  {{- if $_initialDelaySeconds }}
+    {{- include "base.field" (list "initialDelaySeconds" $_initialDelaySeconds "base.int") }}
+  {{- end }}
 
-  {{- /* periodSeconds（integer）: 按整数语义校验后以十进制整数输出。 */ -}}
-  {{- include "definitions.probe.integer" (dict "context" . "key" "periodSeconds") }}
+  {{- /* periodSeconds（integer）: 恢复整数字段数据，非空时在 periodSeconds 位置渲染。 */ -}}
+  {{- $_periodSeconds := include "definitions.probe.integer" (dict "context" . "key" "periodSeconds") }}
+  {{- if $_periodSeconds }}
+    {{- include "base.field" (list "periodSeconds" $_periodSeconds "base.int") }}
+  {{- end }}
 
-  {{- /* successThreshold（integer）: 按整数语义校验后以十进制整数输出。 */ -}}
-  {{- include "definitions.probe.integer" (dict "context" . "key" "successThreshold") }}
+  {{- /* successThreshold（integer）: 恢复整数字段数据，非空时在 successThreshold 位置渲染。 */ -}}
+  {{- $_successThreshold := include "definitions.probe.integer" (dict "context" . "key" "successThreshold") }}
+  {{- if $_successThreshold }}
+    {{- include "base.field" (list "successThreshold" $_successThreshold "base.int") }}
+  {{- end }}
 
-  {{- /* tcpSocket（TCPSocketAction）: 生效时输出子模板结果。 */ -}}
-  {{- if eq $action "tcpSocket" }}{{ $actionRendered }}{{- end }}
+  {{- /* tcpSocket（TCPSocketAction）: 生效时恢复动作数据并在 tcpSocket 位置渲染。 */ -}}
+  {{- if eq $action "tcpSocket" }}
+    {{- $_tcpSocket := $actionData | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_tcpSocket) "true" }}
+      {{- fail "[definitions.probe] tcpSocket: definitions.probe.render returned invalid YAML" }}
+    {{- end }}
+    {{- if $_tcpSocket }}
+      {{- include "base.field" (list "tcpSocket" $_tcpSocket "base.map") }}
+    {{- end }}
+  {{- end }}
 
-  {{- /* terminationGracePeriodSeconds（integer）: 按整数语义校验后以十进制整数输出。 */ -}}
-  {{- include "definitions.probe.integer" (dict "context" . "key" "terminationGracePeriodSeconds") }}
+  {{- /* terminationGracePeriodSeconds（integer）: 恢复整数字段数据，非空时在 terminationGracePeriodSeconds 位置渲染。 */ -}}
+  {{- $_terminationGracePeriodSeconds := include "definitions.probe.integer" (dict "context" . "key" "terminationGracePeriodSeconds") }}
+  {{- if $_terminationGracePeriodSeconds }}
+    {{- include "base.field" (list "terminationGracePeriodSeconds" $_terminationGracePeriodSeconds "base.int") }}
+  {{- end }}
 
-  {{- /* timeoutSeconds（integer）: 按整数语义校验后以十进制整数输出。 */ -}}
-  {{- include "definitions.probe.integer" (dict "context" . "key" "timeoutSeconds") }}
+  {{- /* timeoutSeconds（integer）: 恢复整数字段数据，非空时在 timeoutSeconds 位置渲染。 */ -}}
+  {{- $_timeoutSeconds := include "definitions.probe.integer" (dict "context" . "key" "timeoutSeconds") }}
+  {{- if $_timeoutSeconds }}
+    {{- include "base.field" (list "timeoutSeconds" $_timeoutSeconds "base.int") }}
+  {{- end }}
 {{- end }}
 
 
 {{- /*
-  调用动作子模板并以动作键输出非空结果。
+  处理单个动作子模板数据。
 
   行为:
     - 以给定上下文调用子模板，恢复 YAML 后排除解析错误。
-    - 结果非空时以动作键交给 base.field 与 base.map 渲染。
+    - 子模板结果非空时返回其 YAML 文本。
 
   边界:
-    - 只处理单个动作的委托与输出，不负责互斥判定、形态归一或字段生效条件。
-    - 子模板输出非法 YAML 时中断；空结果不产生输出。
+    - 只处理单个动作的委托数据，不调用 base.field，不输出字段，不负责互斥判定、形态归一或字段生效条件。
+    - 子模板输出非法 YAML 时中断；空结果返回空字符串。
 
   入参: 上下文 map，恒含以下字段:
-    - key     (string, 必填) 动作键名
+    - key     (string, 必填) 动作键名，仅用于失败路径
     - define  (string, 必填) 子模板名
     - context (map, 必填)    子模板上下文
 
-  返回值: 以动作键开头的 YAML 字段片段；子模板无输出时为空内容。
+  返回值: 动作字段数据 YAML 文本；子模板无输出时为空字符串。
 
   示例:
     {{- include "definitions.probe.render" (dict "key" "tcpSocket" "define" "definitions.tcpSocketAction" "context" (dict "port" 8080)) }}
 */ -}}
 {{- define "definitions.probe.render" -}}
-  {{- $_rendered := include .define .context | fromYaml }}
+  {{- $raw := include .define .context }}
+  {{- $_rendered := $raw | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
     {{- fail (printf "[definitions.probe] %s: invalid YAML output from %s" .key .define) }}
   {{- end }}
   {{- if $_rendered }}
-    {{- include "base.field" (list .key $_rendered "base.map") }}
+    {{- $raw }}
   {{- end }}
 {{- end }}
 
 
 {{- /*
-  渲染 Probe 的单个 integer 字段。
+  处理 Probe 的单个 integer 字段数据。
 
   行为:
-    - 通过 base.get 取值并 trim；缺失或 null 时不渲染，显式空字符串与仅空白字符串中断。
-    - 回读原生 YAML 标量，接受 int、int64、无小数 float64 与无符号十进制整数字符串，交由 base.int 归一化并以十进制整数输出。
+    - 通过 base.get 取值并 trim；缺失或 null 时返回空字符串，显式空字符串与仅空白字符串中断。
+    - 回读原生 YAML 标量，接受 int、int64、无小数 float64 与无符号十进制整数字符串，交由 base.int 归一化并返回十进制整数文本。
 
   边界:
-    - 只处理单个阈值字段，不负责字段顺序或默认值。
+    - 只处理单个阈值字段数据，不调用 base.field，不输出字段，不负责字段顺序或默认值。
     - bool、带小数 float64、非整数文本、map 与 slice 中断。
 
   入参: 上下文 map，恒含以下字段:
     - context (map, 必填)    字段来源上下文
-    - key     (string, 必填) 字段名
+    - key     (string, 必填) 字段名，仅用于失败路径
 
-  返回值: 单个 YAML 键值片段；字段缺失或为空时为空内容。
+  返回值: 十进制整数字符串；字段缺失或为空时为空字符串。
 
   示例:
     {{- include "definitions.probe.integer" (dict "context" . "key" "periodSeconds") }}
@@ -223,6 +274,6 @@
       {{- fail (printf "[definitions.probe] %s: must be integer, got '%v' (kind: %s)" .key $_value $_kind) }}
     {{- end }}
 
-    {{- include "base.field" (list .key (include "base.int" $_value) "base.int") }}
+    {{- include "base.int" $_value }}
   {{- end }}
 {{- end }}

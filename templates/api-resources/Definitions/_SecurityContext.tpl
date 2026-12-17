@@ -73,11 +73,29 @@
     {{- include "base.field" (list "allowPrivilegeEscalation" $allowPrivilegeEscalation "base.bool") }}
   {{- end }}
 
-  {{- /* appArmorProfile（AppArmorProfile, 可选）: 原始输出非空时委托 definitions.appArmorProfile。 */ -}}
-  {{- include "definitions.securityContext.struct" (dict "key" "appArmorProfile" "define" "definitions.appArmorProfile" "raw" (include "base.get" (list . "appArmorProfile"))) }}
+  {{- /* appArmorProfile（AppArmorProfile, 可选）: 恢复结构字段数据，非空时在 appArmorProfile 位置渲染。 */ -}}
+  {{- $_appArmorProfileRaw := include "definitions.securityContext.struct" (dict "key" "appArmorProfile" "define" "definitions.appArmorProfile" "raw" (include "base.get" (list . "appArmorProfile"))) | trim }}
+  {{- if $_appArmorProfileRaw }}
+    {{- $_appArmorProfile := $_appArmorProfileRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_appArmorProfile) "true" }}
+      {{- fail "[definitions.securityContext] appArmorProfile: definitions.securityContext.struct returned invalid YAML" }}
+    {{- end }}
+    {{- if $_appArmorProfile }}
+      {{- include "base.field" (list "appArmorProfile" $_appArmorProfile "base.map") }}
+    {{- end }}
+  {{- end }}
 
-  {{- /* capabilities（Capabilities, 可选）: 原始输出非空时委托 definitions.capabilities。 */ -}}
-  {{- include "definitions.securityContext.struct" (dict "key" "capabilities" "define" "definitions.capabilities" "raw" (include "base.get" (list . "capabilities"))) }}
+  {{- /* capabilities（Capabilities, 可选）: 恢复结构字段数据，非空时在 capabilities 位置渲染。 */ -}}
+  {{- $_capabilitiesRaw := include "definitions.securityContext.struct" (dict "key" "capabilities" "define" "definitions.capabilities" "raw" (include "base.get" (list . "capabilities"))) | trim }}
+  {{- if $_capabilitiesRaw }}
+    {{- $_capabilities := $_capabilitiesRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_capabilities) "true" }}
+      {{- fail "[definitions.securityContext] capabilities: definitions.securityContext.struct returned invalid YAML" }}
+    {{- end }}
+    {{- if $_capabilities }}
+      {{- include "base.field" (list "capabilities" $_capabilities "base.map") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* privileged（boolean, 可选）: 同 allowPrivilegeEscalation。 */ -}}
   {{- $privileged := include "base.scalar.bool" (include "base.get" (list . "privileged") | trim) }}
@@ -121,34 +139,61 @@
     {{- include "base.field" (list "runAsUser" $_runAsUserValue "base.int") }}
   {{- end }}
 
-  {{- /* seLinuxOptions（SELinuxOptions, 可选）: 原始输出非空时委托 definitions.seLinuxOptions。 */ -}}
-  {{- include "definitions.securityContext.struct" (dict "key" "seLinuxOptions" "define" "definitions.seLinuxOptions" "raw" (include "base.get" (list . "seLinuxOptions"))) }}
+  {{- /* seLinuxOptions（SELinuxOptions, 可选）: 恢复结构字段数据，非空时在 seLinuxOptions 位置渲染。 */ -}}
+  {{- $_seLinuxOptionsRaw := include "definitions.securityContext.struct" (dict "key" "seLinuxOptions" "define" "definitions.seLinuxOptions" "raw" (include "base.get" (list . "seLinuxOptions"))) | trim }}
+  {{- if $_seLinuxOptionsRaw }}
+    {{- $_seLinuxOptions := $_seLinuxOptionsRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_seLinuxOptions) "true" }}
+      {{- fail "[definitions.securityContext] seLinuxOptions: definitions.securityContext.struct returned invalid YAML" }}
+    {{- end }}
+    {{- if $_seLinuxOptions }}
+      {{- include "base.field" (list "seLinuxOptions" $_seLinuxOptions "base.map") }}
+    {{- end }}
+  {{- end }}
 
-  {{- /* seccompProfile（SeccompProfile, 可选）: 原始输出非空时委托 definitions.seccompProfile。 */ -}}
-  {{- include "definitions.securityContext.struct" (dict "key" "seccompProfile" "define" "definitions.seccompProfile" "raw" (include "base.get" (list . "seccompProfile"))) }}
+  {{- /* seccompProfile（SeccompProfile, 可选）: 恢复结构字段数据，非空时在 seccompProfile 位置渲染。 */ -}}
+  {{- $_seccompProfileRaw := include "definitions.securityContext.struct" (dict "key" "seccompProfile" "define" "definitions.seccompProfile" "raw" (include "base.get" (list . "seccompProfile"))) | trim }}
+  {{- if $_seccompProfileRaw }}
+    {{- $_seccompProfile := $_seccompProfileRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_seccompProfile) "true" }}
+      {{- fail "[definitions.securityContext] seccompProfile: definitions.securityContext.struct returned invalid YAML" }}
+    {{- end }}
+    {{- if $_seccompProfile }}
+      {{- include "base.field" (list "seccompProfile" $_seccompProfile "base.map") }}
+    {{- end }}
+  {{- end }}
 
-  {{- /* windowsOptions（WindowsSecurityContextOptions, 可选）: 原始输出非空时委托 definitions.windowsSecurityContextOptions。 */ -}}
-  {{- include "definitions.securityContext.struct" (dict "key" "windowsOptions" "define" "definitions.windowsSecurityContextOptions" "raw" (include "base.get" (list . "windowsOptions"))) }}
+  {{- /* windowsOptions（WindowsSecurityContextOptions, 可选）: 恢复结构字段数据，非空时在 windowsOptions 位置渲染。 */ -}}
+  {{- $_windowsOptionsRaw := include "definitions.securityContext.struct" (dict "key" "windowsOptions" "define" "definitions.windowsSecurityContextOptions" "raw" (include "base.get" (list . "windowsOptions"))) | trim }}
+  {{- if $_windowsOptionsRaw }}
+    {{- $_windowsOptions := $_windowsOptionsRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_windowsOptions) "true" }}
+      {{- fail "[definitions.securityContext] windowsOptions: definitions.securityContext.struct returned invalid YAML" }}
+    {{- end }}
+    {{- if $_windowsOptions }}
+      {{- include "base.field" (list "windowsOptions" $_windowsOptions "base.map") }}
+    {{- end }}
+  {{- end }}
 {{- end }}
 
 
 {{- /*
-  渲染单个委托结构字段。
+  处理单个委托结构字段数据。
 
   行为:
     - 委托 base.structField 完成原始输出解析、空 map 跳过、子模板委托与非空数据判定；固定 owner 为 definitions.securityContext，类型错误文案使用缺省 must be map type，并原样转发 key、define、raw。
-    - 返回数据非空时以 base.field 与 base.map 输出该字段。
+    - 返回数据非空时返回其 YAML 文本。
 
   边界:
-    - 只处理单个字段，不负责取值、别名识别与 os 适用性判定。
+    - 只处理单个字段数据，不调用 base.field，不输出字段，不负责取值、别名识别与 os 适用性判定。
     - 失败消息来自 base.structField，使用 [definitions.securityContext] 前缀并携带字段名，子模板失败消息保留其自身前缀。
 
   入参: 上下文 map，恒含以下字段:
-    - key    (string, 必填) 输出字段名
+    - key    (string, 必填) 字段名
     - define (string, 必填) 子模板名
     - raw    (string, 可选) base.get 返回的原始 YAML 字符串
 
-  返回值: 可嵌入 SecurityContext 的单字段 YAML 片段；无有效内容时为空内容。
+  返回值: 结构字段数据 YAML 文本；无有效内容时为空字符串。
 
   示例:
     {{- include "definitions.securityContext.struct" (dict "key" "seLinuxOptions" "define" "definitions.seLinuxOptions" "raw" (include "base.get" (list . "seLinuxOptions"))) }}
@@ -156,6 +201,6 @@
 {{- define "definitions.securityContext.struct" -}}
   {{- $_rendered := include "base.structField" (dict "owner" "definitions.securityContext" "key" .key "define" .define "raw" .raw) | fromYaml }}
   {{- if $_rendered }}
-    {{- include "base.field" (list .key $_rendered "base.map") }}
+    {{- include "base.map" $_rendered }}
   {{- end }}
 {{- end }}
