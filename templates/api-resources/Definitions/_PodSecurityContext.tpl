@@ -69,8 +69,17 @@
     {{- end }}
   {{- end }}
 
-  {{- /* appArmorProfile（AppArmorProfile, 可选）: 原始输出非空时委托 definitions.appArmorProfile。 */ -}}
-  {{- include "definitions.podSecurityContext.struct" (dict "key" "appArmorProfile" "define" "definitions.appArmorProfile" "raw" (include "base.get" (list . "appArmorProfile"))) }}
+  {{- /* appArmorProfile（AppArmorProfile, 可选）: 恢复结构字段数据，非空时在 appArmorProfile 位置渲染。 */ -}}
+  {{- $_appArmorProfileRaw := include "definitions.podSecurityContext.struct" (dict "key" "appArmorProfile" "define" "definitions.appArmorProfile" "raw" (include "base.get" (list . "appArmorProfile"))) | trim }}
+  {{- if $_appArmorProfileRaw }}
+    {{- $_appArmorProfile := $_appArmorProfileRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_appArmorProfile) "true" }}
+      {{- fail "[definitions.podSecurityContext] appArmorProfile: definitions.podSecurityContext.struct returned invalid YAML" }}
+    {{- end }}
+    {{- if $_appArmorProfile }}
+      {{- include "base.field" (list "appArmorProfile" $_appArmorProfile "base.map") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* fsGroup（integer, 可选）: 缺失或 null 时不输出，显式空字符串与仅空白字符串中断；按 YAML 标量语义归一化后交 base.int.positive，显式 0 有效，负值中断。 */ -}}
   {{- $_fsGroupRaw := include "base.get" (list . "fsGroup" (dict "allowEmpty" false)) | trim }}
@@ -118,11 +127,29 @@
     {{- include "base.field" (list "seLinuxChangePolicy" $seLinuxChangePolicy "base.string" $allows) }}
   {{- end }}
 
-  {{- /* seLinuxOptions（SELinuxOptions, 可选）: 原始输出非空时委托 definitions.seLinuxOptions。 */ -}}
-  {{- include "definitions.podSecurityContext.struct" (dict "key" "seLinuxOptions" "define" "definitions.seLinuxOptions" "raw" (include "base.get" (list . "seLinuxOptions"))) }}
+  {{- /* seLinuxOptions（SELinuxOptions, 可选）: 恢复结构字段数据，非空时在 seLinuxOptions 位置渲染。 */ -}}
+  {{- $_seLinuxOptionsRaw := include "definitions.podSecurityContext.struct" (dict "key" "seLinuxOptions" "define" "definitions.seLinuxOptions" "raw" (include "base.get" (list . "seLinuxOptions"))) | trim }}
+  {{- if $_seLinuxOptionsRaw }}
+    {{- $_seLinuxOptions := $_seLinuxOptionsRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_seLinuxOptions) "true" }}
+      {{- fail "[definitions.podSecurityContext] seLinuxOptions: definitions.podSecurityContext.struct returned invalid YAML" }}
+    {{- end }}
+    {{- if $_seLinuxOptions }}
+      {{- include "base.field" (list "seLinuxOptions" $_seLinuxOptions "base.map") }}
+    {{- end }}
+  {{- end }}
 
-  {{- /* seccompProfile（SeccompProfile, 可选）: 原始输出非空时委托 definitions.seccompProfile。 */ -}}
-  {{- include "definitions.podSecurityContext.struct" (dict "key" "seccompProfile" "define" "definitions.seccompProfile" "raw" (include "base.get" (list . "seccompProfile"))) }}
+  {{- /* seccompProfile（SeccompProfile, 可选）: 恢复结构字段数据，非空时在 seccompProfile 位置渲染。 */ -}}
+  {{- $_seccompProfileRaw := include "definitions.podSecurityContext.struct" (dict "key" "seccompProfile" "define" "definitions.seccompProfile" "raw" (include "base.get" (list . "seccompProfile"))) | trim }}
+  {{- if $_seccompProfileRaw }}
+    {{- $_seccompProfile := $_seccompProfileRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_seccompProfile) "true" }}
+      {{- fail "[definitions.podSecurityContext] seccompProfile: definitions.podSecurityContext.struct returned invalid YAML" }}
+    {{- end }}
+    {{- if $_seccompProfile }}
+      {{- include "base.field" (list "seccompProfile" $_seccompProfile "base.map") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* supplementalGroups（integer array, 可选）: 先移除 null、空白字符串与嵌套数组，再委托 base.slice.cleanup 的 number 模式完成整数转换、类型校验与去重，保留显式 0。 */ -}}
   {{- $supplementalGroups := list }}
@@ -199,28 +226,37 @@
     {{- end }}
   {{- end }}
 
-  {{- /* windowsOptions（WindowsSecurityContextOptions, 可选）: 原始输出非空时委托 definitions.windowsSecurityContextOptions。 */ -}}
-  {{- include "definitions.podSecurityContext.struct" (dict "key" "windowsOptions" "define" "definitions.windowsSecurityContextOptions" "raw" (include "base.get" (list . "windowsOptions"))) }}
+  {{- /* windowsOptions（WindowsSecurityContextOptions, 可选）: 恢复结构字段数据，非空时在 windowsOptions 位置渲染。 */ -}}
+  {{- $_windowsOptionsRaw := include "definitions.podSecurityContext.struct" (dict "key" "windowsOptions" "define" "definitions.windowsSecurityContextOptions" "raw" (include "base.get" (list . "windowsOptions"))) | trim }}
+  {{- if $_windowsOptionsRaw }}
+    {{- $_windowsOptions := $_windowsOptionsRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_windowsOptions) "true" }}
+      {{- fail "[definitions.podSecurityContext] windowsOptions: definitions.podSecurityContext.struct returned invalid YAML" }}
+    {{- end }}
+    {{- if $_windowsOptions }}
+      {{- include "base.field" (list "windowsOptions" $_windowsOptions "base.map") }}
+    {{- end }}
+  {{- end }}
 {{- end }}
 
 
 {{- /*
-  渲染单个委托结构字段。
+  处理单个委托结构字段数据。
 
   行为:
     - 委托 base.structField 完成原始输出解析、空 map 跳过、子模板委托与非空数据判定；固定 owner 为 definitions.podSecurityContext，类型错误文案使用缺省 must be map type，并原样转发 key、define、raw。
-    - 返回数据非空时以 base.field 与 base.map 输出该字段。
+    - 返回数据非空时返回其 YAML 文本。
 
   边界:
-    - 只处理单个字段，不负责取值、别名识别与 os 适用性判定。
+    - 只处理单个字段数据，不调用 base.field，不输出字段，不负责取值、别名识别与 os 适用性判定。
     - 失败消息来自 base.structField，使用 [definitions.podSecurityContext] 前缀并携带字段名，子模板失败消息保留其自身前缀。
 
   入参: 上下文 map，恒含以下字段:
-    - key    (string, 必填) 输出字段名
+    - key    (string, 必填) 字段名
     - define (string, 必填) 子模板名
     - raw    (string, 可选) base.get 返回的原始 YAML 字符串
 
-  返回值: 可嵌入 PodSecurityContext 的单字段 YAML 片段；无有效内容时为空内容。
+  返回值: 结构字段数据 YAML 文本；无有效内容时为空字符串。
 
   示例:
     {{- include "definitions.podSecurityContext.struct" (dict "key" "seLinuxOptions" "define" "definitions.seLinuxOptions" "raw" (include "base.get" (list . "seLinuxOptions"))) }}
@@ -228,6 +264,6 @@
 {{- define "definitions.podSecurityContext.struct" -}}
   {{- $_rendered := include "base.structField" (dict "owner" "definitions.podSecurityContext" "key" .key "define" .define "raw" .raw) | fromYaml }}
   {{- if $_rendered }}
-    {{- include "base.field" (list .key $_rendered "base.map") }}
+    {{- include "base.map" $_rendered }}
   {{- end }}
 {{- end }}

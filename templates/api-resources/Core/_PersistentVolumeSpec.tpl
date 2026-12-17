@@ -145,21 +145,45 @@
     {{- end }}
   {{- end }}
 
-  {{- /* fc（FCVolumeSource 或 string, 可选）: 委托辅助模板按 map 或既有 fc 简写渲染。 */ -}}
+  {{- /* fc（FCVolumeSource 或 string, 可选）: 恢复辅助模板返回的字段数据，非空时在 fc 位置渲染。 */ -}}
   {{- $fcRaw := include "base.get" (list . "fc") | trim }}
-  {{- include "core.persistentVolumeSpec.source" (dict "raw" $fcRaw "source" "fc") }}
+  {{- $_fcRendered := include "core.persistentVolumeSpec.source" (dict "raw" $fcRaw "source" "fc") | fromYaml }}
+  {{- if eq (include "base.isFromYamlError" $_fcRendered) "true" }}
+    {{- fail "[core.persistentVolumeSpec] fc: core.persistentVolumeSpec.source returned invalid YAML" }}
+  {{- end }}
+  {{- if $_fcRendered }}
+    {{- include "base.field" (list "fc" $_fcRendered "base.map") }}
+  {{- end }}
 
-  {{- /* hostPath（HostPathVolumeSource 或 string, 可选）: 委托辅助模板按 map 或既有 hostPath 简写渲染。 */ -}}
+  {{- /* hostPath（HostPathVolumeSource 或 string, 可选）: 恢复辅助模板返回的字段数据，非空时在 hostPath 位置渲染。 */ -}}
   {{- $hostPathRaw := include "base.get" (list . "hostPath") | trim }}
-  {{- include "core.persistentVolumeSpec.source" (dict "raw" $hostPathRaw "source" "hostPath") }}
+  {{- $_hostPathRendered := include "core.persistentVolumeSpec.source" (dict "raw" $hostPathRaw "source" "hostPath") | fromYaml }}
+  {{- if eq (include "base.isFromYamlError" $_hostPathRendered) "true" }}
+    {{- fail "[core.persistentVolumeSpec] hostPath: core.persistentVolumeSpec.source returned invalid YAML" }}
+  {{- end }}
+  {{- if $_hostPathRendered }}
+    {{- include "base.field" (list "hostPath" $_hostPathRendered "base.map") }}
+  {{- end }}
 
-  {{- /* iscsi（ISCSIPersistentVolumeSource 或 string, 可选）: 委托辅助模板按 map 或既有 iscsi 简写渲染。 */ -}}
-  {{- include "core.persistentVolumeSpec.source" (dict "raw" $iscsiRaw "source" "iscsi") }}
+  {{- /* iscsi（ISCSIPersistentVolumeSource 或 string, 可选）: 恢复辅助模板返回的字段数据，非空时在 iscsi 位置渲染。 */ -}}
+  {{- $_iscsiRendered := include "core.persistentVolumeSpec.source" (dict "raw" $iscsiRaw "source" "iscsi") | fromYaml }}
+  {{- if eq (include "base.isFromYamlError" $_iscsiRendered) "true" }}
+    {{- fail "[core.persistentVolumeSpec] iscsi: core.persistentVolumeSpec.source returned invalid YAML" }}
+  {{- end }}
+  {{- if $_iscsiRendered }}
+    {{- include "base.field" (list "iscsi" $_iscsiRendered "base.map") }}
+  {{- end }}
 
-  {{- /* local（LocalVolumeSource 或 string, 可选）: 仅在有效 volumeMode 为 Filesystem 时委托辅助模板渲染。 */ -}}
+  {{- /* local（LocalVolumeSource 或 string, 可选）: 仅在有效 volumeMode 为 Filesystem 时恢复辅助模板返回的字段数据并在 local 位置渲染。 */ -}}
   {{- if $localEnabled }}
     {{- $localRaw := include "base.get" (list . "local") | trim }}
-    {{- include "core.persistentVolumeSpec.source" (dict "raw" $localRaw "source" "local") }}
+    {{- $_localRendered := include "core.persistentVolumeSpec.source" (dict "raw" $localRaw "source" "local") | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_localRendered) "true" }}
+      {{- fail "[core.persistentVolumeSpec] local: core.persistentVolumeSpec.source returned invalid YAML" }}
+    {{- end }}
+    {{- if $_localRendered }}
+      {{- include "base.field" (list "local" $_localRendered "base.map") }}
+    {{- end }}
   {{- end }}
 
   {{- /* mountOptions（string array, 可选）: 逐项校验 string 并去除首尾空白，仅保留非空项；csi、iscsi 或 nfs 生效时才输出。 */ -}}
@@ -181,8 +205,14 @@
     {{- include "base.field" (list "mountOptions" $mountOptions "base.slice") }}
   {{- end }}
 
-  {{- /* nfs（NFSVolumeSource 或 string, 可选）: 委托辅助模板按 map 或既有 nfs 简写渲染。 */ -}}
-  {{- include "core.persistentVolumeSpec.source" (dict "raw" $nfsRaw "source" "nfs") }}
+  {{- /* nfs（NFSVolumeSource 或 string, 可选）: 恢复辅助模板返回的字段数据，非空时在 nfs 位置渲染。 */ -}}
+  {{- $_nfsRendered := include "core.persistentVolumeSpec.source" (dict "raw" $nfsRaw "source" "nfs") | fromYaml }}
+  {{- if eq (include "base.isFromYamlError" $_nfsRendered) "true" }}
+    {{- fail "[core.persistentVolumeSpec] nfs: core.persistentVolumeSpec.source returned invalid YAML" }}
+  {{- end }}
+  {{- if $_nfsRendered }}
+    {{- include "base.field" (list "nfs" $_nfsRendered "base.map") }}
+  {{- end }}
 
   {{- /* nodeAffinity（VolumeNodeAffinity, 可选）: 非空 map 委托 definitions.volumeNodeAffinity 渲染，结果为空时省略。 */ -}}
   {{- $nodeAffinity := include "base.get" (list . "nodeAffinity") | fromYaml }}
@@ -226,22 +256,22 @@
 {{- end }}
 
 {{- /*
-  渲染 PersistentVolumeSpec 的单个卷源字段片段。
+  处理 PersistentVolumeSpec 的单个卷源字段数据。
 
   行为:
-    - raw    (string): core.persistentVolumeSpec 经 base.get 取得并 trim 的原始文本；为空时输出空内容。
+    - raw    (string): core.persistentVolumeSpec 经 base.get 取得并 trim 的原始文本；为空时返回空内容。
     - source (string): fc、hostPath、iscsi、nfs 或 local。
     - raw 先按 fromYaml 恢复 map；解析失败时用 fromYamlArray 排除数组，再由 base.scalar 解码标量并要求 string，随后按 source 解析为字段 map。
-    - fc/hostPath/nfs/local 交对应 Definitions 模板；iscsi 交 definitions.iscsiPersistentVolumeSource。
+    - fc/hostPath/nfs/local 交对应 Definitions 模板；iscsi 交 definitions.iscsiPersistentVolumeSource；返回值仅保留子模板数据。
 
   边界:
-    - 只输出 source 对应的单个卷源字段片段，不输出其他字段、apiVersion 或 kind。
-    - raw 为空时输出空内容；数组与非 string 标量中断；简写格式不匹配时中断。
+    - 只处理 source 对应的单个卷源数据，不调用 base.field，不输出字段、父键、apiVersion 或 kind。
+    - raw 为空时返回空内容；数组与非 string 标量中断；简写格式不匹配时中断。
     - 本模板自身产生的失败消息使用 [core.persistentVolumeSpec] 前缀并带 source 名；委托 base.*、definitions.* 时保留其自身前缀。
 
   入参: dict "raw" <string> "source" <string>。
 
-  返回值: 可嵌入 PersistentVolumeSpec 的单个卷源 YAML 字段片段；raw 为空时为空内容。
+  返回值: 卷源字段数据 YAML 文本；raw 为空或子模板无数据时为空字符串。
 
   示例:
     {{- include "core.persistentVolumeSpec.source" (dict "raw" "/mnt/disk ext4" "source" "local") }}
@@ -414,12 +444,13 @@
     {{- else }}
       {{- fail (printf "[core.persistentVolumeSpec] %s: unsupported volume source" $source) }}
     {{- end }}
-    {{- $rendered := include $define $value | fromYaml }}
+    {{- $renderedRaw := include $define $value }}
+    {{- $rendered := $renderedRaw | fromYaml }}
     {{- if eq (include "base.isFromYamlError" $rendered) "true" }}
       {{- fail (printf "[core.persistentVolumeSpec] %s: %s returned invalid YAML" $source $define) }}
     {{- end }}
     {{- if $rendered }}
-      {{- include "base.field" (list $source $rendered "base.map") }}
+      {{- $renderedRaw }}
     {{- end }}
   {{- end }}
 {{- end }}

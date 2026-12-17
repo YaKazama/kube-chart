@@ -3,7 +3,7 @@
 
   行为 (按 K8s API 规范字段顺序):
     - claims (ResourceClaim array, 可选): 数组元素可为 string 简写或原生 map，归一化为 map 后逐项委托 definitions.resourceClaim，回收非空结果。
-    - limits (object, 可选): 原生 map 或位置简写，委托 definitions.resourceRequirements.field 归一化、校验并渲染。
+    - limits (object, 可选): 原生 map 或位置简写，委托 definitions.resourceRequirements.field 归一化、校验并返回数据。
     - requests (object, 可选): 同 limits。
 
   边界:
@@ -69,36 +69,54 @@
     {{- end }}
   {{- end }}
 
-  {{- /* limits（object, 可选）: 整个 resources 上下文由父级透传，取值、归一化与渲染全部委托 definitions.resourceRequirements.field。 */ -}}
-  {{- include "definitions.resourceRequirements.field" (dict "field" "limits" "raw" (include "base.get" (list . "limits")) "kind" $kind) }}
+  {{- /* limits（object, 可选）: 恢复辅助模板返回的资源数据，非空时在 limits 位置渲染。 */ -}}
+  {{- $_limitsRaw := include "definitions.resourceRequirements.field" (dict "field" "limits" "raw" (include "base.get" (list . "limits")) "kind" $kind) | trim }}
+  {{- if $_limitsRaw }}
+    {{- $_limits := $_limitsRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_limits) "true" }}
+      {{- fail "[definitions.resourceRequirements] limits: definitions.resourceRequirements.field returned invalid YAML" }}
+    {{- end }}
+    {{- if $_limits }}
+      {{- include "base.field" (list "limits" $_limits "base.map") }}
+    {{- end }}
+  {{- end }}
 
-  {{- /* requests（object, 可选）: 同 limits。 */ -}}
-  {{- include "definitions.resourceRequirements.field" (dict "field" "requests" "raw" (include "base.get" (list . "requests")) "kind" $kind) }}
+  {{- /* requests（object, 可选）: 恢复辅助模板返回的资源数据，非空时在 requests 位置渲染。 */ -}}
+  {{- $_requestsRaw := include "definitions.resourceRequirements.field" (dict "field" "requests" "raw" (include "base.get" (list . "requests")) "kind" $kind) | trim }}
+  {{- if $_requestsRaw }}
+    {{- $_requests := $_requestsRaw | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_requests) "true" }}
+      {{- fail "[definitions.resourceRequirements] requests: definitions.resourceRequirements.field returned invalid YAML" }}
+    {{- end }}
+    {{- if $_requests }}
+      {{- include "base.field" (list "requests" $_requests "base.map") }}
+    {{- end }}
+  {{- end }}
 {{- end }}
 
 
 {{- /*
-  渲染单个 CPU/Memory 资源字段（limits 或 requests）。
+  处理单个 CPU/Memory 资源字段数据（limits 或 requests）。
 
   行为:
     - 取值支持原生 map 与位置简写两种形态；简写按 `[cpu] [memory] [ephemeral-storage] ([size] [max])` 位置顺序解析。
     - 先剥离括注得到 hugepages-size 与 hugepages-max，再按空格和逗号拆分外层位置；`""`、`''` 与 `0` 分段视为未设置。
-    - 两种形态归一化为同一资源 map 后共用白名单、零值与量值校验，再以 base.field + base.map 输出。
+    - 两种形态归一化为同一资源 map 后共用白名单、零值与量值校验，再返回该 map 的 YAML 文本。
 
   边界:
-    - 只输出传入的单个字段；容器级白名单为 cpu、memory、ephemeral-storage、hugepages-<size> 与形如 <prefix>/<name> 的扩展资源（恰好一个斜杠且两段非空）；Pod 级调用收窄为 cpu、memory、hugepages-<size>；不满足白名单的键静默丢弃。
-    - 巨页（hugepages）处理说明: 使用 `cat /proc/meminfo | grep -i huge` 查看宿主机的 Hugepagesize 与 HugePages_Total，按 Hugepagesize 决定 size，按 HugePages_Total 决定 max = size × 页数；校验时统一换算为字节数，值归一化后渲染，资源键保持原样。
+    - 只处理传入的单个字段数据，不调用 base.field，不输出字段；容器级白名单为 cpu、memory、ephemeral-storage、hugepages-<size> 与形如 <prefix>/<name> 的扩展资源（恰好一个斜杠且两段非空）；Pod 级调用收窄为 cpu、memory、hugepages-<size>；不满足白名单的键静默丢弃。
+    - 巨页（hugepages）处理说明: 使用 `cat /proc/meminfo | grep -i huge` 查看宿主机的 Hugepagesize 与 HugePages_Total，按 Hugepagesize 决定 size，按 HugePages_Total 决定 max = size × 页数；校验时统一换算为字节数，值归一化后保留，资源键保持原样。
     - 括注最多一个且必须成对，内含 size 与 max 两项；外层位置超过 3 个、括注数不为 1、括注内容不是 2 项时中断。
     - 简写先由 base.string.normalize 完整解码，因此 YAML 外层引号已被移除；本模板不再按引号剥离任何值，字面 `""` 与 `''` 作为等价占位按位置剔除。
     - 输入既不是 map 也不是字符串简写时由 base.string.normalize 中断；失败消息使用本模板前缀并携带字段路径。
     - 本模板不实现 claims，也不输出 status。
 
   入参: 上下文 map，恒含以下字段:
-    - field (string, 必填) 字段名，limits 或 requests，仅用于渲染键名与失败路径
+    - field (string, 必填) 字段名，limits 或 requests，仅用于失败路径
     - raw   (string, 可选) base.get 返回的原始 YAML 字符串
     - kind  (string, 可选) 调用方标识，PodSpec 表示 Pod 级 resources
 
-  返回值: 可嵌入 ResourceRequirements 的单个字段 YAML 片段；无有效内容或原始取值为空时输出空字符串。
+  返回值: 资源字段数据 YAML 文本；无有效内容或原始取值为空时返回空字符串。
 
   示例:
     {{- include "definitions.resourceRequirements.field" (dict "field" "limits" "raw" "500m 512Mi" "kind" "") }}
@@ -226,7 +244,7 @@
     {{- end }}
 
     {{- if $resources }}
-      {{- include "base.field" (list $field $resources "base.map") }}
+      {{- include "base.map" $resources }}
     {{- end }}
   {{- end }}
 {{- end }}
