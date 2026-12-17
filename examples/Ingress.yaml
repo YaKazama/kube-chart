@@ -136,7 +136,7 @@ Ingress:
     resource:
       # apiGroup（string，可选）：被引用对象所属 API 组。
       # 优先级：同级 apiGroupAlias > apiGroup。
-      # 只校验非空 string，不做格式校验；缺失、为 null 或为空白时不输出。
+      # 只校验非空 string，不做格式校验；缺失、为 null、为空白或显式空串时不输出；含 `*` 时中断。
       # apiGroup: <string>
 
       # kind（string，必填）：被引用资源类型。

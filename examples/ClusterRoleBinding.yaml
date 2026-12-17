@@ -110,10 +110,10 @@ ClusterRoleBinding:
   # 缺失、null、空对象 `{}` 或非 object 时中断并指出 roleRef。
   # 非空对象委托 definitions.roleRef，字段顺序固定为 apiGroup、kind、name。
   roleRef:
-    # apiGroup（string，可选）：被引用资源所属 API 组；缺失、null、为空或仅空白时不输出，
-    #   不补默认值，也不校验格式。
+    # apiGroup（string，必填）：被引用资源所属 API 组，固定为 `rbac.authorization.k8s.io`；
+    #   缺失、null、为空、含 `*` 或其他值中断，不补默认值。
     # 优先级：同级 apiGroupAlias > apiGroup。
-    # apiGroup: <string>
+    apiGroup: <string>
 
     # kind（string，必填）：被引用资源类型。
     # 优先级：同级 kindAlias > kind。
@@ -139,7 +139,8 @@ ClusterRoleBinding:
     - # apiGroup（string，可选）：被引用主体所属 API 组；缺失、null、为空或仅空白时不输出，
         #   不补默认值。
         # 优先级：同级 apiGroupAlias > apiGroup。
-        # `kind` 为 ServiceAccount 时必须为空或未提供；`kind` 为 User 或 Group 时允许非空。
+        # `kind` 为 ServiceAccount 时必须为空或未提供；`kind` 为 User 或 Group 时必须显式为 `rbac.authorization.k8s.io`。
+        # 任何含 `*` 的值（含独立 `*`）均中断。
         # apiGroup: <string>
 
         # kind（string，必填）：被引用主体类型。

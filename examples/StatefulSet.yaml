@@ -262,14 +262,14 @@ StatefulSet:
         # 枚举：ReadWriteOnce | ReadOnlyMany | ReadWriteMany | ReadWriteOncePod。
         accessModes:
           - <string>
-        # dataSource（object，可选）：kind 与 name 必填，apiGroup 可选且不校验格式。
+        # dataSource（object，可选）：kind 与 name 必填，apiGroup 可选且不校验格式，显式空串省略输出，含 `*` 中断。
         # 优先级：同级 dataSourceAlias > dataSource。
         # 完整子项：`#typedlocalobjectreference-v1-core`。
         dataSource:
           kind: <string>
           name: <string>
           # apiGroup: <string>
-        # dataSourceRef（object，可选）：kind 与 name 必填；namespace 需 RFC1123 标签。
+        # dataSourceRef（object，可选）：kind 与 name 必填；apiGroup 显式空串省略输出，含 `*` 中断；namespace 需 RFC1123 标签。
         # 优先级：同级 dataSourceRefAlias > dataSourceRef。
         # 完整子项：`#typedobjectreference-v1-core`。
         dataSourceRef:
