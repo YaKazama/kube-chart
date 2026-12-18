@@ -92,18 +92,13 @@
           {{- if not (kindIs "string" $_entry) }}
             {{- fail (printf "[networking.ingressSpec] rules.%s: each item must be string type, got '%s'" $_host (kindOf $_entry)) }}
           {{- end }}
-          {{- if trim $_entry }}
-            {{- $_parsed := include "networking.ingressSpec.rule" (dict "host" $_host "entry" $_entry) | fromYaml }}
-            {{- if eq (include "base.isFromYamlError" $_parsed) "true" }}
-              {{- fail (printf "[networking.ingressSpec] rules.%s: networking.ingressSpec.rule returned invalid YAML" $_host) }}
-            {{- end }}
-            {{- $paths = concat $paths (dig "http" "paths" (list) $_parsed) }}
+          {{- $_parsed := include "networking.ingressSpec.rule" (dict "host" $_host "entry" $_entry) | fromYaml }}
+          {{- if eq (include "base.isFromYamlError" $_parsed) "true" }}
+            {{- fail (printf "[networking.ingressSpec] rules.%s: networking.ingressSpec.rule returned invalid YAML" $_host) }}
           {{- end }}
+          {{- $paths = concat $paths $_parsed.http.paths }}
         {{- end }}
-        {{- if not $paths }}
-          {{- fail (printf "[networking.ingressSpec] rules.%s: must contain at least 1 valid item" $_host) }}
-        {{- end }}
-        {{- $rules = mustAppend $rules (dict "host" (trim (toString $_host)) "http" (dict "paths" $paths)) }}
+        {{- $rules = mustAppend $rules (dict "host" $_host "http" (dict "paths" $paths)) }}
       {{- end }}
 
     {{- else }}
@@ -229,47 +224,55 @@
 {{- /*
   把单条 IngressRule 简写归一化为原生对象。
 
-  行为: 入参为 dict `{host, entry}`，entry 为已解码的 `<path> [pathType] <resource|service> ...` 文本；按 K8S.INGRESS_BACKEND 提取 path 与 pathType，省略 pathType 时取 Prefix；剥离前两段后把剩余文本交给 networking.ingressSpec.backend 解析后端；输出 `{host, http: {paths: [{path, pathType, backend}]}}`。
+  行为: 保留 host、path 和 resource.kind 的原始拼写。非空 apiGroup、资源名、服务名和端口名转小写。
+    省略 apiGroup 时不输出该字段。pathType 使用官方枚举拼写，省略时取 Prefix。纯数字端口使用 port.number。
 
-  入参: dict，键 host 为非空 string 主机名，键 entry 为非空 string 简写文本。
+  入参: dict，host 为主机名，entry 为已解码的字符串 `[pathType:]<path> -> [apiGroup]/<kind>/<name>` 或 `[pathType:]<path> -> <name:><name|number>`。
 
-  边界: 只做语法解析、path 前导 `/` 校验与结构拼装，不校验 host 与后端字段的取值合法性；这些由 definitions.ingressRule 与下游结构模板收口；同一 host 的多条目聚合由 networking.ingressSpec 收口。
+  边界: 空白或不符合 K8S.INGRESS_RULE 的条目中断渲染。networking.ingressSpec 聚合同一 host 的路径，definitions.ingressRule 及其下游模板校验主机和后端。
 
-  返回值: 可 fromYaml 解析的 YAML map 字符串；path 缺失、不以 `/` 开头或后端不匹配时中断渲染。
+  返回值: 可由 fromYaml 解析的 YAML map 字符串 `{host, http: {paths: [{path, pathType, backend}]}}`。
 
   示例:
-    {{- include "networking.ingressSpec.rule" (dict "host" "foo.com" "entry" "/api service web 80") }}
+    {{- include "networking.ingressSpec.rule" (dict "host" "example.com" "entry" "eXaCt:/API -> EXAMPLE.COM/HTTPBackend/MAIN") }}
 */ -}}
 {{- define "networking.ingressSpec.rule" -}}
   {{- $const := include "base.env" "" | fromYaml }}
-  {{- $host := trim (toString (index . "host")) }}
-  {{- $value := trim (toString (index . "entry")) }}
+  {{- $host := .host }}
+  {{- $value := trim .entry }}
   {{- if not $value }}
     {{- fail (printf "[networking.ingressSpec.rule] rules.%s: item must not be empty" $host) }}
   {{- end }}
-  {{- $pattern := $const.K8S.INGRESS_BACKEND }}
+  {{- $pattern := $const.K8S.INGRESS_RULE }}
   {{- if not (mustRegexMatch $pattern $value) }}
     {{- fail (printf "[networking.ingressSpec.rule] rules.%s: does not match %s, got '%s'" $host $pattern $value) }}
   {{- end }}
-  {{- $path := trim (mustRegexReplaceAll $pattern $value "$1") }}
-  {{- if not $path }}
-    {{- fail (printf "[networking.ingressSpec.rule] rules.%s: path is required in '%s'" $host $value) }}
-  {{- end }}
-  {{- if not (hasPrefix "/" $path) }}
-    {{- fail (printf "[networking.ingressSpec.rule] rules.%s: path '%s' must begin with '/'" $host $path) }}
-  {{- end }}
-  {{- $pathType := trim (mustRegexReplaceAll $pattern $value "$2") }}
-  {{- $offset := 1 }}
+  {{- $path := trim (mustRegexReplaceAll $pattern $value "$2") }}
+  {{- $pathTypeAllows := list "Exact" "Prefix" "ImplementationSpecific" }}
+  {{- $pathType := trim (mustRegexReplaceAll $pattern $value "$1") }}
   {{- if $pathType }}
-    {{- $offset = 2 }}
+    {{- $pathType = include "base.string.enum" (list $pathType $pathTypeAllows) }}
   {{- else }}
     {{- $pathType = "Prefix" }}
   {{- end }}
 
-  {{- $tokens := mustWithout (mustRegexSplit $const.SPLIT.SPACE_COMMA $value -1) "" }}
-  {{- $backend := include "networking.ingressSpec.backend" (join "," (slice $tokens $offset)) | fromYaml }}
-  {{- if eq (include "base.isFromYamlError" $backend) "true" }}
-    {{- fail (printf "[networking.ingressSpec.rule] rules.%s: networking.ingressSpec.backend returned invalid YAML" $host) }}
+  {{- $backend := dict }}
+  {{- $resourceKind := trim (mustRegexReplaceAll $pattern $value "$4") }}
+  {{- if $resourceKind }}
+    {{- $resource := dict "kind" $resourceKind "name" (lower (trim (mustRegexReplaceAll $pattern $value "$5"))) }}
+    {{- with trim (mustRegexReplaceAll $pattern $value "$3") }}
+      {{- $_ := set $resource "apiGroup" (lower .) }}
+    {{- end }}
+    {{- $_ := set $backend "resource" $resource }}
+  {{- else }}
+    {{- $port := dict }}
+    {{- $portValue := trim (mustRegexReplaceAll $pattern $value "$7") }}
+    {{- if mustRegexMatch $const.TYPES.POSITIVE_INT $portValue }}
+      {{- $_ := set $port "number" $portValue }}
+    {{- else }}
+      {{- $_ := set $port "name" (lower $portValue) }}
+    {{- end }}
+    {{- $_ := set $backend "service" (dict "name" (lower (trim (mustRegexReplaceAll $pattern $value "$6"))) "port" $port) }}
   {{- end }}
   {{- $element := dict "backend" $backend "path" $path "pathType" $pathType }}
   {{- toYaml (dict "host" $host "http" (dict "paths" (list $element))) }}

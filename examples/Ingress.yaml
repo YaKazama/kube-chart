@@ -243,18 +243,21 @@ Ingress:
 
     # rules 对象写法（用 host 作为键，替换整个 rules 数组）：
     #   <host>:
-    #     - `<path> [pathType] resource <name> <kind> [apiGroup]`
-    #     - `<path> [pathType] service <name> <name|number>`
-    # 分隔符：空白或逗号，两者等价；连续分隔符折叠，空段丢弃。
-    # 关键字与 pathType 枚举大小写不敏感；省略 pathType 时取 `Prefix`。
-    # `<path>` 必填且必须以 `/` 开头，否则中断；条目去重去空后不得为空。
-    # 每个 host 的值必须是数组且元素全部为 string，否则中断。
+    #     - `[pathType:]<path> -> [apiGroup]/<kind>/<name>`
+    #     - `[pathType:]<path> -> <name:><name|number>`
+    # `->` 分隔路径与后端；条目内 `:`、`/` 两侧不允许空白，`->` 两侧允许任意空白。
+    # 资源形式省略 apiGroup 时使用 `/kind/name`；服务形式的 `<name:>` 中 `:` 必填。
+    # `<path>` 必填且必须以 `/` 开头；省略 pathType 时取 `Prefix` 并以默认值显式渲染。
+    # 匹配与取值不区分大小写；解析后统一归一化：path、host 与 kind 原样保留，apiGroup、
+    #   name、service name 与端口 name 转小写，pathType 归一为官方枚举拼写，数字端口不变。
+    # 每个 host 的值必须是非空字符串数组。任一条目为空白或格式不符时中断渲染。
     # 示例：
     #   "*.foo.com":
-    #     - "/api Exact resource cfg ConfigMap apps"
-    #     - "/v1 service web http"
+    #     - "eXaCt:/API -> EXAMPLE.COM/HTTPBackend/MAIN"
+    #     - "/v1 -> web:http"
     #   bar.com:
-    #     - "/legacy prefix service web 8080"
+    #     - "/API -> /ConfigMap/CFG"
+    #     - "Prefix:/legacy -> web:8080"
 
   # -------------------------------------------------------------------------
   # tls

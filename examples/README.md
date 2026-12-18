@@ -491,8 +491,13 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `rules` 数组形态至少 1 个元素且元素必须为非空 object；object 形态以 host 为键，值必须是非空数组且元素全为 string，输出按 host 键字典序。`host` 允许 `*` 作为唯一最左标签，IP 地址中断。
 - `rules` 与 `tls` 在渲染前去重、去空；`tls` 为空或 `[]` 时不输出该字段，元素可为 object 或 string 混排。
 - `pathType` 取值为 `Exact`、`Prefix`、`ImplementationSpecific`（大小写不敏感，输出官方拼写）；`path` 可选，提供时必须以 `/` 开头。
-- 字符串简写分隔符为逗号或空白，两者等价，连续分隔符折叠、空段丢弃；`resource`、`service` 关键字与 `pathType` 枚举大小写不敏感。
-- `defaultBackend` 简写为 `resource <name> <kind> [apiGroup]` 或 `service <name> <name|number>`，不得含前导 path 或 pathType；`rules` 条目简写为 `<path> [pathType] resource|service ...`，省略 `pathType` 时取 `Prefix`；`tls` 元素简写为 `<secretName> [host, ...]`。`<name|number>` 为纯数字时按端口号解释，否则按端口名解释。超出格式的额外段、缺少必填段或不匹配任何形式时中断。
+- `defaultBackend` 与 `tls` 的字符串简写分隔符为逗号或空白，两者等价，连续分隔符折叠、空段丢弃；`resource`、`service` 关键字与 `pathType` 枚举大小写不敏感。
+- `defaultBackend` 简写为 `resource <name> <kind> [apiGroup]` 或 `service <name> <name|number>`，不得含前导 path 或 pathType；`tls` 元素简写为 `<secretName> [host, ...]`。`<name|number>` 为纯数字时按端口号解释，否则按端口名解释。超出格式的额外段、缺少必填段或不匹配任何形式时中断。
+- `rules` 对象以 host 为键，每个值是非空字符串数组。任一条目为空白、缺少必填字段或格式不符时中断渲染。
+  - 资源后端使用 `[pathType:]<path> -> [apiGroup]/<kind>/<name>`。省略 `apiGroup` 时保留前导斜杠，如 `/API -> /ConfigMap/CFG`。输出保留 `ConfigMap`，资源名为 `cfg`，不输出 `apiGroup`。
+  - 服务后端使用 `[pathType:]<path> -> <name:><name|number>`。服务名与端口之间必须有 `:`。例如 `/v1 -> WEB:HTTP` 指向服务 `web` 的命名端口 `http`，`/v1 -> web:80` 指向数字端口 `80`。
+  - `path` 必须以 `/` 开头。`->` 两侧允许任意空白，字段分隔符 `:` 和 `/` 两侧不允许空白。
+  - 匹配时忽略大小写。渲染时原样保留 `kind`、`path` 和 `host`，将提供的 `apiGroup`、资源名、服务名和端口名转为小写。`pathType` 归一为 `Exact`、`Prefix` 或 `ImplementationSpecific`，省略时显式输出 `Prefix`。
 - 输出顺序为 `apiVersion → kind → metadata → spec`；`metadata` 内固定为 `annotations → generateName → labels → name → namespace`；`spec` 内固定为 `defaultBackend → ingressClassName → rules → tls`；`resource` 内为 `apiGroup → kind → name`；`service` 内为 `name → port`；路径内为 `backend → path → pathType`；TLS 内为 `hosts → secretName`；不输出 `status`。
 
 ## `networking.ingressClass`
