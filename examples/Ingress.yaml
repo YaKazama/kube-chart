@@ -163,15 +163,16 @@ Ingress:
     #     number（integer，与 name 二选一）：端口号；1..65535 的整数；
     #       非整数、越界或与 name 并存时中断。
 
-  # defaultBackend 简写写法（直接替换整个 defaultBackend 值）：
-  #   `resource <name> <kind> [apiGroup]`
-  #   `service <name> <name|number>`
-  # 分隔符：空白或逗号，两者等价；连续分隔符折叠，首尾分隔符忽略，空段丢弃。
-  # 关键字 `resource`、`service` 大小写不敏感。
-  # `<name|number>` 为纯数字时按端口号解释（1..65535），否则按端口名解释。
-  # 简写不得包含前导 `<path>` 或 `[pathType]`：出现时视为格式不匹配中断。
-  # 超出格式的额外段、缺少必填段或不匹配任何形式时中断。
-  # 示例：`service web 80`、`service,web,http`、`resource cfg ConfigMap apps`。
+  # defaultBackend 字符串简写与 rules 箭头右侧相同，直接替换整个 defaultBackend 对象。
+  # 资源后端使用 `[apiGroup]/<kind>/<name>`。省略 apiGroup 时保留前导斜杠。
+  # 服务后端使用 `<name>:<name|number>`。纯数字端口按端口号（1..65535）解释，其他端口按名称解释。
+  # 保留 kind 的原始拼写，提供的 apiGroup、资源名、服务名和端口名转为小写。
+  # 忽略首尾空白。简写内部不允许空白，不接受路径、路径类型、箭头或旧的关键字写法。
+  # 以下示例任选一项。
+  # defaultBackend: "/ConfigMap/CFG"
+  # defaultBackend: "EXAMPLE.COM/HTTPBackend/MAIN"
+  # defaultBackend: "WEB:80"
+  # defaultBackend: "WEB:HTTP"
 
   # -------------------------------------------------------------------------
   # ingressClassName
