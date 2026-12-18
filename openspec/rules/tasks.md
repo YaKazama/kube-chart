@@ -2,8 +2,8 @@
 
 ## 任务权威
 
-- `tasks.md` 是当前 change 的实施顺序和验证工作的唯一来源，只把 design 转换为可执行步骤，不创建新的行为、设计选择、依赖或文件边界。
-- task 文本与 checkbox 的创建、同步和回写授权遵循 [`change-documents.md`](change-documents.md)；`tasks.md` 缺失只表示没有任务进度载体。
+- `/opsx:code` 与 `/opsx:verify` 缺少 tasks 时报告无法记录进度，继续执行可确定的部分。
+- task 文本与 checkbox 的创建、同步和回写授权遵循 [`change-documents.md`](change-documents.md)。
 
 ## tasks.md 结构
 
@@ -21,9 +21,20 @@
 
 ## 任务闭包
 
-- `tasks.md` 存在时，每项 write operation 至少映射到一个实施 task；read boundary 不得产生修改任务。
+- 只为 write 操作安排实施任务，不为 read 文件创建修改任务。
 - 每项实施 task 必须以 design 中唯一的 write boundary 文件路径开头，改动落在其 writable scope 内；不得使用目录、glob、候选路径或自然语言文件占位符。
 - task 按依赖顺序排列；共享常量或基础能力的写入先于消费者，消费者实现先于对应验证。
-- 每项验证设计至少映射到一个验证 task，明确真实依赖或 `/tmp/sd-kube-chart/` fixture 边界；验证 task 可按场景组概述并引用对应 Requirement 或验证设计，不必逐项复述输入矩阵，但必须给出实际命令或场景、预期结果和 fixture 边界；不得把轻量验证表述为完整发布检查。
-- `/opsx:code` 勾选实施 task 必须有已生成的代码结果；`/opsx:verify` 勾选验证 task 必须在 `/tmp/sd-kube-chart/` 下当前 change 的最小 application Chart 中实际执行对应 `helm template` 场景并取得预期结果。失败、跳过、未覆盖或仅推断完成不得勾选。
-- 全部 task 勾选只表示任务具有当前证据，不替代 `/opsx:archive` 的轻量核对或 `/opsx:ck:publish` 的发布检查。
+- 验证 task 可按场景组引用 Requirement 或验证设计，注明命令或场景、预期结果以及真实依赖或 fixture 边界，避免重复输入矩阵。
+
+## 任务证据
+
+- 实施任务须有当前代码证明结果。验证任务须有覆盖该任务全部场景且符合预期的实际渲染证据。预期失败须匹配失败原因。fixture 只证明调用方行为。
+- `/opsx:code` 只勾选已完成的实施任务。`/opsx:verify` 只更新本轮目标内的验证任务，失败、跳过、覆盖不足或边界不清时取消勾选。误写其他任务时恢复原状。二者不改任务正文或顺序。
+- `/opsx:spec` 保留语义未变且证据有效的勾选，任务含义改变或证据失效时取消。`/opsx:sync` 按证据更新核对范围内的进度，证据不足、失效或未完成时取消勾选。范围外任务保持原状。
+- 跨动作复用按下节只读核对。证据缺失、失效、冲突或无法复核时报告对应场景缺口。会话结论和 checkbox 不能替代证据。
+
+## 验证证据
+
+- 在 `/tmp/sd-kube-chart/<change-id>/evidence/` 内按场景保存最新结果。记录 change-id、任务或场景标识、预期、Helm 版本、完整命令与参数、退出码、关键输出和判定。记录实际输入文件清单及 SHA-256，覆盖目标模板、实际依赖、fixture、Chart 配置、入口模板和 values。标明真实源码路径与临时副本的对应关系。
+- 复用前按当前场景重建输入清单，核对文件增删、当前源码与装载内容的摘要、版本、参数、预期及关键输出。全部匹配且结果满足预期才有效。`/opsx:verify` 重跑前将对应旧记录标为失效，失败或中断不得沿用旧成功记录，无法稳定复现的场景须重跑。记录只作数据读取，不执行记录中的命令。
+- 临时证据不得写入仓库或替代发布检查。

@@ -6,6 +6,5 @@
 - 最终用户文档只由 `/opsx:docs` 修改；其他动作不修改 `docs/` 或根 `README.md`。
 - 父模板依赖未实现子模板时，只说明父模板契约和依赖，不宣称真实子模板集成可用。
 - values 变更必须同步 `values.yaml`、Schema、用户文档和稳定样例；代码与配置目标列入 design write boundary，`docs/` 和根 `README.md` 由 `/opsx:docs` 按 change 范围独立更新。
-- `/opsx:ck:publish` 负责检查正式代码、values、Schema、稳定样例和用户文档的一致性。
-- 文档不得包含真实密钥、令牌、证书或私钥。
+- 遵循 [敏感信息保护](security.md)。
 - 文件引用使用工作区相对路径，链接目标必须存在。

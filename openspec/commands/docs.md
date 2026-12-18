@@ -10,7 +10,9 @@
 
 ## 上下文
 
-带 change-id 时读取 `openspec/changes/<change-id>/*.md`；不带时先读取 `openspec/specs/*/spec.md`（存在时）、已有 `docs/` 和根 `README.md`，仅为未覆盖或证据不足的能力按需读取 `openspec/changes/archive/<change>/*.md` 中相关根目录 Markdown 制品，不得一次性读取全部归档。两种情况都读取与范围及公开接口相关的当前正式代码、values、Schema、稳定样例、已有 `docs/`、根 `README.md`、[`../rules/documentation.md`](../rules/documentation.md) 和按目标文件类型适用的规则。
+带 change-id 时读取 `openspec/changes/<change-id>/*.md`；不带时先读取 `openspec/specs/*/spec.md`（存在时）、已有 `docs/` 和根 `README.md`。两种情况都只读取与目标文档章节及公开接口相关的正式模板、values、Schema 与稳定样例的精确片段，不遍历全部模板，不读取大型参考文件，并读取 [`../rules/documentation.md`](../rules/documentation.md) 与按目标文件类型适用的规则。
+
+不带 change-id 且能力未被 `openspec/specs/` 覆盖时，先按能力名称在归档目录名或文件清单中定位命中的 change，只读取命中 change 的 `spec.md` 中相关 Requirement 片段；不得读取归档中的 draft、design、tasks，不得批量或整文件读取归档。
 
 文件清单只用于解析真实路径。归档陈述与当前代码不一致时以当前正式接口和代码事实为准，不得让 change 内容扩张、覆盖或反向改写代码事实。
 

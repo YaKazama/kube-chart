@@ -4,10 +4,10 @@
 
 1. `draft.md` 是用户意图、已形成共识和开放问题的入口；用户和 `/opsx:new`、`/opsx:explore`、`/opsx:sync` 维护正文，frontmatter 由 AI 维护。AI 可以生成、整理或按已授权动作改写草稿，但不得删除、弱化或反向覆盖用户已确认的意图；用户明确写出或经 explore/sync 确认的内容优先于 AI 推断。
 2. 用户明确提出或在 `/opsx:explore` 中确认的期望输入格式、形态和约束属于用户意图，必须写入 draft 的“需求”或“约束”；未确认的候选格式只能记录为开放问题或 change 内笔记。
-3. AI 推断必须标记 `[AI 推断]`，不得伪装成用户需求、既定约束或共识。未经确认的推断不得派生 Requirement、设计决策或 task；执行 `/opsx:sync` 视为该轮代码与测试事实已获授权，写入的条目不标记 `[AI 推断]`。
+3. AI 推断必须标记 `[AI 推断]`，不得伪装成用户需求、既定约束或共识。未经确认的推断不得派生 Requirement、设计决策或 task。按 [同步保护](#同步保护) 核实的事实不标记 `[AI 推断]`。
 4. 已形成的共识必须在同一动作写回 draft 或当前命令指定的 change 内笔记；未形成共识时记录为开放问题。用户确认推断后 AI 在同一动作改为普通条目，否决时删除。讨论过程需要保留时写入 change 内笔记，不在正式制品中混入会话流水。
-5. `spec.md` 是行为契约，`design.md` 是技术设计契约，`tasks.md` 是实施与验证契约，三者共同构成当前 change 的执行契约。
-6. draft 在 change 位于活动目录期间可以继续澄清。draft 变化改变用户可观察行为、验收或非目标时，现有 spec 不再成立，更新 spec 前不得据此实施；可由 `/opsx:spec` 从 draft 生成或校对，也可由 `/opsx:sync` 按当前代码与测试事实同步。仅澄清实现细节、不改变可观察行为时，可以直接实施并在同一 change 内由 `/opsx:sync` 回写。
+5. `spec.md` 记录可观察行为、失败边界和非目标，`design.md` 记录技术决策、依赖契约、代码边界与验证设计，`tasks.md` 记录实施与验证顺序和进度。`notes/` 只保留讨论记录。
+6. 活动 draft 可继续澄清。行为、验收或非目标发生变化时，不得仅凭过期 spec 实施。当前动作的授权按命令门禁判定。
 
 ## draft.md 格式
 
@@ -50,31 +50,25 @@ updated_at: "<UTC RFC 3339 时间>"
 ```
 
 - 上述章节可以按实际意图增删或重排，但必须清楚区分已确认内容、`[AI 推断]` 和开放问题。
-- frontmatter 只含 `change-id` 和 `updated_at`，不得写状态字段；change-id 必须与 `openspec/changes/<change-id>/` 目录名完全一致，`updated_at` 只在正文实际变化时更新。
+- draft frontmatter 只含 `change-id` 和 `updated_at`。change-id 必须与活动目录名完全一致。
 - 条目不强制编号；需要引用时使用章节名加条目原文。
 - 项目基线、通用规则、代码事实或历史决定不得伪装为用户意图；AI 建议只能标记 `[AI 推断]`。
 - draft 保持轻量，不写精确实现步骤、代码边界、任务进度或验证结论。
 
 ## 执行制品归属与回写授权
 
-- `spec.md`、`design.md`、`tasks.md` 位于 change 根目录。`/opsx:spec` 从当前 draft 创建、校对和更新三者，不修改 `draft.md`；`/opsx:sync` 依据当前代码与测试事实同步 `draft.md` 与三者，事实足够时可以创建缺失的执行制品。
-- `/opsx:code` 只修改正式代码和已真实完成的实施 task checkbox；`/opsx:verify` 只修改 `tasks.md` 中已真实通过的验证 task checkbox，发现问题时回滚本次勾选；二者不得改写 task 文本，也不得修改其他制品或用户文档。`tasks.md` 缺失时，二者只报告无法记录进度，不因此停止代码实施或渲染验证。
-- `spec.md` frontmatter 只包含 `updated_at`：
-
-```yaml
-updated_at: "<UTC RFC 3339 时间>"
-```
-
-- `design.md` 和 `tasks.md` 不使用 frontmatter；`/opsx:spec` 和 `/opsx:sync` 只在正文实际变化时更新 `updated_at`。
+- 执行制品位于 change 根目录。`/opsx:spec` 按 draft 创建或校对三份执行制品，不改 draft。`/opsx:sync` 按下节同步四份制品，证据充分时可创建缺失的执行制品。
+- `/opsx:code` 和 `/opsx:verify` 对制品的写入仅限 [任务证据](tasks.md#任务证据) 允许的 checkbox。
+- spec frontmatter 只含 `updated_at`。draft 和 spec 各自在创建或自身正文变化时写入 UTC RFC 3339 时间，独立补全也适用。其他文件变化不触发更新时间。design 和 tasks 无 frontmatter。
 - `spec.md` 正文归属和语法遵循 [`specifications.md`](specifications.md)，`design.md` 遵循 [`designs.md`](designs.md)，`tasks.md` 遵循 [`tasks.md`](tasks.md)。
 
 ## 同步保护
 
-- 代码和测试可以证明当前实现事实，不能独自证明用户原始意图。可观察行为变化必须在 `/opsx:sync` 报告中标列为行为变化项。
-- `draft.md` 与 `spec.md` 必须始终对齐：spec 的每项 Requirement（含其 Scenario 与失败边界）和非目标都必须在 draft 的“目标”“需求”“验收”或“非目标”中有对应条目。`/opsx:sync` 写入新的可观察行为时，必须同一动作补充对应 draft 条目。
-- `/opsx:sync` 更新或补充本轮差异直接对应的 draft 条目，并同步更新其 `updated_at`；不得删除、弱化或改写其他既有意图。无法确定条目归属或代码事实与既有意图冲突时不写相关条目，并报告需补齐的缺口。
-- 执行 `/opsx:sync` 即授权本轮回写，在同一个动作内完成报告、回写和闭包；同步只更新差异直接涉及的 draft、spec、design、tasks 条目，不整理无关内容，不修改正式代码或用户文档。缺少本次授权的其他动作不得改写 draft 或执行制品。
-- 无法从当前文件和同步说明唯一确定的行为、设计或任务保持不变，并作为疑似冲突或缺口报告。
+- 执行 `/opsx:sync` 即授权同一动作核实差异并直接回写，无需二次确认。仅更新差异对应条目，不整理无关内容，不改正式代码或用户文档。
+- 回写依据限本轮核实的当前代码、测试证据和本轮用户明确确认的变化。创建缺失制品适用同一标准。代码与测试只能证明实现事实，不得借此覆盖已确认意图，或把偶然实现、bug、临时兼容、fixture、未使用分支写成行为契约。
+- 用户本轮明确修改先前决定时，以最新确认为准，即使代码尚未跟进。可观察行为变化须同步写入 draft 与 spec 的对应条目，并在报告中标明来源及实现差距。等价重构只按需更新 design 或 tasks。
+- 写入 design 或 tasks 的实现事实必须有本轮核实的当前代码支撑，验证进度按 [任务证据](tasks.md#任务证据) 处理。不得把计划、旧报告或用户期望写成已完成实现。代码尚未满足契约时，不补写应然实现，报告实现缺口。
+- 行为或设计归属不明、缺少相应依据、存在多种行为解释或与既有意图冲突且用户未明确覆盖时，不写相关内容，报告缺口。可独立确定的条目仍可回写。
 
 ## 归档
 
