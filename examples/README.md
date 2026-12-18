@@ -9,23 +9,23 @@
 - 注释按统一约定描述：值位置写类型；抽象字符串或数组用 `<占位> [可选占位]`，并写明分隔符、枚举与示例；校验只写结论（如 RFC1035、≤ 63），不写正则。
 - 所有 boolean 字段遵循统一规则：接受原生 boolean 或任意大小写字符串 `true` / `false`，归一化为小写布尔值；显式 `false` 也输出；缺失、`null`、空字符串与仅空白字符串视为未设置并省略；其他取值、类型或非法字符串中断。
 
-## `base.render`
+## `chart.render`
 
-`base.render` 是特殊入口模板，按目标模板名称调用命名模板，并在调用前把调用方传入的值原样注入 `.Context`。
+`chart.render` 是特殊入口模板，按目标模板名称调用命名模板，并在调用前把调用方传入的值原样注入 `.Context`。
 
 ### 调用方式
 
 入参为 list：目标模板名称（非空 string）、上下文（map）、可选值；允许 2 或 3 项。
 
 ```gotemplate
-{{- include "base.render" (list "apps.deployment" . .Values.Deployment) -}}
+{{- include "chart.render" (list "apps.deployment" . .Values.Deployment) -}}
 ```
 
 ### 注意事项
 
 - 值存在且非 `nil` 时原样写入 `.Context`，保持原生类型；`false`、`0`、空字符串、空集合等假值也会注入。值省略或为 `nil` 时不写入 `.Context`，保留上下文原有状态。
 - 值支持任意类型，直传使用，不做路径解析或二次取值；省略值适用于上下文已具备所需字段或目标模板本身不依赖 `.Context` 的场景。
-- 参数非法（非 slice、项数不是 2 或 3、目标模板名非 string 或为空、上下文非 map）时中断渲染，失败信息带 `[base.render]` 前缀。
+- 参数非法（非 slice、项数不是 2 或 3、目标模板名非 string 或为空、上下文非 map）时中断渲染，失败信息带 `[chart.render]` 前缀。
 - 不拷贝上下文，直接作用于传入的上下文；独立模板文件之间 `.` 不共享，同一模板文件内重复调用时请分别使用独立上下文或避免依赖上一次写入的 `.Context` 残留状态。
 
 ## `apps.deployment`

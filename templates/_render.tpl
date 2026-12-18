@@ -13,28 +13,28 @@
   返回值: 目标命名模板的渲染结果。
 
   示例:
-    {{- include "base.render" (list "apps.deployment" . .Values.Deployment) }}
+    {{- include "chart.render" (list "apps.deployment" . .Values.Deployment) }}
 */ -}}
-{{- define "base.render" -}}
+{{- define "chart.render" -}}
   {{- /* Step 1: 参数校验 */ -}}
   {{- if not (kindIs "slice" .) }}
-    {{- fail (printf "[base.render] parameter: must be slice type, got '%s'" (kindOf .)) }}
+    {{- fail (printf "[chart.render] parameter: must be slice type, got '%s'" (kindOf .)) }}
   {{- end }}
   {{- $len := len . }}
   {{- if or (lt $len 2) (gt $len 3) }}
-    {{- fail (printf "[base.render] parameter: expected 2 or 3 elements (template, context, value), got '%d'" $len) }}
+    {{- fail (printf "[chart.render] parameter: expected 2 or 3 elements (template, context, value), got '%d'" $len) }}
   {{- end }}
 
   {{- $template := index . 0 }}
   {{- if not (kindIs "string" $template) }}
-    {{- fail (printf "[base.render] parameter 0 (template): must be string type, got '%s'" (kindOf $template)) }}
+    {{- fail (printf "[chart.render] parameter 0 (template): must be string type, got '%s'" (kindOf $template)) }}
   {{- end }}
   {{- if eq $template "" }}
-    {{- fail "[base.render] parameter 0 (template): must not be empty" }}
+    {{- fail "[chart.render] parameter 0 (template): must not be empty" }}
   {{- end }}
   {{- $ctx := index . 1 }}
   {{- if not (kindIs "map" $ctx) }}
-    {{- fail (printf "[base.render] parameter 1 (context): must be map type, got '%s'" (kindOf $ctx)) }}
+    {{- fail (printf "[chart.render] parameter 1 (context): must be map type, got '%s'" (kindOf $ctx)) }}
   {{- end }}
 
   {{- /* Step 2: 值非 nil 时注入 .Context（false/0/空串等假值也注入），省略或 nil 时跳过写入 */ -}}
