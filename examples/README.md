@@ -651,6 +651,56 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `subjects` 可选：非 array 或元素非 object 时中断；逐项委托 `old.subject`，按渲染结果完全相等去重并保留首次出现顺序，为空时不输出。`old.subject` 中 `kind` 与 `name` 必填，`kind` 大小写不敏感归一化为 `User`、`Group` 或 `ServiceAccount`；`ServiceAccount` 要求 `namespace` 非空且禁止非空 `apiGroup`，`User` 或 `Group` 禁止非空 `namespace`，且不自动补默认 `apiGroup`。
 - 输出顺序为 `apiVersion → kind → metadata → roleRef → subjects`；`metadata` 内为 `annotations → generateName → labels → name` 且不含 `namespace`；`roleRef` 内为 `apiGroup → kind → name`；`subjects` 元素内为 `apiGroup → kind → name → namespace`；不输出 `status`。
 
+## `rbac.rbacCluster`
+
+[`RbacCluster.yaml`](RbacCluster.yaml) 是 `rbac.rbacCluster` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本组字段放在 `.Values.RbacCluster`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.RbacCluster -}}
+{{- include "rbac.rbacCluster" . -}}
+```
+
+### 注意事项
+
+- 一次输出 `ServiceAccount`、`ClusterRole`、`ClusterRoleBinding` 三个 YAML 文档，固定顺序、文档间以 `---` 分隔、首尾不输出 `---`；各资源 `apiVersion`、`kind` 固定，输入被忽略。
+- 顶层形态使用扁平输入：ObjectMeta 通用字段与 `serviceAccount`、`role`、`roleBinding` 三个 map 同层书写，不需要 `metadata` 外层包装；子 map 缺失、`null` 或空对象 `{}` 按空 map 处理，非 object 类型时中断。
+- 顶层通用元数据作为三个子 map 的继承默认值，按 `base.get` 四层来源与同级 `<key>Alias` 优先级解析；子 map 显式字段覆盖顶层继承值，`labels` / `annotations` 按子 map 键覆盖同名键并合并其余键；顶层 `name` / `fullname` 通过 `$roleName` 影响缺省 ClusterRole 与 ClusterRoleBinding 名称；渲染不修改调用方上下文。
+- `serviceAccount` 委托 `core.serviceAccount`：显式提供 `name` / `fullname` 时不追加后缀；否则由顶层名称推导并追加 `-cluster` 后缀（追加后仍须满足 RFC1035 标签，≤ 63）；`$saName` 同时写入 `ServiceAccount.metadata.name` 与 `subjects`。
+- 统一 namespace 优先级为 `serviceAccount.namespace` > 顶层继承 `namespace` > `default`；仅 `ServiceAccount` 与 subjects 使用，`ClusterRole` 与 `ClusterRoleBinding` 严禁输出 `namespace`，输入被忽略。
+- `role` 委托 `rbac.clusterRole`：显式 `name` / `fullname` 覆盖顶层继承名称；未显式指定时取顶层名称作为 `$roleName`；`ClusterRoleBinding` 名称缺省等于 `$roleName`，显式值优先；`roleRef.name` 缺省取 `$roleName`。
+- `roleBinding` 委托 `rbac.clusterRoleBinding`：`roleRef` 缺省补齐 `apiGroup: rbac.authorization.k8s.io`、`kind: ClusterRole` 与 `name: $roleName`；显式 `roleRef` 字段优先并受 `definitions.roleRef` 校验约束；`roleRef.kind` 仅接受 `Role` / `ClusterRole`（大小写不敏感，输出官方拼写），集群模式下设为 `Role` 时中断报错。
+- `subjects` 缺失、`null` 或为空数组时自动生成单个 `ServiceAccount` subject（`name: $saName`、`namespace: 统一 namespace`、不输出 `apiGroup`）；显式提供时保留全部条目，仅补齐 `kind=ServiceAccount` 且缺失 `name` / `namespace` 的字段，User / Group 条目不受影响。
+- 输出顺序为 `ServiceAccount → ClusterRole → ClusterRoleBinding`；`ClusterRole` 内为 `apiVersion → kind → aggregationRule → metadata → rules`，`ClusterRoleBinding` 内为 `apiVersion → kind → metadata → roleRef → subjects`；不输出 `status`。
+
+## `rbac.rbacNsd`
+
+[`RbacNsd.yaml`](RbacNsd.yaml) 是 `rbac.rbacNsd` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本组字段放在 `.Values.RbacNsd`，通过 `Context` 注入：
+
+```gotemplate
+{{- $_ := set . "Context" .Values.RbacNsd -}}
+{{- include "rbac.rbacNsd" . -}}
+```
+
+### 注意事项
+
+- 一次输出 `ServiceAccount`、`Role`、`RoleBinding` 三个 YAML 文档，固定顺序、文档间以 `---` 分隔、首尾不输出 `---`；各资源 `apiVersion`、`kind` 固定，输入被忽略。
+- 顶层形态使用扁平输入：ObjectMeta 通用字段与 `serviceAccount`、`role`、`roleBinding` 三个 map 同层书写，不需要 `metadata` 外层包装；子 map 缺失、`null` 或空对象 `{}` 按空 map 处理，非 object 类型时中断。
+- 顶层通用元数据作为三个子 map 的继承默认值，按 `base.get` 四层来源与同级 `<key>Alias` 优先级解析；子 map 显式字段覆盖顶层继承值，`labels` / `annotations` 按子 map 键覆盖同名键并合并其余键；顶层 `name` / `fullname` 通过 `$roleName` 影响缺省 Role 与 RoleBinding 名称；渲染不修改调用方上下文。
+- `serviceAccount` 委托 `core.serviceAccount`：显式提供 `name` / `fullname` 时不追加后缀；否则由顶层名称推导并追加 `-ns` 后缀（追加后仍须满足 RFC1035 标签，≤ 63）；`$saName` 同时写入 `ServiceAccount.metadata.name` 与 `subjects`。
+- 统一 namespace 优先级为 `serviceAccount.namespace` > 顶层继承 `namespace` > `default`，写入三个资源的 `metadata.namespace` 与 subjects；`role` 或 `roleBinding` 显式 `namespace` 标准化后与统一值不一致时中断报错。
+- `role` 委托 `rbac.role`：显式 `name` / `fullname` 覆盖顶层继承名称；未显式指定时取顶层名称作为 `$roleName`；`RoleBinding` 名称缺省等于 `$roleName`，显式值优先；`roleRef.name` 缺省取 `$roleName`。
+- `roleBinding` 委托 `rbac.roleBinding`：`roleRef` 缺省补齐 `apiGroup: rbac.authorization.k8s.io`、`kind: Role` 与 `name: $roleName`；显式 `roleRef` 字段优先并受 `definitions.roleRef` 校验约束；命名空间级允许将 `roleRef.kind` 显式覆盖为 `ClusterRole`（跨级绑定），仅接受 `Role` / `ClusterRole`（大小写不敏感，输出官方拼写），其他值中断。
+- `subjects` 缺失、`null` 或为空数组时自动生成单个 `ServiceAccount` subject（`name: $saName`、`namespace: 统一 namespace`、不输出 `apiGroup`）；显式提供时保留全部条目，仅补齐 `kind=ServiceAccount` 且缺失 `name` / `namespace` 的字段，User / Group 条目不受影响。
+- 输出顺序为 `ServiceAccount → Role → RoleBinding`；`Role` 内为 `apiVersion → kind → metadata → rules`，`RoleBinding` 内为 `apiVersion → kind → metadata → roleRef → subjects`；不输出 `status`。
+
 ## `rbac.role`
 
 [`Role.yaml`](Role.yaml) 是 `rbac.role` 的 values 数据结构参考，按上述约定只声明类型。
