@@ -60,10 +60,10 @@ K8S:
   SERVICE_REFERENCE: "^\\s*([^,\\s]+)(?:[,\\s]+([^,\\s]+))?(?:[,\\s]+([^,\\s]+))?\\s*$"
   # IPAddress ParentReference 字符串简写，固定四段 group/resource/namespace/name；group 与 namespace 允许空段，resource 与 name 非空，段内不含 / 与空白
   PARENT_REFERENCE: "^([^/\\s]*)/([^/\\s]+)/([^/\\s]*)/([^/\\s]+)$"
-  # IngressBackend 字符串简写，依次捕获 path、pathType、resource 关键字、resource.name、resource.kind、resource.apiGroup、service 关键字、service.name、service.port；分隔符为空白或逗号，关键字与 pathType 大小写不敏感
-  INGRESS_BACKEND: "^(?i)[,\\s]*(?:([^,\\s]+)(?:[,\\s]+(Exact|Prefix|ImplementationSpecific))?[,\\s]+)?(?:(resource)[,\\s]+([^,\\s]+)[,\\s]+([^,\\s]+)(?:[,\\s]+([^,\\s]+))?|(service)[,\\s]+([^,\\s]+)[,\\s]+([^,\\s]+))[,\\s]*$"
-  # IngressRule 字符串简写，依次捕获 pathType、path、resource.apiGroup、resource.kind、resource.name、service.name、service.port；条目形如 `[pathType:]<path> -> [apiGroup]/<kind>/<name>` 或 `[pathType:]<path> -> <name:><name|number>`，`:` 与 `/` 两侧不允许空白，`->` 两侧允许空白，整体大小写不敏感
-  INGRESS_RULE: "^(?i)\\s*(?:(Exact|Prefix|ImplementationSpecific):)?(/[^\\s]*?)\\s*->\\s*(?:([^/\\s:]*)/([^/\\s:]+)/([^/\\s:]+)|([^/\\s:]+):([^/\\s:]+))\\s*$"
+  # Ingress 后端简写，依次捕获 resource.apiGroup（可空）、resource.kind、resource.name、service.name、service.port
+  INGRESS_BACKEND: "^(?:([^/\\s:]*)/([^/\\s:]+)/([^/\\s:]+)|([^/\\s:]+):([^/\\s:]+))$"
+  # 依次捕获 pathType（可空）、path 和完整后端。仅当右侧符合 INGRESS_BACKEND 时才把 -> 视为分隔符，避免截断 /a->b/c->web:80 中的路径。
+  INGRESS_RULE: "^(?i)\\s*(?:(Exact|Prefix|ImplementationSpecific):)?(/\\S*?)\\s*->\\s*([^/\\s:]*/[^/\\s:]+/[^/\\s:]+|[^/\\s:]+:[^/\\s:]+)\\s*$"
   # EndpointAddress 字符串简写，依次捕获 ip、hostname、nodeName 与 target 内 apiVersion、kind、namespace、name、uid、resourceVersion、fieldPath；地址内部仅 , 与 @，target 内可选段依次为 [apiVersion][:kind][:namespace][/name]（apiVersion 支持 group/version，单段时整个 token 视为 apiVersion），随后 uid、resourceVersion、fieldPath 以逗号或空白逐槽位分隔
   ENDPOINT_ADDRESS: "^([^,()\\s@]+)(?:,([^,()\\s@]+))?(?:@([^,()\\s]+))?(?:[,\\s]+target[,\\s]*\\(([^:,()\\s/]+(?:/v[0-9][^:,()\\s/]*)?)?(?::([^:,()\\s/]*))?(?::([^:,()\\s/]*))?(?:/([^:,()\\s/]+))?(?:(?:\\s*,\\s*|\\s+)([^,()\\s]*))?(?:(?:\\s*,\\s*|\\s+)([^,()\\s]*))?(?:(?:\\s*,\\s*|\\s+)([^,()\\s]*))?\\))?$"
   # EndpointPort 字符串简写，依次捕获 port、protocol、name、appProtocol；分隔符 / # @ 两侧不允许空白
