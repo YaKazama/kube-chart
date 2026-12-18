@@ -28,7 +28,7 @@
 
 ## 命令入口
 
-本项目采用 OPSX 多制品动作模型（命令版本以 [`openspec/config.yaml`](openspec/config.yaml) 的 `opsxVersion` 为准）：`draft.md` 表达意图和开放问题，`spec.md` 锁定可观察行为，`design.md` 锁定技术设计与代码边界，`tasks.md` 记录实施和验证进度。命令是可独立执行、按需重复的动作，不存在阶段、状态机或前置命令；当前事实由文件位置、文件内容、checkbox、代码和测试结果共同表达。
+本项目采用 OPSX 多制品动作模型（命令版本以 [`openspec/config.yaml`](openspec/config.yaml) 的 `opsxVersion` 为准）。制品职责和动作模型见 [工作流](openspec/workflow.md)。
 
 | 命令 | 唯一定义文件 | 唯一主要职责 |
 |---|---|---|
@@ -36,7 +36,7 @@
 | `/opsx:explore <change-id>` | [`openspec/commands/explore.md`](openspec/commands/explore.md) | 分析意图并把共识或开放问题沉淀到文件。 |
 | `/opsx:spec <change-id>` | [`openspec/commands/spec.md`](openspec/commands/spec.md) | 创建、校对和闭包检查 spec、design、tasks。 |
 | `/opsx:code <change-id>` | [`openspec/commands/code.md`](openspec/commands/code.md) | 按已确认制品生成或局部修改代码。 |
-| `/opsx:verify <change-id>` | [`openspec/commands/verify.md`](openspec/commands/verify.md) | 在 `/tmp/sd-kube-chart/` 新建的最小 application Chart 中实际执行 `helm template`。 |
+| `/opsx:verify <change-id>` | [`openspec/commands/verify.md`](openspec/commands/verify.md) | 在最小 application Chart 中验证渲染场景。 |
 | `/opsx:sync <change-id>` | [`openspec/commands/sync.md`](openspec/commands/sync.md) | 把代码与测试事实反向同步到执行制品，并保持 draft 与 spec 对齐。 |
 | `/opsx:docs [change-id]` | [`openspec/commands/docs.md`](openspec/commands/docs.md) | 从指定 change、稳定规格或按需读取的归档事实生成最终用户文档。 |
 | `/opsx:archive <change-id>` | [`openspec/commands/archive.md`](openspec/commands/archive.md) | 轻量核对、总结并归档 change。 |
@@ -44,17 +44,17 @@
 
 收到任一命令时，先读取工作流 [`openspec/workflow.md`](openspec/workflow.md)，再读取上表映射的唯一命令文件，并在其上下文边界内完成职责。命令是 AI 会话触发命令，不是 shell 命令。
 
-命令的会话输出按 [`openspec/workflow.md`](openspec/workflow.md) 的「会话输出」组织，只报结论、重点、下一步和待决定内容，结论首句固定给出通过或阻塞，阻断缺口与待决定事项分开，已确认与已记录内容不重复展示；正常完成时按「下一步建议」给出且只给出一条默认建议，建议不是前置条件或状态转换，用户可以跳过并直接执行任意命令。存在阻塞缺口时只报告缺口，不给出默认下一步。`/opsx:sync` 是按需校正动作，不作为其他命令的强制收尾；闭包是 `/opsx:spec`、`/opsx:sync` 和 `/opsx:archive` 各自的核对内容，不是其他动作的前置条件。
+命令结束时统一遵循工作流的 [会话输出](openspec/workflow.md#会话输出) 和 [下一步建议](openspec/workflow.md#下一步建议)。
 
 ## 规则路由
 
-仅按当前动作和修改范围读取：
+按当前动作和修改范围选择下列规则。涉及敏感信息时遵循 [安全规则](openspec/rules/security.md)。
 
 - 用户入口保护、制品归属、frontmatter 与归档：[`openspec/rules/change-documents.md`](openspec/rules/change-documents.md)
-- 规格语法与同步保护：[`openspec/rules/specifications.md`](openspec/rules/specifications.md)
+- 规格语法与行为边界：[`openspec/rules/specifications.md`](openspec/rules/specifications.md)
 - 技术设计、依赖契约与代码边界：[`openspec/rules/designs.md`](openspec/rules/designs.md)
 - 实施与验证任务：[`openspec/rules/tasks.md`](openspec/rules/tasks.md)
-- Helm 模板规范：[`openspec/rules/helm-templates.md`](openspec/rules/helm-templates.md)
+- Helm 通用约束与专项规则路由：[`openspec/rules/helm-templates.md`](openspec/rules/helm-templates.md)
 - values、Schema 或用户配置：[`openspec/rules/values-schema.md`](openspec/rules/values-schema.md)
 - README、`docs/` 或样例：[`openspec/rules/documentation.md`](openspec/rules/documentation.md)
 

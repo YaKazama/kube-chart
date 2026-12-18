@@ -132,7 +132,7 @@ object 使用 `mustMergeOverwrite`；参数顺序等价、最终仍由高优先�
 
 ### boolean 字段
 
-boolean 字段遵循「缺失、为空时不渲染、显式 true/false 渲染」。先经 `base.scalar.bool` 归一化，只在结果非空时交给 `base.field`；不得用原始值、`if (get ...)` 或 `eq ... "true"` 作为输出守卫。互斥、冲突与启用判断才比较 `"true"`。
+以下示例针对可选 boolean 字段。必填性与显式 `false` 的输出遵循 [取值与渲染](../rules/helm-templates.md#取值与渲染)。
 
 ```gotemplate
 {{- $readOnly := include "base.scalar.bool" (include "base.get" (list . "readOnly") | trim) }}
@@ -217,6 +217,6 @@ boolean 字段遵循「缺失、为空时不渲染、显式 true/false 渲染」
 {{- end }}
 ```
 
-示例使用当前正式常量 `APPS.DEPLOYMENT.STRATEGY` 展示精确键读取：该常量为单次全量匹配，捕获组 1/2/3 依次对应 `type`、`maxSurge`、`maxUnavailable`。示例只表达槽位捕获与逐槽去引号的通用形态，具体字段生效条件、默认值与互斥关系由各自规格约束。实际模板只能使用当前 design 锁定的键路径；常量归属、行为规格、设计边界、匹配捕获与验证统一遵循 [`Helm 模板规则`](../rules/helm-templates.md#正则契约)。
+示例使用当前正式常量 `APPS.DEPLOYMENT.STRATEGY` 展示精确键读取：该常量为单次全量匹配，捕获组 1/2/3 依次对应 `type`、`maxSurge`、`maxUnavailable`。示例只表达槽位捕获与逐槽去引号的通用形态，具体字段生效条件、默认值与互斥关系由各自规格约束。实际模板只能使用当前 design 锁定的键路径；常量归属、行为规格、设计边界、匹配捕获与验证统一遵循 [`Helm 模板规则`](../rules/helm-regex.md)。
 
 不得省略 `fromYaml`/`fromYamlArray` 的错误与真实类型检查，也不得修改未经 `mustDeepCopy` 隔离的 `.Values` 或共享输入。
