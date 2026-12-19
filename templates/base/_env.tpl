@@ -228,6 +228,10 @@ GATEWAY:
   KIND: '^(?i:[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?)$'
   # Namespace 允许 example，拒绝含点的 example.com。
   NAMESPACE: '^(?i:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)$'
+  # ReferenceGrant 简写：from 捕获 group、kind、namespace，to 捕获 group、kind 和可选 name；group 允许空首段。
+  REFERENCE_GRANT:
+    FROM: '^(?i:([a-z0-9.-]{0,253})/([a-z][a-z0-9-]{0,62})/([a-z0-9-]{1,63}))$'
+    TO: '^(?i:([a-z0-9.-]{0,253})/([a-z][a-z0-9-]{0,62})(?:/([^\s/]{1,253}))?)$'
 API_GROUP:
   GROUP_VERSION_DISCOVERY: "^(\\S+\\/\\S+) +([a-z0-9][a-z0-9.]*)$"
   SERVER_ADDRESS_BY_CLIENT_CIDR: "^((?:[0-9]{1,3}\\.){3}[0-9]{1,3}(?:/\\d{1,2})?)\\s+(\\S+)$"
