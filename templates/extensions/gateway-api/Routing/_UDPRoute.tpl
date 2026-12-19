@@ -5,7 +5,7 @@
     - apiVersion (string, 必填): 固定渲染为 gateway.networking.k8s.io/v1。
     - kind (string, 必填): 固定渲染为 UDPRoute。
     - metadata (ObjectMeta, 必填): 以当前上下文委托 definitions.objectMeta 渲染。
-    - spec (UDPRouteSpec, 必填): 以当前上下文委托 extensions.gateway-api.udpRouteSpec 渲染。
+    - spec (UDPRouteSpec, 必填): 以当前上下文委托 gateway-api.routing.udpRouteSpec 渲染。
 
   边界:
     - 固定资源身份并将 _kind 与 _rkind 原地设置为 UDPRoute；移除 _pkind，确保 metadata 使用 UDPRoute 身份；不输出 status、文档分隔符或其他资源。
@@ -17,9 +17,9 @@
   返回值: 包含 apiVersion、kind、metadata 与 spec 的 UDPRoute YAML 字符串。
 
   示例:
-    {{- include "extensions.gateway-api.udpRoute" (dict "name" "dns" "spec" (dict "rules" "dns:53")) }}
+    {{- include "gateway-api.routing.udpRoute" (dict "name" "dns" "spec" (dict "rules" "dns:53")) }}
 */ -}}
-{{- define "extensions.gateway-api.udpRoute" -}}
+{{- define "gateway-api.routing.udpRoute" -}}
   {{- /* _rkind / _kind（string）: 固定资源身份；_pkind 为用户数据中的兼容键，委托 metadata 前移除。 */ -}}
   {{- $_ := set . "_kind" "UDPRoute" -}}
   {{- $_ := set . "_rkind" "UDPRoute" -}}
@@ -34,20 +34,20 @@
   {{- /* metadata（ObjectMeta）：承载标准 Kubernetes 对象元数据；name 必填且非空。 */ -}}
   {{- $metadata := include "definitions.objectMeta" . | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $metadata) "true" }}
-    {{- fail "[extensions.gateway-api.udpRoute] metadata: definitions.objectMeta returned invalid YAML" }}
+    {{- fail "[gateway-api.routing.udpRoute] metadata: definitions.objectMeta returned invalid YAML" }}
   {{- end }}
   {{- if empty $metadata }}
-    {{- fail "[extensions.gateway-api.udpRoute] metadata: definitions.objectMeta returned empty output" }}
+    {{- fail "[gateway-api.routing.udpRoute] metadata: definitions.objectMeta returned empty output" }}
   {{- end }}
   {{- include "base.field" (list "metadata" $metadata "base.map") }}
 
   {{- /* spec（UDPRouteSpec，必填）：透传当前上下文委托渲染，空输出时中断。 */ -}}
-  {{- $spec := include "extensions.gateway-api.udpRouteSpec" . | fromYaml }}
+  {{- $spec := include "gateway-api.routing.udpRouteSpec" . | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $spec) "true" }}
-    {{- fail "[extensions.gateway-api.udpRoute] spec: extensions.gateway-api.udpRouteSpec returned invalid YAML" }}
+    {{- fail "[gateway-api.routing.udpRoute] spec: gateway-api.routing.udpRouteSpec returned invalid YAML" }}
   {{- end }}
   {{- if empty $spec }}
-    {{- fail "[extensions.gateway-api.udpRoute] spec: extensions.gateway-api.udpRouteSpec returned empty output" }}
+    {{- fail "[gateway-api.routing.udpRoute] spec: gateway-api.routing.udpRouteSpec returned empty output" }}
   {{- end }}
   {{- include "base.field" (list "spec" $spec "base.map") }}
 {{- end }}

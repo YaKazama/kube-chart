@@ -5,7 +5,7 @@
     - apiVersion (string, 必填): 固定渲染为 gateway.networking.k8s.io/v1。
     - kind (string, 必填): 固定渲染为 TCPRoute。
     - metadata (ObjectMeta, 必填): 以当前上下文委托 definitions.objectMeta 渲染。
-    - spec (TCPRouteSpec, 必填): 以当前上下文委托 extensions.gateway-api.tcpRouteSpec 渲染。
+    - spec (TCPRouteSpec, 必填): 以当前上下文委托 gateway-api.routing.tcpRouteSpec 渲染。
 
   边界:
     - 固定资源身份并将 _kind 与 _rkind 原地设置为 TCPRoute；移除 _pkind，确保 metadata 使用 TCPRoute 身份；不输出 status、文档分隔符或其他资源。
@@ -17,9 +17,9 @@
   返回值: 包含 apiVersion、kind、metadata 与 spec 的 TCPRoute YAML 字符串。
 
   示例:
-    {{- include "extensions.gateway-api.tcpRoute" (dict "name" "tcp" "spec" (dict "rules" "tcp:9000")) }}
+    {{- include "gateway-api.routing.tcpRoute" (dict "name" "tcp" "spec" (dict "rules" "tcp:9000")) }}
 */ -}}
-{{- define "extensions.gateway-api.tcpRoute" -}}
+{{- define "gateway-api.routing.tcpRoute" -}}
   {{- /* _rkind / _kind（string）: 固定资源身份；_pkind 为用户数据中的兼容键，委托 metadata 前移除。 */ -}}
   {{- $_ := set . "_kind" "TCPRoute" -}}
   {{- $_ := set . "_rkind" "TCPRoute" -}}
@@ -34,20 +34,20 @@
   {{- /* metadata（ObjectMeta）：承载标准 Kubernetes 对象元数据；name 必填且非空。 */ -}}
   {{- $metadata := include "definitions.objectMeta" . | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $metadata) "true" }}
-    {{- fail "[extensions.gateway-api.tcpRoute] metadata: definitions.objectMeta returned invalid YAML" }}
+    {{- fail "[gateway-api.routing.tcpRoute] metadata: definitions.objectMeta returned invalid YAML" }}
   {{- end }}
   {{- if empty $metadata }}
-    {{- fail "[extensions.gateway-api.tcpRoute] metadata: definitions.objectMeta returned empty output" }}
+    {{- fail "[gateway-api.routing.tcpRoute] metadata: definitions.objectMeta returned empty output" }}
   {{- end }}
   {{- include "base.field" (list "metadata" $metadata "base.map") }}
 
   {{- /* spec（TCPRouteSpec，必填）：透传当前上下文委托渲染，空输出时中断。 */ -}}
-  {{- $spec := include "extensions.gateway-api.tcpRouteSpec" . | fromYaml }}
+  {{- $spec := include "gateway-api.routing.tcpRouteSpec" . | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $spec) "true" }}
-    {{- fail "[extensions.gateway-api.tcpRoute] spec: extensions.gateway-api.tcpRouteSpec returned invalid YAML" }}
+    {{- fail "[gateway-api.routing.tcpRoute] spec: gateway-api.routing.tcpRouteSpec returned invalid YAML" }}
   {{- end }}
   {{- if empty $spec }}
-    {{- fail "[extensions.gateway-api.tcpRoute] spec: extensions.gateway-api.tcpRouteSpec returned empty output" }}
+    {{- fail "[gateway-api.routing.tcpRoute] spec: gateway-api.routing.tcpRouteSpec returned empty output" }}
   {{- end }}
   {{- include "base.field" (list "spec" $spec "base.map") }}
 {{- end }}
