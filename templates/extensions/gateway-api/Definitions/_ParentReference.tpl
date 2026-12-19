@@ -9,44 +9,16 @@
     - sectionName (SectionName，可选): 允许单个标签或点分标签，如 dns-udp、dns.example.com。
     - port (PortNumber，可选): 父资源端口范围为 1～65535。
 
-  边界: 引用格式、字段类型或取值非法时中断。
-  入参: 局部 map，ref 为对象或字符串简写。
+  边界: 只接收已归一化的 ParentReference 对象 map，不接受字符串简写或 ref 包装键；字符串简写由 gateway-api.definitions.parentReference.normalize 归一化；字段类型或取值非法时中断。
+  入参: ParentReference 对象 map，包含可选的 group、kind、namespace、sectionName、port 与必填 name。
   返回值: 不含列表标记的 ParentReference YAML 字段片段。
 
   示例:
-    {{- include "gateway-api.definitions.parentReference" (dict "ref" "edge@infra:53#dns") }}
+    {{- include "gateway-api.definitions.parentReference" (dict "name" "edge" "namespace" "infra" "port" 53 "sectionName" "dns") }}
 */ -}}
 {{- define "gateway-api.definitions.parentReference" -}}
   {{- $patterns := (include "base.env" "" | fromYaml).GATEWAY }}
-  {{- $_raw := include "base.get" (list . "ref" (dict "required" true)) }}
-  {{- $_input := fromYaml (printf "ref:%s" (nindent 2 $_raw)) }}
-  {{- if eq (include "base.isFromYamlError" $_input) "true" }}
-    {{- fail (printf "[gateway-api.definitions.parentReference] ref: %s" $_input.Error) }}
-  {{- end }}
-  {{- $ref := $_input.ref }}
-  {{- if kindIs "string" $ref }}
-    {{- $value := include "base.string.normalize" $_raw | trim }}
-    {{- $pattern := $patterns.PARENT_REFERENCE }}
-    {{- if not (mustRegexMatch $pattern $value) }}
-      {{- fail (printf "[gateway-api.definitions.parentReference] ref: invalid ParentReference %q. Expected name[@namespace][:port][#sectionName][/kind][/group], port 1..65535" $value) }}
-    {{- end }}
-    {{- $ref = dict }}
-    {{- range $_i, $_key := list "name" "namespace" "port" "sectionName" "kind" }}
-      {{- $_capture := mustRegexReplaceAll $pattern $value (printf "$%d" (add1 $_i)) | trim }}
-      {{- if ne $_capture "" }}
-        {{- $_ := set $ref $_key $_capture }}
-      {{- end }}
-    {{- end }}
-    {{- if mustRegexReplaceAll $pattern $value "$6" | trim }}
-      {{- $_ := set $ref "group" (mustRegexReplaceAll $pattern $value "$7" | trim) }}
-
-    {{- else if hasSuffix "/" $value }}
-      {{- fail "[gateway-api.definitions.parentReference] kind: missing kind after slash" }}
-    {{- end }}
-
-  {{- else if not (kindIs "map" $ref) }}
-    {{- fail "[gateway-api.definitions.parentReference] ref: expected object or string" }}
-  {{- end }}
+  {{- $ref := . }}
 
   {{- /* group（Group，可选）: 显式空字符串指向核心 API 组。 */ -}}
   {{- $_group := include "base.get" (list $ref "group") }}
@@ -102,4 +74,46 @@
   {{- if ne $port "" }}
     {{- include "base.field" (list "port" (include "base.port" $port) "base.int") }}
   {{- end }}
+{{- end }}
+
+
+{{- /*
+  把 ParentReference 字符串简写归一化为对象 map。
+
+  行为:
+    - 使用 GATEWAY.PARENT_REFERENCE 全量匹配 <name>[@namespace][:port][#sectionName][/kind][/group]，捕获 name、namespace、port、sectionName、kind 与可选分隔符后的 group。
+    - 仅保留非空捕获字段；/Kind/ 与 // 保留显式空组字段 group: ""。
+    - 不校验端口范围、名称长度与字段格式；这些由 gateway-api.definitions.parentReference 负责。
+
+  边界: 只解析已解码的字符串简写；格式不匹配或 / 后缺少 kind 时中断。
+
+  入参: dict，包含字段路径 key 与字符串简写 value。
+
+  返回值: ParentReference 对象 map 的 YAML 字符串。
+
+  示例:
+    {{- include "gateway-api.definitions.parentReference.normalize" (dict "key" "parentRefs[0]" "value" "edge@infra:53#dns") }}
+*/ -}}
+{{- define "gateway-api.definitions.parentReference.normalize" -}}
+  {{- $const := include "base.env" "" | fromYaml }}
+  {{- $key := .key }}
+  {{- $value := trim .value }}
+  {{- $pattern := $const.GATEWAY.PARENT_REFERENCE }}
+  {{- if not (mustRegexMatch $pattern $value) }}
+    {{- fail (printf "[gateway-api.definitions.parentReference] %s: invalid ParentReference %q. Expected name[@namespace][:port][#sectionName][/kind][/group], port 1..65535" $key $value) }}
+  {{- end }}
+  {{- $ref := dict }}
+  {{- range $_i, $_key := list "name" "namespace" "port" "sectionName" "kind" }}
+    {{- $_capture := mustRegexReplaceAll $pattern $value (printf "$%d" (add1 $_i)) | trim }}
+    {{- if $_capture }}
+      {{- $_ := set $ref $_key $_capture }}
+    {{- end }}
+  {{- end }}
+  {{- $_slash := mustRegexReplaceAll $pattern $value "$6" | trim }}
+  {{- if $_slash }}
+    {{- $_ := set $ref "group" (mustRegexReplaceAll $pattern $value "$7" | trim) }}
+  {{- else if hasSuffix "/" $value }}
+    {{- fail (printf "[gateway-api.definitions.parentReference] %s: kind: missing kind after slash" $key) }}
+  {{- end }}
+  {{- toYaml $ref }}
 {{- end }}

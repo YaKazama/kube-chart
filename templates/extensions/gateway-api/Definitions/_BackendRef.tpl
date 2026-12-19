@@ -9,44 +9,16 @@
     - port (PortNumber，条件必填): 核心组 Service 必须指定 1～65535 的服务端口。
     - weight (integer，可选): 相对权重范围为 0～1000000。
 
-  边界: 引用格式、字段类型或取值非法时中断。
-  入参: 局部 map，ref 为对象或字符串简写。
+  边界: 只接收已归一化的 BackendRef 对象 map，不接受字符串简写或 ref 包装键；字符串简写由 gateway-api.definitions.backendRef.normalize 归一化；字段类型或取值非法时中断。
+  入参: BackendRef 对象 map，包含可选的 group、kind、namespace、port、weight 与必填 name。
   返回值: 不含列表标记的 BackendRef YAML 字段片段。
 
   示例:
-    {{- include "gateway-api.definitions.backendRef" (dict "ref" "dns@apps:53#0") }}
+    {{- include "gateway-api.definitions.backendRef" (dict "name" "dns" "namespace" "apps" "port" 53 "weight" 0) }}
 */ -}}
 {{- define "gateway-api.definitions.backendRef" -}}
   {{- $patterns := (include "base.env" "" | fromYaml).GATEWAY }}
-  {{- $_raw := include "base.get" (list . "ref" (dict "required" true)) }}
-  {{- $_input := fromYaml (printf "ref:%s" (nindent 2 $_raw)) }}
-  {{- if eq (include "base.isFromYamlError" $_input) "true" }}
-    {{- fail (printf "[gateway-api.definitions.backendRef] ref: %s" $_input.Error) }}
-  {{- end }}
-  {{- $ref := $_input.ref }}
-  {{- if kindIs "string" $ref }}
-    {{- $value := include "base.string.normalize" $_raw | trim }}
-    {{- $pattern := $patterns.BACKEND_REF }}
-    {{- if not (mustRegexMatch $pattern $value) }}
-      {{- fail (printf "[gateway-api.definitions.backendRef] ref: invalid BackendRef %q. Expected name[@namespace][:port][#weight][/kind][/group], port 1..65535, weight 0..1000000" $value) }}
-    {{- end }}
-    {{- $ref = dict }}
-    {{- range $_i, $_key := list "name" "namespace" "port" "weight" "kind" }}
-      {{- $_capture := mustRegexReplaceAll $pattern $value (printf "$%d" (add1 $_i)) | trim }}
-      {{- if ne $_capture "" }}
-        {{- $_ := set $ref $_key $_capture }}
-      {{- end }}
-    {{- end }}
-    {{- if mustRegexReplaceAll $pattern $value "$6" | trim }}
-      {{- $_ := set $ref "group" (mustRegexReplaceAll $pattern $value "$7" | trim) }}
-
-    {{- else if hasSuffix "/" $value }}
-      {{- fail "[gateway-api.definitions.backendRef] kind: missing kind after slash" }}
-    {{- end }}
-
-  {{- else if not (kindIs "map" $ref) }}
-    {{- fail "[gateway-api.definitions.backendRef] ref: expected object or string" }}
-  {{- end }}
+  {{- $ref := . }}
 
   {{- /* group（Group，可选）: 显式空字符串指向核心 API 组。 */ -}}
   {{- $_group := include "base.get" (list $ref "group") }}
@@ -99,4 +71,46 @@
   {{- if ne $weight "" }}
     {{- include "base.field" (list "weight" (int (include "base.int.range" (list (int $weight) 0 1000000))) "base.int") }}
   {{- end }}
+{{- end }}
+
+
+{{- /*
+  把 BackendRef 字符串简写归一化为对象 map。
+
+  行为:
+    - 使用 GATEWAY.BACKEND_REF 全量匹配 <name>[@namespace][:port][#weight][/kind][/group]，捕获 name、namespace、port、weight、kind 与可选分隔符后的 group。
+    - 仅保留非空捕获字段；/Kind/ 与 // 保留显式空组字段 group: ""。
+    - 不校验端口范围、权重范围与字段格式；这些由 gateway-api.definitions.backendRef 负责。
+
+  边界: 只解析已解码的字符串简写；格式不匹配或 / 后缺少 kind 时中断。
+
+  入参: dict，包含字段路径 key 与字符串简写 value。
+
+  返回值: BackendRef 对象 map 的 YAML 字符串。
+
+  示例:
+    {{- include "gateway-api.definitions.backendRef.normalize" (dict "key" "rules[0].backendRefs[0]" "value" "dns@apps:53#0") }}
+*/ -}}
+{{- define "gateway-api.definitions.backendRef.normalize" -}}
+  {{- $const := include "base.env" "" | fromYaml }}
+  {{- $key := .key }}
+  {{- $value := trim .value }}
+  {{- $pattern := $const.GATEWAY.BACKEND_REF }}
+  {{- if not (mustRegexMatch $pattern $value) }}
+    {{- fail (printf "[gateway-api.definitions.backendRef] %s: invalid BackendRef %q. Expected name[@namespace][:port][#weight][/kind][/group], port 1..65535, weight 0..1000000" $key $value) }}
+  {{- end }}
+  {{- $ref := dict }}
+  {{- range $_i, $_key := list "name" "namespace" "port" "weight" "kind" }}
+    {{- $_capture := mustRegexReplaceAll $pattern $value (printf "$%d" (add1 $_i)) | trim }}
+    {{- if $_capture }}
+      {{- $_ := set $ref $_key $_capture }}
+    {{- end }}
+  {{- end }}
+  {{- $_slash := mustRegexReplaceAll $pattern $value "$6" | trim }}
+  {{- if $_slash }}
+    {{- $_ := set $ref "group" (mustRegexReplaceAll $pattern $value "$7" | trim) }}
+  {{- else if hasSuffix "/" $value }}
+    {{- fail (printf "[gateway-api.definitions.backendRef] %s: kind: missing kind after slash" $key) }}
+  {{- end }}
+  {{- toYaml $ref }}
 {{- end }}

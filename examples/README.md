@@ -467,6 +467,82 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `ports` 可选；元素为 EndpointPort map 或 `<port>[/protocol][#name][@appProtocol]` 简写。`port` 必填且为 1–65535；`protocol` 为 `SCTP`/`TCP`/`UDP`；`name` 为 DNS_LABEL；`appProtocol` 为 Kubernetes label 语法；超过 100 项时中断；为空时不输出。
 - 输出顺序为 `apiVersion → kind → addressType → endpoints → metadata → ports`；Endpoint 内固定为 `addresses → conditions → deprecatedTopology → hints → hostname → nodeName → targetRef → zone`；EndpointPort 内固定为 `appProtocol → name → port → protocol`；不输出 `status`。
 
+## `gateway-api.routing.tcpRoute`
+
+[`TCPRoute.yaml`](TCPRoute.yaml) 是 `gateway-api.routing.tcpRoute` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.TCPRoute`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.TCPRoute -}}
+{{- include "gateway-api.routing.tcpRoute" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态：ObjectMeta 字段与 `spec` 同层书写，不需要 `metadata` 外层包装；模板固定输出 `gateway.networking.k8s.io/v1` `TCPRoute`，不输出 `status`。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，缺少 `name` 时可用 `generateName`；元数据非法或为空时中断。
+- `spec.parentRefs` 可选，最多 32 项；每项为 ParentReference 对象或 `<name>[@namespace][:port][#sectionName][/kind][/group]` 字符串简写；缺失、`null` 或空集合时不输出；同一父资源按默认 `group=gateway.networking.k8s.io`、`kind=Gateway`、`namespace` 为 TCPRoute 所在命名空间归一化，选择字段组合须一致且选择值组合不得重复。
+- `spec.useDefaultGateways` 可选，大小写不敏感接受 `All` 或 `None` 并按官方拼写输出；省略时不输出，空字符串或非法枚举中断。
+- `spec.rules` 必填，接受字符串简写 `[<ruleName> -> ]<backend>[, <backend> ...]` 或恰好含一个对象的数组；规则 `name` 可选，去除首尾空白并转小写，须为 1～253 字符的 DNS 子域名。
+- `backendRefs` 必填，1～16 项；字符串简写后端为 `<name>[@namespace][:port][#weight][/kind][/group]`，数组写法中的元素必须为对象。核心组 Service 未提供 `port`、端口不在 1～65535 或 `weight` 不在 0～1000000 时中断；`weight` 显式为 `0` 时保留。
+- 父引用与后端引用支持后缀：`/Kind` 只指定 `kind`，`//group` 只指定 `group`，`/Kind/group` 同时指定两者，`/Kind/` 指定 `kind` 和空组；空组表示核心 API 组。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`spec` 与嵌套对象字段按 map 键字典序输出（如 `parentRefs → rules → useDefaultGateways`）；不输出 `status`。
+
+## `gateway-api.routing.udpRoute`
+
+[`UDPRoute.yaml`](UDPRoute.yaml) 是 `gateway-api.routing.udpRoute` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.UDPRoute`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.UDPRoute -}}
+{{- include "gateway-api.routing.udpRoute" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态：ObjectMeta 字段与 `spec` 同层书写，不需要 `metadata` 外层包装；模板固定输出 `gateway.networking.k8s.io/v1` `UDPRoute`，不输出 `status`。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，缺少 `name` 时可用 `generateName`；元数据非法或为空时中断。
+- `spec.parentRefs` 可选，最多 32 项；每项为 ParentReference 对象或 `<name>[@namespace][:port][#sectionName][/kind][/group]` 字符串简写；缺失、`null` 或空集合时不输出；同一父资源按默认 `group=gateway.networking.k8s.io`、`kind=Gateway`、`namespace` 为 UDPRoute 所在命名空间归一化，选择字段组合须一致且选择值组合不得重复。
+- `spec.useDefaultGateways` 可选，大小写不敏感接受 `All` 或 `None` 并按官方拼写输出；省略时不输出，空字符串或非法枚举中断。
+- `spec.rules` 必填，接受字符串简写 `[<ruleName> -> ]<backend>[, <backend> ...]` 或恰好含一个对象的数组；规则 `name` 可选，去除首尾空白并转小写，须为 1～253 字符的 DNS 子域名。
+- `backendRefs` 必填，1～16 项；字符串简写后端为 `<name>[@namespace][:port][#weight][/kind][/group]`，数组写法中的元素必须为对象。核心组 Service 未提供 `port`、端口不在 1～65535 或 `weight` 不在 0～1000000 时中断；`weight` 显式为 `0` 时保留。
+- 父引用与后端引用支持后缀：`/Kind` 只指定 `kind`，`//group` 只指定 `group`，`/Kind/group` 同时指定两者，`/Kind/` 指定 `kind` 和空组；空组表示核心 API 组。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`spec` 与嵌套对象字段按 map 键字典序输出（如 `parentRefs → rules → useDefaultGateways`）；不输出 `status`。
+
+## `gateway-api.routing.tlsRoute`
+
+[`TLSRoute.yaml`](TLSRoute.yaml) 是 `gateway-api.routing.tlsRoute` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.TLSRoute`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.TLSRoute -}}
+{{- include "gateway-api.routing.tlsRoute" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态：ObjectMeta 字段与 `spec` 同层书写，不需要 `metadata` 外层包装；模板固定输出 `gateway.networking.k8s.io/v1` `TLSRoute`，不输出 `status`。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，缺少 `name` 时可用 `generateName`；元数据非法或为空时中断。
+- `spec.parentRefs` 可选，最多 32 项；每项为 ParentReference 对象或 `<name>[@namespace][:port][#sectionName][/kind][/group]` 字符串简写；缺失、`null` 或空集合时不输出；同一父资源按默认 `group=gateway.networking.k8s.io`、`kind=Gateway`、`namespace` 为 TLSRoute 所在命名空间归一化，选择字段组合须一致且选择值组合不得重复。
+- `spec.useDefaultGateways` 可选，大小写不敏感接受 `All` 或 `None` 并按官方拼写输出；省略时不输出，空字符串或非法枚举中断。
+- `spec.hostnames` 必填，为 1～1024 项 SNI 主机名字符串数组；元素去除首尾空白并转小写，按输入顺序输出；支持精确域名或单个通配符首标签（如 `*.example.com`），最长 253 字符，不接受 IP 地址、端口、空值、其他标点或非首/重复通配符。
+- `spec.rules` 必填，接受字符串简写 `[<ruleName> -> ]<backend>[, <backend> ...]` 或恰好含一个对象的数组；规则 `name` 可选，去除首尾空白并转小写，须为 1～253 字符的 DNS 子域名。
+- `backendRefs` 必填，1～16 项；字符串简写后端为 `<name>[@namespace][:port][#weight][/kind][/group]`，数组写法中的元素必须为对象。核心组 Service 未提供 `port`、端口不在 1～65535 或 `weight` 不在 0～1000000 时中断；`weight` 显式为 `0` 时保留。
+- 父引用与后端引用支持后缀：`/Kind` 只指定 `kind`，`//group` 只指定 `group`，`/Kind/group` 同时指定两者，`/Kind/` 指定 `kind` 和空组；空组表示核心 API 组。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`spec` 与嵌套对象字段按 map 键字典序输出（如 `hostnames → parentRefs → rules → useDefaultGateways`）；不输出 `status`。
+
 ## `networking.ingress`
 
 [`Ingress.yaml`](Ingress.yaml) 是 `networking.ingress` 的 values 数据结构参考，按上述约定只声明类型。
