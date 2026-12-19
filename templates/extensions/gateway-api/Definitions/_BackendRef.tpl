@@ -14,21 +14,21 @@
   返回值: 不含列表标记的 BackendRef YAML 字段片段。
 
   示例:
-    {{- include "extensions.gateway-api.definitions.backendRef" (dict "ref" "dns@apps:53#0") }}
+    {{- include "gateway-api.definitions.backendRef" (dict "ref" "dns@apps:53#0") }}
 */ -}}
-{{- define "extensions.gateway-api.definitions.backendRef" -}}
+{{- define "gateway-api.definitions.backendRef" -}}
   {{- $patterns := (include "base.env" "" | fromYaml).GATEWAY }}
   {{- $_raw := include "base.get" (list . "ref" (dict "required" true)) }}
   {{- $_input := fromYaml (printf "ref:%s" (nindent 2 $_raw)) }}
   {{- if eq (include "base.isFromYamlError" $_input) "true" }}
-    {{- fail (printf "[extensions.gateway-api.definitions.backendRef] ref: %s" $_input.Error) }}
+    {{- fail (printf "[gateway-api.definitions.backendRef] ref: %s" $_input.Error) }}
   {{- end }}
   {{- $ref := $_input.ref }}
   {{- if kindIs "string" $ref }}
     {{- $value := include "base.string.normalize" $_raw | trim }}
     {{- $pattern := $patterns.BACKEND_REF }}
     {{- if not (mustRegexMatch $pattern $value) }}
-      {{- fail (printf "[extensions.gateway-api.definitions.backendRef] ref: invalid BackendRef %q. Expected name[@namespace][:port][#weight][/kind][/group], port 1..65535, weight 0..1000000" $value) }}
+      {{- fail (printf "[gateway-api.definitions.backendRef] ref: invalid BackendRef %q. Expected name[@namespace][:port][#weight][/kind][/group], port 1..65535, weight 0..1000000" $value) }}
     {{- end }}
     {{- $ref = dict }}
     {{- range $_i, $_key := list "name" "namespace" "port" "weight" "kind" }}
@@ -41,11 +41,11 @@
       {{- $_ := set $ref "group" (mustRegexReplaceAll $pattern $value "$7" | trim) }}
 
     {{- else if hasSuffix "/" $value }}
-      {{- fail "[extensions.gateway-api.definitions.backendRef] kind: missing kind after slash" }}
+      {{- fail "[gateway-api.definitions.backendRef] kind: missing kind after slash" }}
     {{- end }}
 
   {{- else if not (kindIs "map" $ref) }}
-    {{- fail "[extensions.gateway-api.definitions.backendRef] ref: expected object or string" }}
+    {{- fail "[gateway-api.definitions.backendRef] ref: expected object or string" }}
   {{- end }}
 
   {{- /* group（Group，可选）: 显式空字符串指向核心 API 组。 */ -}}
@@ -53,7 +53,7 @@
   {{- $group := include "base.string.normalize" $_group | trim | lower }}
   {{- if $_group }}
     {{- if or (gt (len $group) 253) (not (mustRegexMatch $patterns.SECTION_NAME $group)) }}
-      {{- fail "[extensions.gateway-api.definitions.backendRef] group: expected an empty string or a DNS subdomain up to 253 characters, e.g. foo.example.com" }}
+      {{- fail "[gateway-api.definitions.backendRef] group: expected an empty string or a DNS subdomain up to 253 characters, e.g. foo.example.com" }}
     {{- end }}
   {{- end }}
   {{- if or $_group (and (kindIs "string" $ref.group) (eq $ref.group "")) }}
@@ -65,7 +65,7 @@
   {{- $kind := include "base.string.normalize" $_kind | trim }}
   {{- if or $_kind (hasKey $ref "kind") }}
     {{- if not (mustRegexMatch $patterns.KIND $kind) }}
-      {{- fail "[extensions.gateway-api.definitions.backendRef] kind: expected 1 to 63 letters, digits or internal hyphens starting with a letter, e.g. Service" }}
+      {{- fail "[gateway-api.definitions.backendRef] kind: expected 1 to 63 letters, digits or internal hyphens starting with a letter, e.g. Service" }}
     {{- end }}
     {{- include "base.field" (list "kind" (quote $kind) "base.rawString") }}
   {{- end }}
@@ -73,7 +73,7 @@
   {{- /* name（ObjectName，必填）: 被引用的资源名称。 */ -}}
   {{- $name := include "base.string.normalize" (include "base.get" (list $ref "name" (dict "required" true))) | trim }}
   {{- if or (not $name) (gt (len (splitList "" $name)) 253) }}
-    {{- fail "[extensions.gateway-api.definitions.backendRef] name: expected 1 to 253 characters" }}
+    {{- fail "[gateway-api.definitions.backendRef] name: expected 1 to 253 characters" }}
   {{- end }}
   {{- include "base.field" (list "name" (quote $name) "base.rawString") }}
 
@@ -82,7 +82,7 @@
   {{- if or $_namespace (hasKey $ref "namespace") }}
     {{- $namespace := include "base.string.normalize" $_namespace | trim | lower }}
     {{- if not (mustRegexMatch $patterns.NAMESPACE $namespace) }}
-      {{- fail "[extensions.gateway-api.definitions.backendRef] namespace: expected a single DNS label of 1 to 63 characters, e.g. apps" }}
+      {{- fail "[gateway-api.definitions.backendRef] namespace: expected a single DNS label of 1 to 63 characters, e.g. apps" }}
     {{- end }}
     {{- include "base.field" (list "namespace" (quote $namespace) "base.rawString") }}
   {{- end }}

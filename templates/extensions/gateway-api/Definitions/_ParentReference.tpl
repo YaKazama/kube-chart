@@ -14,21 +14,21 @@
   返回值: 不含列表标记的 ParentReference YAML 字段片段。
 
   示例:
-    {{- include "extensions.gateway-api.definitions.parentReference" (dict "ref" "edge@infra:53#dns") }}
+    {{- include "gateway-api.definitions.parentReference" (dict "ref" "edge@infra:53#dns") }}
 */ -}}
-{{- define "extensions.gateway-api.definitions.parentReference" -}}
+{{- define "gateway-api.definitions.parentReference" -}}
   {{- $patterns := (include "base.env" "" | fromYaml).GATEWAY }}
   {{- $_raw := include "base.get" (list . "ref" (dict "required" true)) }}
   {{- $_input := fromYaml (printf "ref:%s" (nindent 2 $_raw)) }}
   {{- if eq (include "base.isFromYamlError" $_input) "true" }}
-    {{- fail (printf "[extensions.gateway-api.definitions.parentReference] ref: %s" $_input.Error) }}
+    {{- fail (printf "[gateway-api.definitions.parentReference] ref: %s" $_input.Error) }}
   {{- end }}
   {{- $ref := $_input.ref }}
   {{- if kindIs "string" $ref }}
     {{- $value := include "base.string.normalize" $_raw | trim }}
     {{- $pattern := $patterns.PARENT_REFERENCE }}
     {{- if not (mustRegexMatch $pattern $value) }}
-      {{- fail (printf "[extensions.gateway-api.definitions.parentReference] ref: invalid ParentReference %q. Expected name[@namespace][:port][#sectionName][/kind][/group], port 1..65535" $value) }}
+      {{- fail (printf "[gateway-api.definitions.parentReference] ref: invalid ParentReference %q. Expected name[@namespace][:port][#sectionName][/kind][/group], port 1..65535" $value) }}
     {{- end }}
     {{- $ref = dict }}
     {{- range $_i, $_key := list "name" "namespace" "port" "sectionName" "kind" }}
@@ -41,11 +41,11 @@
       {{- $_ := set $ref "group" (mustRegexReplaceAll $pattern $value "$7" | trim) }}
 
     {{- else if hasSuffix "/" $value }}
-      {{- fail "[extensions.gateway-api.definitions.parentReference] kind: missing kind after slash" }}
+      {{- fail "[gateway-api.definitions.parentReference] kind: missing kind after slash" }}
     {{- end }}
 
   {{- else if not (kindIs "map" $ref) }}
-    {{- fail "[extensions.gateway-api.definitions.parentReference] ref: expected object or string" }}
+    {{- fail "[gateway-api.definitions.parentReference] ref: expected object or string" }}
   {{- end }}
 
   {{- /* group（Group，可选）: 显式空字符串指向核心 API 组。 */ -}}
@@ -53,7 +53,7 @@
   {{- $group := include "base.string.normalize" $_group | trim | lower }}
   {{- if $_group }}
     {{- if or (gt (len $group) 253) (not (mustRegexMatch $patterns.SECTION_NAME $group)) }}
-      {{- fail "[extensions.gateway-api.definitions.parentReference] group: expected an empty string or a DNS subdomain up to 253 characters, e.g. foo.example.com" }}
+      {{- fail "[gateway-api.definitions.parentReference] group: expected an empty string or a DNS subdomain up to 253 characters, e.g. foo.example.com" }}
     {{- end }}
   {{- end }}
   {{- if or $_group (and (kindIs "string" $ref.group) (eq $ref.group "")) }}
@@ -65,7 +65,7 @@
   {{- $kind := include "base.string.normalize" $_kind | trim }}
   {{- if or $_kind (hasKey $ref "kind") }}
     {{- if not (mustRegexMatch $patterns.KIND $kind) }}
-      {{- fail "[extensions.gateway-api.definitions.parentReference] kind: expected 1 to 63 letters, digits or internal hyphens starting with a letter, e.g. Service" }}
+      {{- fail "[gateway-api.definitions.parentReference] kind: expected 1 to 63 letters, digits or internal hyphens starting with a letter, e.g. Service" }}
     {{- end }}
     {{- include "base.field" (list "kind" (quote $kind) "base.rawString") }}
   {{- end }}
@@ -75,7 +75,7 @@
   {{- if or $_namespace (hasKey $ref "namespace") }}
     {{- $namespace := include "base.string.normalize" $_namespace | trim | lower }}
     {{- if not (mustRegexMatch $patterns.NAMESPACE $namespace) }}
-      {{- fail "[extensions.gateway-api.definitions.parentReference] namespace: expected a single DNS label of 1 to 63 characters, e.g. apps" }}
+      {{- fail "[gateway-api.definitions.parentReference] namespace: expected a single DNS label of 1 to 63 characters, e.g. apps" }}
     {{- end }}
     {{- include "base.field" (list "namespace" (quote $namespace) "base.rawString") }}
   {{- end }}
@@ -83,7 +83,7 @@
   {{- /* name（ObjectName，必填）: 被引用的资源名称。 */ -}}
   {{- $name := include "base.string.normalize" (include "base.get" (list $ref "name" (dict "required" true))) | trim }}
   {{- if or (not $name) (gt (len (splitList "" $name)) 253) }}
-    {{- fail "[extensions.gateway-api.definitions.parentReference] name: expected 1 to 253 characters" }}
+    {{- fail "[gateway-api.definitions.parentReference] name: expected 1 to 253 characters" }}
   {{- end }}
   {{- include "base.field" (list "name" (quote $name) "base.rawString") }}
 
@@ -92,7 +92,7 @@
   {{- if or $_section (hasKey $ref "sectionName") }}
     {{- $section := include "base.string.normalize" $_section | trim | lower }}
     {{- if or (gt (len $section) 253) (not (mustRegexMatch $patterns.SECTION_NAME $section)) }}
-      {{- fail "[extensions.gateway-api.definitions.parentReference] sectionName: expected a DNS subdomain of 1 to 253 characters, e.g. dns-udp or dns.example.com" }}
+      {{- fail "[gateway-api.definitions.parentReference] sectionName: expected a DNS subdomain of 1 to 253 characters, e.g. dns-udp or dns.example.com" }}
     {{- end }}
     {{- include "base.field" (list "sectionName" (quote $section) "base.rawString") }}
   {{- end }}

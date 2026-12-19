@@ -1,11 +1,11 @@
 # kube-chart / examples / TCPRoute.yaml
-# `extensions.gateway-api.tcpRoute` 的 values 结构参考。文件末尾有两份等价的可复制示例。
+# `gateway-api.routing.tcpRoute` 的 values 结构参考。文件末尾有两份等价的可复制示例。
 # Gateway API v1.7 https://gateway-api.sigs.k8s.io/reference/api-spec/1.7/spec/#tcproute
 #
 # 在父 Chart 中用局部上下文调用模板，保留 .Values、.Chart 和 .Release。
 #   {{- $ctx := omit . "Context" -}}
 #   {{- $_ := set $ctx "Context" .Values.TCPRoute -}}
-#   {{- include "extensions.gateway-api.tcpRoute" $ctx -}}
+#   {{- include "gateway-api.routing.tcpRoute" $ctx -}}
 #
 # 模板自动生成 apiVersion 和 kind。元数据字段与 spec 同层，无需 metadata 外层键。
 # 下方 <类型> 是占位符，不能直接作为 values 渲染。
