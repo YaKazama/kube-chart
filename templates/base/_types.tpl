@@ -117,7 +117,10 @@
       {{- fail (printf "[base.int] expected integer string, got '%v'" .) }}
     {{- end }}
     {{- if mustRegexMatch $const.TYPES.POSITIVE_INT $value }}
-      {{- $digits := mustRegexReplaceAll "^0*" $value "" }}
+      {{- $digits := $value }}
+      {{- if mustRegexMatch $const.TYPES.ZERO $value }}
+        {{- $digits = mustRegexReplaceAll $const.TYPES.ZERO $value "$2" | trim }}
+      {{- end }}
       {{- if eq $digits "" }}
         {{- $digits = "0" }}
       {{- end }}

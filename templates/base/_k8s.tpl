@@ -212,7 +212,7 @@
 
   示例:
     {{- include "base.rfc" "my-app" }}                                       // my-app
-    {{- include "base.rfc" (list "v1beta1.metrics.k8s.io" "1123") }}         // v1beta1.metrics.k8s.io
+    {{- include "base.rfc" (list "v1beta1.metrics.k8s.io" "1123sub") }}      // v1beta1.metrics.k8s.io
     {{- include "base.rfc" (list "app.config" "1123sub") }}                  // app.config
     {{- include "base.rfc" (list "role:admin" "rbac") }}                     // role:admin
     {{- include "base.rfc" "bad_name" }}                                     // [base.rfc] value: 'bad_name' does not match RFC1035 (...)
@@ -378,9 +378,8 @@
   生成 Helm 标准标签（YAML 格式字符串，可通过 fromYaml 解析为字典）。参考 https://helm.sh/docs/chart_best_practices/labels/#standard-labels
 
   行为:
-    - 输出 helm.sh/chart、app.kubernetes.io/version、app.kubernetes.io/managed-by 三个标准标签。
+    - 输出 helm.sh/chart 与 app.kubernetes.io/managed-by 两个标准标签。
     - helm.sh/chart: 调用 base.chart 生成。
-    - app.kubernetes.io/version: 优先使用 .Chart.AppVersion，缺失时用 "ver-<8位随机数字>" 兜底。
     - app.kubernetes.io/managed-by: 优先使用 .Release.Service，缺失时用 "Helm" 兜底。
     - 所有值均加双引号，确保 fromYaml 解析为字符串类型。
 
@@ -411,7 +410,6 @@
       该模式在名称不满足标签值规则时返回空串，此时省略 name 标签，不中断渲染、不截断、不改写。
     - 最终标签集合非空时不派生 name 标签，因此仅启用 helmLabels 时只有标准标签。
     - helmLabels 与 justNameLabel 接受 bool 或任意大小写字符串 true/false，空值与仅空白视为未设置，归一化为小写后按 "true" 判定启用。
-    - 所有字典合并均使用 mustDeepCopy 隔离，严禁污染 .Values。
 
   入参: 包含 justNameLabel、labels、helmLabels、name 的 map 上下文。
 

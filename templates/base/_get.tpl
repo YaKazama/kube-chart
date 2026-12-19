@@ -95,6 +95,9 @@
   {{- if not (kindIs "string" $mergeMode) }}
     {{- fail (printf "[base.get] mergeMode: expected string type, got '%v' (kind: %s)" $mergeMode (kindOf $mergeMode)) }}
   {{- end }}
+  {{- if and $mergeMode (not (has $mergeMode (list "left" "right" "concat" "replace"))) }}
+    {{- fail (printf "[base.get] mergeMode: '%s' is not valid, expected one of: left, right, concat, replace" $mergeMode) }}
+  {{- end }}
   {{- if not (kindIs "bool" $debug) }}
     {{- fail (printf "[base.get] debug: expected bool type, got '%v' (kind: %s)" $debug (kindOf $debug)) }}
   {{- end }}
@@ -245,7 +248,7 @@
           {{- if eq $mergeMode "replace" }}
             {{- $slices = mustDeepCopy $val }}
           {{- else }}
-            {{- $slices = concat $slices $val | mustUniq }}
+            {{- $slices = concat $slices (mustDeepCopy $val) | mustUniq }}
           {{- end }}
           {{- if $debug }}
             {{- printf "DEBUG[base.get]: slice merged: slices='%v'\n" $slices }}
