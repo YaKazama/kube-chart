@@ -467,6 +467,30 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `ports` 可选；元素为 EndpointPort map 或 `<port>[/protocol][#name][@appProtocol]` 简写。`port` 必填且为 1–65535；`protocol` 为 `SCTP`/`TCP`/`UDP`；`name` 为 DNS_LABEL；`appProtocol` 为 Kubernetes label 语法；超过 100 项时中断；为空时不输出。
 - 输出顺序为 `apiVersion → kind → addressType → endpoints → metadata → ports`；Endpoint 内固定为 `addresses → conditions → deprecatedTopology → hints → hostname → nodeName → targetRef → zone`；EndpointPort 内固定为 `appProtocol → name → port → protocol`；不输出 `status`。
 
+## `gateway-api.policySecurity.referenceGrant`
+
+[`ReferenceGrant.yaml`](ReferenceGrant.yaml) 是 `gateway-api.policySecurity.referenceGrant` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.ReferenceGrant`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.ReferenceGrant -}}
+{{- include "gateway-api.policySecurity.referenceGrant" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态：ObjectMeta 字段与 `from`、`to` 同层书写，不需要 `metadata`、`spec` 外层包装；模板固定输出 `gateway.networking.k8s.io/v1` `ReferenceGrant`，不输出 `status`。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，缺少 `name` 时可用 `generateName`；元数据非法或为空时中断。
+- `from` 必填，只接受数组，1～16 项；每项为 ReferenceGrantFrom 对象或 `<group>/<kind>/<namespace>` 字符串简写，二者可混写；`group`、`kind`、`namespace` 均必填，`group` 允许显式空字符串并用空首段（如 `/HTTPRoute/default`）表示核心 API 组。
+- `to` 必填，只接受数组，1～16 项；每项为 ReferenceGrantTo 对象或 `<group>/<kind>[/<name>]` 字符串简写，二者可混写；`group`、`kind` 必填，`name` 可选，`group` 允许显式空字符串并用空首段（如 `/Service`、`/Service/backend`）表示核心 API 组。
+- 字符串简写分隔符为不含空白的 `/`，捕获值不含分隔符；`group` 为 DNS 子域名（最长 253 字符）并转小写，`kind` 为 1～63 字符、字母开头且仅含字母、数字与内部连字符并保留原拼写，`namespace` 为 1～63 字符的单个 DNS 标签并转小写，`name` 为 1～253 字符并保留原拼写。
+- `from` 与 `to` 在归一化后丢弃空白字符串、空对象与 `null` 元素，按归一化结果去重并保留首次出现；去空去重后为空或超过 16 项时中断。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`spec` 内固定为 `from → to`；`from` 内为 `group → kind → namespace`，`to` 内为 `group → kind → name`；不输出 `status`。
+
 ## `gateway-api.routing.tcpRoute`
 
 [`TCPRoute.yaml`](TCPRoute.yaml) 是 `gateway-api.routing.tcpRoute` 的 values 数据结构参考，按上述约定只声明类型。
