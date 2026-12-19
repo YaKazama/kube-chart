@@ -210,11 +210,11 @@
       {{- if or (kindIs "map" $item) (kindIs "slice" $item) }}
         {{- $child := dict "v" $item }}
         {{- include "base.normalize.numbers" $child }}
-        {{- $normalized = append $normalized $child.v }}
+        {{- $normalized = mustAppend $normalized $child.v }}
       {{- else if and (kindIs "float64" $item) (eq $item (floor $item)) (ge $item -9223372036854775808.0) (lt $item 9223372036854775808.0) }}
-        {{- $normalized = append $normalized (int64 $item) }}
+        {{- $normalized = mustAppend $normalized (int64 $item) }}
       {{- else }}
-        {{- $normalized = append $normalized $item }}
+        {{- $normalized = mustAppend $normalized $item }}
       {{- end }}
     {{- end }}
     {{- $_ := set . "v" $normalized }}
