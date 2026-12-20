@@ -8,9 +8,9 @@
     - namespace (Namespace，可选): 同上。
     - port (PortNumber，条件必填): 同上，核心组 Service 必须指定 1～65535。
     - weight (integer，可选): 同上，范围 0～1000000，显式 0 保留。
-    - filters (GRPCRouteFilter array，可选): 接受对象或字符串简写数组，元素可混写；去空去重后最多 16 项，空结果省略。
+    - filters (GRPCRouteFilter array，可选): 接受对象或字符串简写数组，元素可混写；拒绝空白字符串、空对象与 null；去重后最多 16 项，空结果省略。
 
-  边界: 只接收已归一化的 GRPCBackendRef 对象 map；基础引用委托 gateway-api.definitions.backendRef，filters 元素非法或超限时中断。
+  边界: 只接收已归一化的 GRPCBackendRef 对象 map；基础引用委托 gateway-api.definitions.backendRef，filters 元素为空白字符串/空对象/null、非法或超限时中断。
   入参: GRPCBackendRef 对象 map，包含 BackendRef 字段与可选 filters。
   返回值: 不含列表标记的 GRPCBackendRef YAML 字段片段。
 
@@ -18,13 +18,12 @@
     {{- include "gateway-api.definitions.grpcBackendRef" (dict "name" "svc" "port" 443 "weight" 0) }}
 */ -}}
 {{- define "gateway-api.definitions.grpcBackendRef" -}}
-  {{- $backendRef := . }}
 
   {{- /* group、kind、name、namespace、port、weight: 复用 gateway-api.definitions.backendRef 的字段校验与渲染。 */ -}}
-  {{- include "gateway-api.definitions.backendRef" $backendRef }}
+  {{- include "gateway-api.definitions.backendRef" . }}
 
-  {{- /* filters（GRPCRouteFilter array，可选）: 对象或字符串简写去空去重后最多 16 项；空结果省略。 */ -}}
-  {{- $_filtersParsed := include "base.get" (list $backendRef "filters") | fromYamlArray }}
+  {{- /* filters（GRPCRouteFilter array，可选）: 对象或字符串简写拒绝空白字符串、空对象与 null，去重后最多 16 项；空结果省略。 */ -}}
+  {{- $_filtersParsed := include "base.get" (list . "filters") | fromYamlArray }}
   {{- if eq (include "base.isFromYamlArrayError" $_filtersParsed) "true" }}
     {{- fail (printf "[gateway-api.definitions.grpcBackendRef] filters: %s" (mustFirst $_filtersParsed)) }}
   {{- end }}
@@ -32,7 +31,7 @@
   {{- range $_i, $_item := $_filtersParsed }}
     {{- if kindIs "string" $_item }}
       {{- if not (trim $_item) }}
-        {{- continue }}
+        {{- fail (printf "[gateway-api.definitions.grpcBackendRef] filters[%d]: must not be empty" $_i) }}
       {{- end }}
       {{- $_item = include "gateway-api.definitions.grpcRouteFilter.normalize" (dict "key" (printf "filters[%d]" $_i) "value" (trim $_item)) | fromYaml }}
       {{- if eq (include "base.isFromYamlError" $_item) "true" }}
@@ -41,11 +40,11 @@
 
     {{- else if kindIs "map" $_item }}
       {{- if not $_item }}
-        {{- continue }}
+        {{- fail (printf "[gateway-api.definitions.grpcBackendRef] filters[%d]: object must not be empty" $_i) }}
       {{- end }}
 
     {{- else if kindIs "invalid" $_item }}
-      {{- continue }}
+      {{- fail (printf "[gateway-api.definitions.grpcBackendRef] filters[%d]: must not be null" $_i) }}
 
     {{- else }}
       {{- fail (printf "[gateway-api.definitions.grpcBackendRef] filters[%d]: expected object or string type, got '%s'" $_i (kindOf $_item)) }}
@@ -59,7 +58,7 @@
       {{- $filters = mustAppend $filters $_rendered }}
     {{- end }}
   {{- end }}
-  {{- $filters = $filters | mustCompact | mustUniq }}
+  {{- $filters = mustUniq $filters }}
   {{- if gt (len $filters) 16 }}
     {{- fail "[gateway-api.definitions.grpcBackendRef] filters: expected at most 16 entries" }}
   {{- end }}
@@ -75,10 +74,10 @@
   行为:
     - 使用 GATEWAY.GRPC_ROUTE.BACKEND_REF_FILTERS 识别可选 filters (...) 后缀，并拆分基础引用与过滤器列表原文。
     - 基础引用委托 gateway-api.definitions.backendRef.normalize。
-    - filters 括号内按逗号拆分，忽略空项，每组委托 gateway-api.definitions.grpcRouteFilter.normalize；最多 4 组。
+    - filters 括号内按逗号拆分，含空段或空括号时中断，每组委托 gateway-api.definitions.grpcRouteFilter.normalize；最多 4 组。
     - 不校验基础引用字段与过滤器内部字段，由 gateway-api.definitions.grpcBackendRef 负责。
 
-  边界: 只解析已解码的字符串简写；后缀、基础引用、过滤器或组数非法时中断。
+  边界: 只解析已解码的字符串简写；后缀、基础引用、过滤器、空段、空括号或组数非法时中断。
 
   入参: dict，包含字段路径 key 与字符串简写 value。
   返回值: GRPCBackendRef 对象 map 的 YAML 字符串。
@@ -103,7 +102,7 @@
     {{- range $_i, $_group := $_groups }}
       {{- $_entry := trim $_group }}
       {{- if not $_entry }}
-        {{- continue }}
+        {{- fail (printf "[gateway-api.definitions.grpcBackendRef] %s.filters[%d]: must not be empty" $key $_i) }}
       {{- end }}
       {{- $_normalized := include "gateway-api.definitions.grpcRouteFilter.normalize" (dict "key" (printf "%s.filters[%d]" $key $_i) "value" $_entry) | fromYaml }}
       {{- if eq (include "base.isFromYamlError" $_normalized) "true" }}

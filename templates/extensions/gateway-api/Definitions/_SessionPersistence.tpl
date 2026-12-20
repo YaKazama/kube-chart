@@ -18,10 +18,9 @@
 */ -}}
 {{- define "gateway-api.definitions.sessionPersistence" -}}
   {{- $const := include "base.env" "" | fromYaml }}
-  {{- $sp := . }}
 
   {{- /* absoluteTimeout（Duration，可选）: 1～4 段数字+单位，最长 253 字符前的格式由常量校验；空值省略。 */ -}}
-  {{- $absoluteTimeout := include "base.string.normalize" (include "base.get" (list $sp "absoluteTimeout")) | trim }}
+  {{- $absoluteTimeout := include "base.string.normalize" (include "base.get" (list . "absoluteTimeout")) | trim }}
   {{- if $absoluteTimeout }}
     {{- if not (mustRegexMatch $const.GATEWAY.GRPC_ROUTE.DURATION $absoluteTimeout) }}
       {{- fail "[gateway-api.definitions.sessionPersistence] absoluteTimeout: expected a duration matching the Gateway API Duration format, e.g. 1h30m" }}
@@ -31,7 +30,7 @@
   {{- /* type（SessionPersistenceType，可选）: Cookie 或 Header，输入不区分大小写并归一化。 */ -}}
   {{- $allowedTypes := list "Cookie" "Header" }}
   {{- $type := "" }}
-  {{- $_typeRaw := include "base.get" (list $sp "type") }}
+  {{- $_typeRaw := include "base.get" (list . "type") }}
   {{- if $_typeRaw }}
     {{- $_typeValue := include "base.string.normalize" $_typeRaw | trim }}
     {{- if $_typeValue }}
@@ -40,7 +39,7 @@
   {{- end }}
 
   {{- /* cookie（CookieConfig，可选）: name、path、lifetimeType 均可选；空对象按无字段省略。 */ -}}
-  {{- $_cookieRaw := include "base.get" (list $sp "cookie") }}
+  {{- $_cookieRaw := include "base.get" (list . "cookie") }}
   {{- $cookie := dict }}
   {{- $cookieLifetime := "" }}
   {{- if ne (trim $_cookieRaw) "" }}
@@ -88,7 +87,7 @@
   {{- end }}
 
   {{- /* header（HeaderConfig，可选）: name 必填且为合法 HeaderName。 */ -}}
-  {{- $_headerRaw := include "base.get" (list $sp "header") }}
+  {{- $_headerRaw := include "base.get" (list . "header") }}
   {{- $header := dict }}
   {{- if ne (trim $_headerRaw) "" }}
     {{- $_headerParsed := $_headerRaw | fromYaml }}

@@ -2,11 +2,11 @@
   渲染 gateway.networking.k8s.io/v1 的 BackendTLSPolicySpec 字段片段。
 
   行为 (按 API 字段顺序):
-    - targetRefs (LocalPolicyTargetReferenceWithSectionName array，必填): 接受对象或字符串简写数组，元素可混写；字符串简写由 gateway-api.definitions.localPolicyTargetReferenceWithSectionName.normalize 归一化；去空去重后为 1～16 项，同一 target 混用整资源与 sectionName 选择时中断。
+    - targetRefs (LocalPolicyTargetReferenceWithSectionName array，必填): 接受对象或字符串简写数组，元素可混写；字符串简写由 gateway-api.definitions.localPolicyTargetReferenceWithSectionName.normalize 归一化；拒绝空白字符串、空对象与 null，去重后为 1～16 项，同一 target 混用整资源与 sectionName 选择时中断。
     - validation (BackendTLSPolicyValidation，必填): 接受对象或字符串简写；字符串简写由 gateway-api.definitions.backendTLSPolicyValidation.normalize 归一化；委托 gateway-api.definitions.backendTLSPolicyValidation 渲染。
     - options (object，可选): 字符串键值对，最多 16 项；空对象、null 或未提供时省略。
 
-  边界: 非数组、非法元素类型、数量或简写格式、字段取值非法及同一 target 选择冲突时中断；空 object、null 与空白字符串项丢弃。
+  边界: 非数组、数组元素为空白字符串/空对象/null、非法元素类型、数量或简写格式、字段取值非法及同一 target 选择冲突时中断。
   入参: 上下文 map，BackendTLSPolicySpec 字段直接位于 `.`，与 ObjectMeta 字段同层；可包含 targetRefs、validation 与 options。
   返回值: BackendTLSPolicySpec YAML 字段片段。
 
@@ -16,7 +16,7 @@
 {{- define "gateway-api.policySecurity.backendTLSPolicySpec" -}}
   {{- $const := include "base.env" "" | fromYaml }}
 
-  {{- /* targetRefs（LocalPolicyTargetReferenceWithSectionName array，必填）: 接受对象或字符串简写数组，去空去重后为 1～16 项；同一 target 混用整资源与 sectionName 选择时中断。 */ -}}
+  {{- /* targetRefs（LocalPolicyTargetReferenceWithSectionName array，必填）: 接受对象或字符串简写数组，拒绝空白字符串、空对象与 null，去重后为 1～16 项；同一 target 混用整资源与 sectionName 选择时中断。 */ -}}
   {{- $_targetRefsParsed := include "base.get" (list . "targetRefs" (dict "required" true)) | fromYamlArray }}
   {{- if eq (include "base.isFromYamlArrayError" $_targetRefsParsed) "true" }}
     {{- fail (printf "[gateway-api.policySecurity.backendTLSPolicySpec] targetRefs: %s" (mustFirst $_targetRefsParsed)) }}
@@ -26,7 +26,7 @@
   {{- range $_i, $_target := $_targetRefsParsed }}
     {{- if kindIs "string" $_target }}
       {{- if not (trim $_target) }}
-        {{- continue }}
+        {{- fail (printf "[gateway-api.policySecurity.backendTLSPolicySpec] targetRefs[%d]: must not be empty" $_i) }}
       {{- end }}
       {{- $_target = include "gateway-api.definitions.localPolicyTargetReferenceWithSectionName.normalize" (dict "key" (printf "targetRefs[%d]" $_i) "value" $_target) | fromYaml }}
       {{- if eq (include "base.isFromYamlError" $_target) "true" }}
@@ -35,11 +35,11 @@
 
     {{- else if kindIs "map" $_target }}
       {{- if not $_target }}
-        {{- continue }}
+        {{- fail (printf "[gateway-api.policySecurity.backendTLSPolicySpec] targetRefs[%d]: object must not be empty" $_i) }}
       {{- end }}
 
     {{- else if kindIs "invalid" $_target }}
-      {{- continue }}
+      {{- fail (printf "[gateway-api.policySecurity.backendTLSPolicySpec] targetRefs[%d]: must not be null" $_i) }}
 
     {{- else }}
       {{- fail (printf "[gateway-api.policySecurity.backendTLSPolicySpec] targetRefs[%d]: expected object or string type, got '%s'" $_i (kindOf $_target)) }}
@@ -59,7 +59,7 @@
     {{- end }}
     {{- $targetRefs = mustAppend $targetRefs $_ref }}
   {{- end }}
-  {{- $targetRefs = $targetRefs | mustCompact | mustUniq }}
+  {{- $targetRefs = mustUniq $targetRefs }}
   {{- if or (lt (len $targetRefs) 1) (gt (len $targetRefs) 16) }}
     {{- fail "[gateway-api.policySecurity.backendTLSPolicySpec] targetRefs: expected 1 to 16 entries" }}
   {{- end }}

@@ -15,17 +15,16 @@
     {{- include "gateway-api.definitions.httpRequestMirrorFilter" (dict "backendRef" (dict "name" "mirror" "port" 443) "percent" 50) }}
 */ -}}
 {{- define "gateway-api.definitions.httpRequestMirrorFilter" -}}
-  {{- $mirror := . }}
 
   {{- /* percent、fraction 取值: 仅用于存在性判定，后续按官方字段顺序解析与渲染。 */ -}}
-  {{- $_percentRaw := include "base.get" (list $mirror "percent" (dict "allowEmpty" false)) }}
-  {{- $_fractionRaw := include "base.get" (list $mirror "fraction") }}
+  {{- $_percentRaw := include "base.get" (list . "percent" (dict "allowEmpty" false)) }}
+  {{- $_fractionRaw := include "base.get" (list . "fraction") }}
   {{- if and (ne (trim $_percentRaw) "") (ne (trim $_fractionRaw) "") }}
     {{- fail "[gateway-api.definitions.httpRequestMirrorFilter] percent: mutually exclusive with fraction" }}
   {{- end }}
 
   {{- /* backendRef（BackendObjectReference，必填）: 仅保留 BackendObjectReference 字段并委托 gateway-api.definitions.backendRef 渲染。 */ -}}
-  {{- $_backendRefRaw := include "base.get" (list $mirror "backendRef" (dict "required" true)) }}
+  {{- $_backendRefRaw := include "base.get" (list . "backendRef" (dict "required" true)) }}
   {{- $_backendRefParsed := $_backendRefRaw | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $_backendRefParsed) "true" }}
     {{- fail "[gateway-api.definitions.httpRequestMirrorFilter] backendRef: must be object type" }}

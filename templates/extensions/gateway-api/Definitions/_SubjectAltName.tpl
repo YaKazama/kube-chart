@@ -16,16 +16,15 @@
 {{- define "gateway-api.definitions.subjectAltName" -}}
   {{- $const := include "base.env" "" | fromYaml }}
   {{- $patterns := $const.GATEWAY }}
-  {{- $alt := . }}
 
   {{- /* type（SubjectAltNameType，必填）: 指定 Subject Alternative Name 的格式。 */ -}}
   {{- $allowed := list "Hostname" "URI" }}
-  {{- $type := include "base.string.enum" (list (include "base.string.normalize" (include "base.get" (list $alt "type" (dict "required" true))) | trim) $allowed) }}
+  {{- $type := include "base.string.enum" (list (include "base.string.normalize" (include "base.get" (list . "type" (dict "required" true))) | trim) $allowed) }}
   {{- include "base.field" (list "type" $type "base.string" $allowed) }}
 
   {{- /* hostname（Hostname，条件必填）: type 为 Hostname 时必填；其他类型不输出。 */ -}}
   {{- if eq $type "Hostname" }}
-    {{- $hostname := include "base.string.normalize" (include "base.get" (list $alt "hostname" (dict "required" true))) | trim }}
+    {{- $hostname := include "base.string.normalize" (include "base.get" (list . "hostname" (dict "required" true))) | trim }}
     {{- if or (not $hostname) (gt (len $hostname) 253) (not (mustRegexMatch $patterns.HOSTNAME $hostname)) (mustRegexMatch $const.NET.IPV4 $hostname) }}
       {{- fail "[gateway-api.definitions.subjectAltName] hostname: expected a hostname up to 253 characters without IP addresses when type is Hostname, e.g. api.example.com or *.example.com" }}
     {{- end }}
@@ -33,7 +32,7 @@
 
   {{- /* uri（AbsoluteURI，条件必填）: type 为 URI 时必填；其他类型不输出。 */ -}}
   {{- else }}
-    {{- $uri := include "base.string.normalize" (include "base.get" (list $alt "uri" (dict "required" true))) | trim }}
+    {{- $uri := include "base.string.normalize" (include "base.get" (list . "uri" (dict "required" true))) | trim }}
     {{- if or (not $uri) (gt (len $uri) 253) (not (mustRegexMatch $patterns.BACKEND_TLS_POLICY.ABSOLUTE_URI $uri)) }}
       {{- fail "[gateway-api.definitions.subjectAltName] uri: expected an absolute URI up to 253 characters when type is URI, e.g. spiffe://example.com/ns/default/sa/api" }}
     {{- end }}

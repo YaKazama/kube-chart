@@ -15,11 +15,10 @@
     {{- include "gateway-api.definitions.grpcMethodMatch" (dict "type" "Exact" "service" "foo.Bar" "method" "Baz") }}
 */ -}}
 {{- define "gateway-api.definitions.grpcMethodMatch" -}}
-  {{- $methodMatch := . }}
   {{- $allowed := list "Exact" "RegularExpression" }}
 
   {{- /* type（GRPCMethodMatchType，可选）: 匹配类型枚举，输入不区分大小写并归一化。 */ -}}
-  {{- $_typeRaw := include "base.get" (list $methodMatch "type") }}
+  {{- $_typeRaw := include "base.get" (list . "type") }}
   {{- if $_typeRaw }}
     {{- $_typeValue := include "base.string.normalize" $_typeRaw | trim }}
     {{- if $_typeValue }}
@@ -29,7 +28,7 @@
   {{- end }}
 
   {{- /* service（string，可选）: 要匹配的 gRPC service，最长 1024 字符。 */ -}}
-  {{- $service := include "base.string.normalize" (include "base.get" (list $methodMatch "service")) | trim }}
+  {{- $service := include "base.string.normalize" (include "base.get" (list . "service")) | trim }}
   {{- if $service }}
     {{- if gt (len (splitList "" $service)) 1024 }}
       {{- fail "[gateway-api.definitions.grpcMethodMatch] service: expected at most 1024 characters" }}
@@ -38,7 +37,7 @@
   {{- end }}
 
   {{- /* method（string，可选）: 要匹配的 gRPC method，最长 1024 字符。 */ -}}
-  {{- $method := include "base.string.normalize" (include "base.get" (list $methodMatch "method")) | trim }}
+  {{- $method := include "base.string.normalize" (include "base.get" (list . "method")) | trim }}
   {{- if $method }}
     {{- if gt (len (splitList "" $method)) 1024 }}
       {{- fail "[gateway-api.definitions.grpcMethodMatch] method: expected at most 1024 characters" }}

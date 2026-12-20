@@ -2,12 +2,12 @@
   渲染 gateway.networking.k8s.io/v1 的 HTTPHeaderFilter 字段片段。
 
   行为 (按 API 字段顺序):
-    - set (HTTPHeader array，可选): 1～16 项；每项委托 gateway-api.definitions.httpHeader 校验并渲染；空结果省略。
-    - add (HTTPHeader array，可选): 1～16 项；每项委托 gateway-api.definitions.httpHeader 校验并渲染；空结果省略。
-    - remove (string array，可选): 1～16 项，每项为合法 header 名称；空结果省略。
+    - set (HTTPHeader array，可选): 1～16 项；每项委托 gateway-api.definitions.httpHeader 校验并渲染；拒绝空白字符串、空对象与 null；空结果省略。
+    - add (HTTPHeader array，可选): 1～16 项；每项委托 gateway-api.definitions.httpHeader 校验并渲染；拒绝空白字符串、空对象与 null；空结果省略。
+    - remove (string array，可选): 1～16 项，每项为合法 header 名称；拒绝空白字符串、空对象与 null；空结果省略。
     - 同一 HTTPHeaderFilter 内同一 header 名称（大小写不敏感）只允许出现在一个动作中一次，重复或跨动作冲突时中断。
 
-  边界: 只接收已归一化的 HTTPHeaderFilter 对象 map；数组元素去空去重后再校验数量；非数组、元素类型或字段格式非法时中断。
+  边界: 只接收已归一化的 HTTPHeaderFilter 对象 map；数组元素为空白字符串、空对象或 null 时中断；非数组、元素类型或字段格式非法时中断。
   入参: HTTPHeaderFilter 对象 map，可包含 set、add 与 remove。
   返回值: 不含父键的 HTTPHeaderFilter YAML 字段片段；全部字段为空时返回空内容。
 
@@ -16,27 +16,23 @@
 */ -}}
 {{- define "gateway-api.definitions.httpHeaderFilter" -}}
   {{- $const := include "base.env" "" | fromYaml }}
-  {{- $filter := . }}
   {{- $seen := dict }}
 
-  {{- /* set（HTTPHeader array，可选）: 对象数组去空去重后最多 16 项，校验名称唯一后渲染。 */ -}}
-  {{- $_setParsed := include "base.get" (list $filter "set") | fromYamlArray }}
+  {{- /* set（HTTPHeader array，可选）: 对象数组拒绝空白字符串、空对象与 null，去重后最多 16 项，校验名称唯一后渲染。 */ -}}
+  {{- $_setParsed := include "base.get" (list . "set") | fromYamlArray }}
   {{- if eq (include "base.isFromYamlArrayError" $_setParsed) "true" }}
     {{- fail (printf "[gateway-api.definitions.httpHeaderFilter] set: %s" (mustFirst $_setParsed)) }}
   {{- end }}
   {{- $set := list }}
   {{- range $_i, $_item := $_setParsed }}
     {{- if kindIs "string" $_item }}
-      {{- if not (trim $_item) }}
-        {{- continue }}
-      {{- end }}
       {{- fail (printf "[gateway-api.definitions.httpHeaderFilter] set[%d]: expected object type, got 'string'" $_i) }}
     {{- else if kindIs "map" $_item }}
       {{- if not $_item }}
-        {{- continue }}
+        {{- fail (printf "[gateway-api.definitions.httpHeaderFilter] set[%d]: object must not be empty" $_i) }}
       {{- end }}
     {{- else if kindIs "invalid" $_item }}
-      {{- continue }}
+      {{- fail (printf "[gateway-api.definitions.httpHeaderFilter] set[%d]: expected object type, got 'null'" $_i) }}
     {{- else }}
       {{- fail (printf "[gateway-api.definitions.httpHeaderFilter] set[%d]: expected object type, got '%s'" $_i (kindOf $_item)) }}
     {{- end }}
@@ -53,7 +49,7 @@
       {{- $set = mustAppend $set $_header }}
     {{- end }}
   {{- end }}
-  {{- $set = $set | mustCompact | mustUniq }}
+  {{- $set = mustUniq $set }}
   {{- if gt (len $set) 16 }}
     {{- fail "[gateway-api.definitions.httpHeaderFilter] set: expected at most 16 entries" }}
   {{- end }}
@@ -61,24 +57,21 @@
     {{- include "base.field" (list "set" $set "base.slice") }}
   {{- end }}
 
-  {{- /* add（HTTPHeader array，可选）: 对象数组去空去重后最多 16 项，校验名称唯一后渲染。 */ -}}
-  {{- $_addParsed := include "base.get" (list $filter "add") | fromYamlArray }}
+  {{- /* add（HTTPHeader array，可选）: 对象数组拒绝空白字符串、空对象与 null，去重后最多 16 项，校验名称唯一后渲染。 */ -}}
+  {{- $_addParsed := include "base.get" (list . "add") | fromYamlArray }}
   {{- if eq (include "base.isFromYamlArrayError" $_addParsed) "true" }}
     {{- fail (printf "[gateway-api.definitions.httpHeaderFilter] add: %s" (mustFirst $_addParsed)) }}
   {{- end }}
   {{- $add := list }}
   {{- range $_i, $_item := $_addParsed }}
     {{- if kindIs "string" $_item }}
-      {{- if not (trim $_item) }}
-        {{- continue }}
-      {{- end }}
       {{- fail (printf "[gateway-api.definitions.httpHeaderFilter] add[%d]: expected object type, got 'string'" $_i) }}
     {{- else if kindIs "map" $_item }}
       {{- if not $_item }}
-        {{- continue }}
+        {{- fail (printf "[gateway-api.definitions.httpHeaderFilter] add[%d]: object must not be empty" $_i) }}
       {{- end }}
     {{- else if kindIs "invalid" $_item }}
-      {{- continue }}
+      {{- fail (printf "[gateway-api.definitions.httpHeaderFilter] add[%d]: expected object type, got 'null'" $_i) }}
     {{- else }}
       {{- fail (printf "[gateway-api.definitions.httpHeaderFilter] add[%d]: expected object type, got '%s'" $_i (kindOf $_item)) }}
     {{- end }}
@@ -95,7 +88,7 @@
       {{- $add = mustAppend $add $_header }}
     {{- end }}
   {{- end }}
-  {{- $add = $add | mustCompact | mustUniq }}
+  {{- $add = mustUniq $add }}
   {{- if gt (len $add) 16 }}
     {{- fail "[gateway-api.definitions.httpHeaderFilter] add: expected at most 16 entries" }}
   {{- end }}
@@ -103,8 +96,8 @@
     {{- include "base.field" (list "add" $add "base.slice") }}
   {{- end }}
 
-  {{- /* remove（string array，可选）: 字符串数组去空去重后最多 16 项，每项为合法 header 名称并校验名称唯一。 */ -}}
-  {{- $_removeParsed := include "base.get" (list $filter "remove") | fromYamlArray }}
+  {{- /* remove（string array，可选）: 字符串数组拒绝空白字符串、空对象与 null，去重后最多 16 项，每项为合法 header 名称并校验名称唯一。 */ -}}
+  {{- $_removeParsed := include "base.get" (list . "remove") | fromYamlArray }}
   {{- if eq (include "base.isFromYamlArrayError" $_removeParsed) "true" }}
     {{- fail (printf "[gateway-api.definitions.httpHeaderFilter] remove: %s" (mustFirst $_removeParsed)) }}
   {{- end }}
@@ -114,15 +107,12 @@
     {{- if kindIs "string" $_item }}
       {{- $name = trim $_item }}
       {{- if not $name }}
-        {{- continue }}
+        {{- fail (printf "[gateway-api.definitions.httpHeaderFilter] remove[%d]: must not be empty" $_i) }}
       {{- end }}
     {{- else if kindIs "map" $_item }}
-      {{- if not $_item }}
-        {{- continue }}
-      {{- end }}
       {{- fail (printf "[gateway-api.definitions.httpHeaderFilter] remove[%d]: expected string type, got 'map'" $_i) }}
     {{- else if kindIs "invalid" $_item }}
-      {{- continue }}
+      {{- fail (printf "[gateway-api.definitions.httpHeaderFilter] remove[%d]: expected string type, got 'null'" $_i) }}
     {{- else }}
       {{- fail (printf "[gateway-api.definitions.httpHeaderFilter] remove[%d]: expected string type, got '%s'" $_i (kindOf $_item)) }}
     {{- end }}
@@ -136,7 +126,7 @@
     {{- $_ := set $seen $_key "remove" }}
     {{- $remove = mustAppend $remove $name }}
   {{- end }}
-  {{- $remove = $remove | mustCompact | mustUniq }}
+  {{- $remove = mustUniq $remove }}
   {{- if gt (len $remove) 16 }}
     {{- fail "[gateway-api.definitions.httpHeaderFilter] remove: expected at most 16 entries" }}
   {{- end }}

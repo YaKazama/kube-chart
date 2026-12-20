@@ -15,11 +15,10 @@
 */ -}}
 {{- define "gateway-api.definitions.grpcHeaderMatch" -}}
   {{- $const := include "base.env" "" | fromYaml }}
-  {{- $match := . }}
   {{- $allowed := list "Exact" "RegularExpression" }}
 
   {{- /* type（GRPCHeaderMatchType，可选）: 匹配类型枚举，输入不区分大小写并归一化。 */ -}}
-  {{- $_typeRaw := include "base.get" (list $match "type") }}
+  {{- $_typeRaw := include "base.get" (list . "type") }}
   {{- if $_typeRaw }}
     {{- $_typeValue := include "base.string.normalize" $_typeRaw | trim }}
     {{- if $_typeValue }}
@@ -29,14 +28,14 @@
   {{- end }}
 
   {{- /* name（GRPCHeaderName，必填）: 合法 header 名称，最长 256 字符。 */ -}}
-  {{- $name := include "base.string.normalize" (include "base.get" (list $match "name" (dict "required" true))) | trim }}
+  {{- $name := include "base.string.normalize" (include "base.get" (list . "name" (dict "required" true))) | trim }}
   {{- if or (not $name) (gt (len (splitList "" $name)) 256) (not (mustRegexMatch $const.GATEWAY.GRPC_ROUTE.HEADER_NAME $name)) }}
     {{- fail "[gateway-api.definitions.grpcHeaderMatch] name: expected a valid header name of 1 to 256 characters" }}
   {{- end }}
   {{- include "base.field" (list "name" (quote $name) "base.rawString") }}
 
   {{- /* value（string，必填）: 去除首尾空白后 1～4096 字符。 */ -}}
-  {{- $value := include "base.string.normalize" (include "base.get" (list $match "value" (dict "required" true))) | trim }}
+  {{- $value := include "base.string.normalize" (include "base.get" (list . "value" (dict "required" true))) | trim }}
   {{- if or (not $value) (gt (len (splitList "" $value)) 4096) }}
     {{- fail "[gateway-api.definitions.grpcHeaderMatch] value: expected a value of 1 to 4096 characters" }}
   {{- end }}

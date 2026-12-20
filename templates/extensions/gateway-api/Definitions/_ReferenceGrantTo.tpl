@@ -15,11 +15,10 @@
 */ -}}
 {{- define "gateway-api.definitions.referenceGrantTo" -}}
   {{- $patterns := (include "base.env" "" | fromYaml).GATEWAY }}
-  {{- $ref := . }}
 
   {{- /* group（Group，必填）: 显式空字符串或 DNS 子域名；非空值转小写。 */ -}}
-  {{- $_groupDirect := or (and (hasKey $ref "group") (ne (kindOf (get $ref "group")) "invalid")) (and (hasKey $ref "groupAlias") (ne (kindOf (get $ref "groupAlias")) "invalid")) }}
-  {{- $_group := include "base.get" (list $ref "group" (dict "required" (not $_groupDirect))) }}
+  {{- $_groupDirect := or (and (hasKey . "group") (ne (kindOf (get . "group")) "invalid")) (and (hasKey . "groupAlias") (ne (kindOf (get . "groupAlias")) "invalid")) }}
+  {{- $_group := include "base.get" (list . "group" (dict "required" (not $_groupDirect))) }}
   {{- $group := include "base.string.normalize" $_group | trim | lower }}
   {{- if $_group }}
     {{- if or (gt (len $group) 253) (not (mustRegexMatch $patterns.SECTION_NAME $group)) }}
@@ -29,16 +28,16 @@
   {{- include "base.field" (list "group" (quote $group) "base.rawString") }}
 
   {{- /* kind（Kind，必填）: 被引用的资源类型。 */ -}}
-  {{- $kind := include "base.string.normalize" (include "base.get" (list $ref "kind" (dict "required" true))) | trim }}
+  {{- $kind := include "base.string.normalize" (include "base.get" (list . "kind" (dict "required" true))) | trim }}
   {{- if not (mustRegexMatch $patterns.KIND $kind) }}
     {{- fail "[gateway-api.definitions.referenceGrantTo] kind: expected 1 to 63 letters, digits or internal hyphens starting with a letter, e.g. Service" }}
   {{- end }}
   {{- include "base.field" (list "kind" (quote $kind) "base.rawString") }}
 
   {{- /* name（ObjectName，可选）: 被引用的资源名称；缺失或 null 时省略。 */ -}}
-  {{- $_nameDirect := or (and (hasKey $ref "name") (ne (kindOf (get $ref "name")) "invalid")) (and (hasKey $ref "nameAlias") (ne (kindOf (get $ref "nameAlias")) "invalid")) }}
+  {{- $_nameDirect := or (and (hasKey . "name") (ne (kindOf (get . "name")) "invalid")) (and (hasKey . "nameAlias") (ne (kindOf (get . "nameAlias")) "invalid")) }}
   {{- if $_nameDirect }}
-    {{- $name := include "base.string.normalize" (include "base.get" (list $ref "name" (dict "required" true))) | trim }}
+    {{- $name := include "base.string.normalize" (include "base.get" (list . "name" (dict "required" true))) | trim }}
     {{- if or (not $name) (gt (len (splitList "" $name)) 253) }}
       {{- fail "[gateway-api.definitions.referenceGrantTo] name: expected 1 to 253 characters" }}
     {{- end }}

@@ -2,13 +2,13 @@
   渲染 gateway.networking.k8s.io/v1 的 TCPRouteSpec。
 
   行为 (按 API 字段顺序):
-    - parentRefs (ParentReference array，可选): 接受 ParentReference 对象或字符串简写，委托 gateway-api.definitions.parentReference，校验同一父资源的选择组合；重复选择器去重并保留首次出现；空值按未设置省略；最多 32 项。
+    - parentRefs (ParentReference array，可选): 接受 ParentReference 对象或字符串简写，委托 gateway-api.definitions.parentReference，校验同一父资源的选择组合；重复选择器去重并保留首次出现；拒绝空白字符串、空对象与 null；空值按未设置省略；最多 32 项。
     - useDefaultGateways (GatewayDefaultScope，可选): All 请求默认网关，None 或省略表示不请求。
     - rules (TCPRouteRule array，必填): 接受单条规则简写或单元素数组；归一化后固定输出单条规则。
       - name (SectionName，可选): 规则名允许单个标签或点分标签，如 tcp、tcp.example.com。
-      - backendRefs (BackendRef array，必填): 1～16 项；字符串简写或对象元素归一化后委托 gateway-api.definitions.backendRef，空项丢弃并去重。
+      - backendRefs (BackendRef array，必填): 1～16 项；字符串简写或对象元素归一化后委托 gateway-api.definitions.backendRef，拒绝空白字符串、空对象与 null，去重后 1～16 项。
 
-  边界: 非法类型、数量、引用、选择组合或枚举中断渲染。
+  边界: 非法类型、数量、引用、选择组合、枚举或数组元素为空白字符串/空对象/null 中断渲染。
   入参: 上下文 map，TCPRouteSpec 字段直接位于 `.`，与 ObjectMeta 字段同层；可包含 parentRefs、useDefaultGateways 与 rules。
   返回值: TCPRouteSpec YAML 字段片段。
 
@@ -18,7 +18,7 @@
 {{- define "gateway-api.routing.tcpRouteSpec" -}}
   {{- $const := include "base.env" "" | fromYaml }}
 
-  {{- /* parentRefs（ParentReference array，可选）: 接受 ParentReference 对象或字符串简写，去空去重后最多 32 项；同一父资源的选择字段使用不一致时中断。 */ -}}
+  {{- /* parentRefs（ParentReference array，可选）: 接受 ParentReference 对象或字符串简写，拒绝空白字符串、空对象与 null，去重后最多 32 项；同一父资源的选择字段使用不一致时中断。 */ -}}
   {{- $_parents := include "base.get" (list . "parentRefs") | fromYamlArray }}
   {{- if eq (include "base.isFromYamlArrayError" $_parents) "true" }}
     {{- fail (printf "[gateway-api.routing.tcpRouteSpec] parentRefs: %s" (mustFirst $_parents)) }}
@@ -30,7 +30,7 @@
     {{- range $_i, $_parent := $_parents }}
       {{- if kindIs "string" $_parent }}
         {{- if not (trim $_parent) }}
-          {{- continue }}
+          {{- fail (printf "[gateway-api.routing.tcpRouteSpec] parentRefs[%d]: must not be empty" $_i) }}
         {{- end }}
         {{- $_parent = include "gateway-api.definitions.parentReference.normalize" (dict "key" (printf "parentRefs[%d]" $_i) "value" $_parent) | fromYaml }}
         {{- if eq (include "base.isFromYamlError" $_parent) "true" }}
@@ -39,11 +39,11 @@
 
       {{- else if kindIs "map" $_parent }}
         {{- if not $_parent }}
-          {{- continue }}
+          {{- fail (printf "[gateway-api.routing.tcpRouteSpec] parentRefs[%d]: object must not be empty" $_i) }}
         {{- end }}
 
       {{- else if kindIs "invalid" $_parent }}
-        {{- continue }}
+        {{- fail (printf "[gateway-api.routing.tcpRouteSpec] parentRefs[%d]: must not be null" $_i) }}
 
       {{- else }}
         {{- fail (printf "[gateway-api.routing.tcpRouteSpec] parentRefs[%d]: expected object or string type, got '%s'" $_i (kindOf $_parent)) }}
@@ -75,7 +75,7 @@
       {{- $parentRefs = mustAppend $parentRefs $_ref }}
     {{- end }}
   {{- end }}
-  {{- $parentRefs = $parentRefs | mustCompact | mustUniq }}
+  {{- $parentRefs = mustUniq $parentRefs }}
   {{- if gt (len $parentRefs) 32 }}
     {{- fail "[gateway-api.routing.tcpRouteSpec] parentRefs: expected at most 32 entries" }}
   {{- end }}
@@ -131,7 +131,7 @@
     {{- $_ := set $normalized "name" $name }}
   {{- end }}
 
-  {{- /* backendRefs（BackendRef array，必填）: 规则简写中的后端字符串先归一化；数组写法只接受对象；去空去重后 1～16 项。 */ -}}
+  {{- /* backendRefs（BackendRef array，必填）: 规则简写中的后端字符串先归一化；数组写法只接受对象；拒绝空白字符串、空对象与 null，去重后 1～16 项。 */ -}}
   {{- $_backends := include "base.get" (list $rule "backendRefs" (dict "required" true)) | fromYamlArray }}
   {{- if eq (include "base.isFromYamlArrayError" $_backends) "true" }}
     {{- fail (printf "[gateway-api.routing.tcpRouteSpec] rules[0].backendRefs: %s" (mustFirst $_backends)) }}
@@ -143,7 +143,7 @@
         {{- fail (printf "[gateway-api.routing.tcpRouteSpec] rules[0].backendRefs[%d]: expected object" $_i) }}
       {{- end }}
       {{- if not (trim $_backend) }}
-        {{- continue }}
+        {{- fail (printf "[gateway-api.routing.tcpRouteSpec] rules[0].backendRefs[%d]: must not be empty" $_i) }}
       {{- end }}
       {{- $_backend = include "gateway-api.definitions.backendRef.normalize" (dict "key" (printf "rules[0].backendRefs[%d]" $_i) "value" $_backend) | fromYaml }}
       {{- if eq (include "base.isFromYamlError" $_backend) "true" }}
@@ -152,11 +152,11 @@
 
     {{- else if kindIs "map" $_backend }}
       {{- if not $_backend }}
-        {{- continue }}
+        {{- fail (printf "[gateway-api.routing.tcpRouteSpec] rules[0].backendRefs[%d]: object must not be empty" $_i) }}
       {{- end }}
 
     {{- else if kindIs "invalid" $_backend }}
-      {{- continue }}
+      {{- fail (printf "[gateway-api.routing.tcpRouteSpec] rules[0].backendRefs[%d]: must not be null" $_i) }}
 
     {{- else }}
       {{- fail (printf "[gateway-api.routing.tcpRouteSpec] rules[0].backendRefs[%d]: expected object" $_i) }}
@@ -168,7 +168,7 @@
     {{- end }}
     {{- $backendRefs = mustAppend $backendRefs $_ref }}
   {{- end }}
-  {{- $backendRefs = $backendRefs | mustCompact | mustUniq }}
+  {{- $backendRefs = mustUniq $backendRefs }}
   {{- if or (lt (len $backendRefs) 1) (gt (len $backendRefs) 16) }}
     {{- fail "[gateway-api.routing.tcpRouteSpec] rules[0].backendRefs: expected 1 to 16 entries" }}
   {{- end }}

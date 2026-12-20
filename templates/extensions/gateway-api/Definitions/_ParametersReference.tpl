@@ -16,11 +16,10 @@
 */ -}}
 {{- define "gateway-api.definitions.parametersReference" -}}
   {{- $patterns := (include "base.env" "" | fromYaml).GATEWAY }}
-  {{- $ref := . }}
 
   {{- /* group（Group，必填）: 显式空字符串指向核心 API 组；非空值按 DNS 子域名校验并转小写。 */ -}}
-  {{- $_groupDirect := or (and (hasKey $ref "group") (ne (kindOf (get $ref "group")) "invalid")) (and (hasKey $ref "groupAlias") (ne (kindOf (get $ref "groupAlias")) "invalid")) }}
-  {{- $_group := include "base.get" (list $ref "group" (dict "required" (not $_groupDirect))) }}
+  {{- $_groupDirect := or (and (hasKey . "group") (ne (kindOf (get . "group")) "invalid")) (and (hasKey . "groupAlias") (ne (kindOf (get . "groupAlias")) "invalid")) }}
+  {{- $_group := include "base.get" (list . "group" (dict "required" (not $_groupDirect))) }}
   {{- $group := include "base.string.normalize" $_group | trim | lower }}
   {{- if $_group }}
     {{- if or (gt (len $group) 253) (not (mustRegexMatch $patterns.SECTION_NAME $group)) }}
@@ -30,23 +29,23 @@
   {{- include "base.field" (list "group" (quote $group) "base.rawString") }}
 
   {{- /* kind（Kind，必填）: 被引用的资源类型。 */ -}}
-  {{- $kind := include "base.string.normalize" (include "base.get" (list $ref "kind" (dict "required" true))) | trim }}
+  {{- $kind := include "base.string.normalize" (include "base.get" (list . "kind" (dict "required" true))) | trim }}
   {{- if not (mustRegexMatch $patterns.KIND $kind) }}
     {{- fail "[gateway-api.definitions.parametersReference] kind: expected 1 to 63 letters, digits or internal hyphens starting with a letter, e.g. ConfigMap" }}
   {{- end }}
   {{- include "base.field" (list "kind" (quote $kind) "base.rawString") }}
 
   {{- /* name（string，必填）: 被引用的资源名称。 */ -}}
-  {{- $name := include "base.string.normalize" (include "base.get" (list $ref "name" (dict "required" true))) | trim }}
+  {{- $name := include "base.string.normalize" (include "base.get" (list . "name" (dict "required" true))) | trim }}
   {{- if or (not $name) (gt (len (splitList "" $name)) 253) }}
     {{- fail "[gateway-api.definitions.parametersReference] name: expected 1 to 253 characters" }}
   {{- end }}
   {{- include "base.field" (list "name" (quote $name) "base.rawString") }}
 
   {{- /* namespace（Namespace，可选）: 被引用资源所在命名空间；缺失或 null 时省略。 */ -}}
-  {{- $_namespaceDirect := or (and (hasKey $ref "namespace") (ne (kindOf (get $ref "namespace")) "invalid")) (and (hasKey $ref "namespaceAlias") (ne (kindOf (get $ref "namespaceAlias")) "invalid")) }}
+  {{- $_namespaceDirect := or (and (hasKey . "namespace") (ne (kindOf (get . "namespace")) "invalid")) (and (hasKey . "namespaceAlias") (ne (kindOf (get . "namespaceAlias")) "invalid")) }}
   {{- if $_namespaceDirect }}
-    {{- $_namespace := include "base.get" (list $ref "namespace") }}
+    {{- $_namespace := include "base.get" (list . "namespace") }}
     {{- $namespace := include "base.string.normalize" $_namespace | trim | lower }}
     {{- if or (not $namespace) (gt (len $namespace) 63) (not (mustRegexMatch $patterns.NAMESPACE $namespace)) }}
       {{- fail "[gateway-api.definitions.parametersReference] namespace: expected a single DNS label of 1 to 63 characters, e.g. default" }}

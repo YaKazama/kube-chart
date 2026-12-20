@@ -14,17 +14,16 @@
 */ -}}
 {{- define "gateway-api.definitions.httpHeader" -}}
   {{- $const := include "base.env" "" | fromYaml }}
-  {{- $header := . }}
 
   {{- /* name（HTTPHeaderName，必填）: 合法 header 名称，最长 256 字符。 */ -}}
-  {{- $name := include "base.string.normalize" (include "base.get" (list $header "name" (dict "required" true))) | trim }}
+  {{- $name := include "base.string.normalize" (include "base.get" (list . "name" (dict "required" true))) | trim }}
   {{- if or (not $name) (gt (len (splitList "" $name)) 256) (not (mustRegexMatch $const.GATEWAY.GRPC_ROUTE.HEADER_NAME $name)) }}
     {{- fail "[gateway-api.definitions.httpHeader] name: expected a valid header name of 1 to 256 characters" }}
   {{- end }}
   {{- include "base.field" (list "name" (quote $name) "base.rawString") }}
 
   {{- /* value（string，必填）: 去除首尾空白后 1～4096 字符。 */ -}}
-  {{- $value := include "base.string.normalize" (include "base.get" (list $header "value" (dict "required" true))) | trim }}
+  {{- $value := include "base.string.normalize" (include "base.get" (list . "value" (dict "required" true))) | trim }}
   {{- if or (not $value) (gt (len (splitList "" $value)) 4096) }}
     {{- fail "[gateway-api.definitions.httpHeader] value: expected a value of 1 to 4096 characters" }}
   {{- end }}

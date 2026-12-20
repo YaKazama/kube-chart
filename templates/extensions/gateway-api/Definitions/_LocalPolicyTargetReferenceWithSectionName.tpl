@@ -16,11 +16,10 @@
 */ -}}
 {{- define "gateway-api.definitions.localPolicyTargetReferenceWithSectionName" -}}
   {{- $patterns := (include "base.env" "" | fromYaml).GATEWAY }}
-  {{- $ref := . }}
 
   {{- /* group（Group，必填）: 显式空字符串指向核心 API 组；非空值按 DNS 子域名校验并转小写。 */ -}}
-  {{- $_groupDirect := or (and (hasKey $ref "group") (ne (kindOf (get $ref "group")) "invalid")) (and (hasKey $ref "groupAlias") (ne (kindOf (get $ref "groupAlias")) "invalid")) }}
-  {{- $_group := include "base.get" (list $ref "group" (dict "required" (not $_groupDirect))) }}
+  {{- $_groupDirect := or (and (hasKey . "group") (ne (kindOf (get . "group")) "invalid")) (and (hasKey . "groupAlias") (ne (kindOf (get . "groupAlias")) "invalid")) }}
+  {{- $_group := include "base.get" (list . "group" (dict "required" (not $_groupDirect))) }}
   {{- $group := include "base.string.normalize" $_group | trim | lower }}
   {{- if $_group }}
     {{- if or (gt (len $group) 253) (not (mustRegexMatch $patterns.SECTION_NAME $group)) }}
@@ -30,22 +29,22 @@
   {{- include "base.field" (list "group" (quote $group) "base.rawString") }}
 
   {{- /* kind（Kind，必填）: 被引用的资源类型。 */ -}}
-  {{- $kind := include "base.string.normalize" (include "base.get" (list $ref "kind" (dict "required" true))) | trim }}
+  {{- $kind := include "base.string.normalize" (include "base.get" (list . "kind" (dict "required" true))) | trim }}
   {{- if not (mustRegexMatch $patterns.KIND $kind) }}
     {{- fail "[gateway-api.definitions.localPolicyTargetReferenceWithSectionName] kind: expected 1 to 63 letters, digits or internal hyphens starting with a letter, e.g. Service" }}
   {{- end }}
   {{- include "base.field" (list "kind" (quote $kind) "base.rawString") }}
 
   {{- /* name（ObjectName，必填）: 被引用的资源名称。 */ -}}
-  {{- $name := include "base.string.normalize" (include "base.get" (list $ref "name" (dict "required" true))) | trim }}
+  {{- $name := include "base.string.normalize" (include "base.get" (list . "name" (dict "required" true))) | trim }}
   {{- if or (not $name) (gt (len (splitList "" $name)) 253) }}
     {{- fail "[gateway-api.definitions.localPolicyTargetReferenceWithSectionName] name: expected 1 to 253 characters" }}
   {{- end }}
   {{- include "base.field" (list "name" (quote $name) "base.rawString") }}
 
   {{- /* sectionName（SectionName，可选）: 目标资源中的分区名称。 */ -}}
-  {{- $_section := include "base.get" (list $ref "sectionName") }}
-  {{- if or $_section (hasKey $ref "sectionName") }}
+  {{- $_section := include "base.get" (list . "sectionName") }}
+  {{- if or $_section (hasKey . "sectionName") }}
     {{- $section := include "base.string.normalize" $_section | trim | lower }}
     {{- if or (gt (len $section) 253) (not (mustRegexMatch $patterns.SECTION_NAME $section)) }}
       {{- fail "[gateway-api.definitions.localPolicyTargetReferenceWithSectionName] sectionName: expected a DNS subdomain of 1 to 253 characters, e.g. https or https.example.com" }}
