@@ -467,6 +467,32 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `ports` 可选；元素为 EndpointPort map 或 `<port>[/protocol][#name][@appProtocol]` 简写。`port` 必填且为 1–65535；`protocol` 为 `SCTP`/`TCP`/`UDP`；`name` 为 DNS_LABEL；`appProtocol` 为 Kubernetes label 语法；超过 100 项时中断；为空时不输出。
 - 输出顺序为 `apiVersion → kind → addressType → endpoints → metadata → ports`；Endpoint 内固定为 `addresses → conditions → deprecatedTopology → hints → hostname → nodeName → targetRef → zone`；EndpointPort 内固定为 `appProtocol → name → port → protocol`；不输出 `status`。
 
+## `gateway-api.infrastructure.gatewayClass`
+
+[`GatewayClass.yaml`](GatewayClass.yaml) 是 `gateway-api.infrastructure.gatewayClass` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.GatewayClass`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.GatewayClass -}}
+{{- include "gateway-api.infrastructure.gatewayClass" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态：ObjectMeta 字段与 `controllerName`、`parametersRef`、`description` 同层书写，不需要 `metadata`、`spec` 外层包装；模板固定输出 `gateway.networking.k8s.io/v1` `GatewayClass`，不输出 `status`。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，缺少 `name` 时可用 `generateName`；元数据非法或为空时中断。
+- GatewayClass 为集群级资源，`metadata` 不输出 `namespace`，输入 `namespace` 被忽略。
+- `controllerName` 必填，去除首尾空白后须为 1～253 字符的域前缀路径（如 `example.net/gateway-controller`），保留原拼写；缺失、类型非法、为空、格式或长度不符时中断。
+- `parametersRef` 可选，接受 ParametersReference 对象或 `<name>[#namespace]/<kind>/<group>` 字符串简写，二者等价且可任选；缺失、`null` 或仅空白字符串时省略，空对象、其他类型或简写格式不匹配时中断。
+- `parametersRef` 字符串简写中 `group` 段必填，为空字符串（核心 API 组）时使用尾随空段（如 `params/ConfigMap/`），`#namespace` 可选（如 `params#infra/ConfigMap/`）。
+- `ParametersReference` 字段遵循 Gateway API v1.7 约束：`group` 必填且允许空字符串或 DNS 子域名（最长 253 字符），非空值转小写；`kind` 必填，1～63 字符、字母开头且仅含字母、数字与内部连字符，保留原拼写；`name` 必填，1～253 字符，保留原拼写；`namespace` 可选，1～63 字符的单个 DNS 标签，非空值转小写；必填缺失、类型非法、超长或格式不符时中断。
+- `description` 可选，去除首尾空白后最长 64 字符；缺失、`null`、空字符串或仅空白时省略，类型非法或超过 64 字符时中断。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`spec` 内按 map 键字典序输出（`controllerName → description → parametersRef`）；`parametersRef` 内为 `group → kind → name → namespace`；不输出 `status`。
+
 ## `gateway-api.policySecurity.backendTLSPolicy`
 
 [`BackendTLSPolicy.yaml`](BackendTLSPolicy.yaml) 是 `gateway-api.policySecurity.backendTLSPolicy` 的 values 数据结构参考，按上述约定只声明类型。

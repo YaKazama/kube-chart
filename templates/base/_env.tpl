@@ -247,6 +247,11 @@ GATEWAY:
     ABSOLUTE_URI: '^(([^:/?#]+):)(//([^/?#]*))([^?#]*)(\?([^#]*))?(#(.*))?$'
     # BackendTLSPolicySpec.options 键的 AnnotationKey 格式：可选 DNS 子域前缀与 1～63 字符标签。
     ANNOTATION_KEY: '^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?([A-Za-z0-9][-A-Za-z0-9_.]{0,61})?[A-Za-z0-9]$'
+  GATEWAY_CLASS:
+    # GatewayController 域名前缀路径：首段 DNS 子域名，斜杠后为允许的路径字符；总长 253 由调用方校验。
+    CONTROLLER: '^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*\/[A-Za-z0-9\/\-._~%!$&''()*+,;=:]+$'
+    # parametersRef 字符串简写：<name>[#namespace]/<kind>/<group>，依次捕获 name、可选 namespace、kind 与 group；group 允许尾随空段。
+    PARAMETERS_REF: '^(?i:([^\s/#,]{1,253})(?:#([a-z0-9-]{1,63}))?/([a-z][a-z0-9-]{0,62})/([a-z0-9.-]{0,253}))$'
 API_GROUP:
   GROUP_VERSION_DISCOVERY: "^(\\S+\\/\\S+) +([a-z0-9][a-z0-9.]*)$"
   SERVER_ADDRESS_BY_CLIENT_CIDR: "^((?:[0-9]{1,3}\\.){3}[0-9]{1,3}(?:/\\d{1,2})?)\\s+(\\S+)$"
