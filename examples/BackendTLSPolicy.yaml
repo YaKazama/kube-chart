@@ -1,0 +1,93 @@
+# kube-chart / examples / BackendTLSPolicy.yaml
+# `gateway-api.policySecurity.backendTLSPolicy` 的 values 结构参考。文件末尾有两份等价的可复制示例。
+# Gateway API v1.7 https://gateway-api.sigs.k8s.io/reference/api-spec/1.7/spec/#backendtlspolicy
+#
+# 在父 Chart 中用局部上下文调用模板，保留 .Values、.Chart 和 .Release。
+#   {{- $ctx := omit . "Context" -}}
+#   {{- $_ := set $ctx "Context" .Values.BackendTLSPolicy -}}
+#   {{- include "gateway-api.policySecurity.backendTLSPolicy" $ctx -}}
+#
+# 模板自动生成 apiVersion 和 kind。targetRefs、validation、options 与元数据字段同层书写，不需要 metadata 或 spec 外层键。
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+BackendTLSPolicy:
+  # 通常填写 name。fullname 优先于 name，缺少 name 时可用 generateName 生成名称。
+  # fullname: <string>
+  name: <string>
+  # generateName: <string>
+  namespace: <string>             # 可选，默认 default
+  labels:                         # 可选，标签值必须为字符串
+    <string>: <string>
+  # helmLabels: <boolean>         # 可选，添加 Helm 标准标签
+  # justNameLabel: <boolean>      # 可选，仅输出 name 标签
+  annotations:                    # 可选，注解值必须为字符串
+    <string>: <string>
+
+  # targetRefs 必填，只接受数组，1～16 项。每项可写为字符串或下列对象，二者可混写。
+  # 空白字符串、空对象与 null 元素会被丢弃，归一化后等价的声明去重并保留首次出现；
+  # 去空去重后为空或超过 16 项时中断。
+  # 字符串简写：<name>[#sectionName]/<kind>/<group>。kind 与 group 必填；
+  # group 为空字符串（核心 API 组）时使用尾随空段，如 "backend/Service/"。
+  # 同一 target（group、kind、name 相同）不得混用整资源与 sectionName 选择；不同 sectionName 可并存。
+  targetRefs:
+    - group: <string>             # 必填，允许空字符串（核心 API 组），如 gateway.networking.k8s.io
+      kind: <string>              # 必填，如 Service
+      name: <string>              # 必填，如 backend
+      sectionName: <string>       # 可选，目标资源中的分区名，如 https
+
+  # validation 必填。可写为字符串简写或下列对象。
+  # 字符串简写：
+  #   <hostname>[@wellKnownCACertificates][ subject (<type>:<hostname|uri>, ...)]
+  #   <hostname>@(<group>/<kind>/<name>, ...)[ subject (<type>:<hostname|uri>, ...)]
+  # @System 映射到 wellKnownCACertificates；@(...) 映射到 caCertificateRefs。
+  # subject 为固定界定词，前后用空白分隔；括号内为逗号分隔的 <type>:<hostname|uri> 列表。
+  validation:
+    # caCertificateRefs 与 wellKnownCACertificates 互斥必填：恰有一个生效。
+    # caCertificateRefs 可选，最多 8 项，只接受对象数组；空项丢弃并去重，空结果省略。
+    # 简写引用为 <group>/<kind>/<name>，group 允许空首段表示核心 API 组，如 /ConfigMap/ca。
+    caCertificateRefs:
+      - group: <string>           # 必填，允许空字符串（核心 API 组）
+        kind: <string>            # 必填，如 ConfigMap
+        name: <string>            # 必填，如 ca
+    # wellKnownCACertificates 只接受枚举值 System，忽略大小写；与 caCertificateRefs 互斥。
+    wellKnownCACertificates: <string>
+    # hostname 必填，1～253 字符的精确主机名，不接受 IP 地址或通配符。
+    hostname: <string>
+    # subjectAltNames 可选，最多 5 项，只接受对象数组；空项丢弃并去重，空结果省略。
+    # type 必填，枚举 Hostname | URI（忽略大小写）；
+    # type 为 Hostname 时 hostname 必填并忽略 uri；type 为 URI 时 uri 必填并忽略 hostname。
+    subjectAltNames:
+      - type: <string>            # 必填，Hostname | URI
+        hostname: <string>        # 条件必填，type 为 Hostname 时使用，支持单个通配符首标签
+        uri: <string>             # 条件必填，type 为 URI 时使用，如 spiffe://cluster.example.com/ns/default/sa/api
+
+  # options 可选，字符串键值对象，最多 16 项；空对象、null 或未提供时省略。
+  # 键为 1～253 字符的 AnnotationKey，值为不超过 4096 字符的字符串。
+  options:
+    <string>: <string>
+
+# 后端 TLS 校验示例
+# 从下列两段中任选一段，去掉行首的注释后放入 values.yaml。
+# 假设 apps 命名空间中的 BackendTLSPolicy 对 backend Service 使用系统 CA 校验 api.example.com。
+#
+# 字符串简写
+# BackendTLSPolicy:
+#   name: backend-tls
+#   namespace: apps
+#   targetRefs:
+#     - "backend/Service/"
+#   validation: "api.example.com@System subject (Hostname:api.example.com)"
+#
+# 原生对象
+# BackendTLSPolicy:
+#   name: backend-tls
+#   namespace: apps
+#   targetRefs:
+#     - group: ""
+#       kind: Service
+#       name: backend
+#   validation:
+#     wellKnownCACertificates: System
+#     hostname: api.example.com
+#     subjectAltNames:
+#       - type: Hostname
+#         hostname: api.example.com

@@ -232,6 +232,21 @@ GATEWAY:
   REFERENCE_GRANT:
     FROM: '^(?i:([a-z0-9.-]{0,253})/([a-z][a-z0-9-]{0,62})/([a-z0-9-]{1,63}))$'
     TO: '^(?i:([a-z0-9.-]{0,253})/([a-z][a-z0-9-]{0,62})(?:/([^\s/]{1,253}))?)$'
+  BACKEND_TLS_POLICY:
+    # targetRefs 字符串简写：<name>[#sectionName]/<kind>/<group>，依次捕获 name、可选 sectionName、kind 与 group；group 允许尾随空段。
+    TARGET_REF: '^(?i:([^\s/#,]{1,253})(?:#([^\s/#,]{1,253}))?/([^/\s]{1,63})/([^/\s]*))$'
+    # validation 字符串简写：<hostname>[@wellKnownCACertificates|@(<group>/<kind>/<name>, ...)][ subject (<type>:<hostname|uri>, ...)]，依次捕获 hostname、caCertificateRefs 列表、wellKnownCACertificates 与 subject 列表。
+    VALIDATION: '^(?i:([^\s@]+))(?:@(?:\(([^)]*)\)|([^\s()]+)))?(?:\s+subject\s+\(([^)]*)\))?$'
+    # LocalObjectReference 字符串简写：<group>/<kind>/<name>，依次捕获 group、kind 与 name；group 允许空首段。
+    LOCAL_OBJECT_REFERENCE: '^(?i:([a-z0-9.-]{0,253})/([a-z][a-z0-9-]{0,62})/([^\s/]{1,253}))$'
+    # SubjectAltName 字符串简写：<type>:<hostname|uri>，按首个冒号依次捕获 type 与值。
+    SUBJECT_ALT_NAME: '^([^:\s]+):(.+)$'
+    # BackendTLSPolicyValidation.hostname 的 PreciseHostname 格式，拒绝 IP 地址与通配符。
+    PRECISE_HOSTNAME: '^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$'
+    # SubjectAltName.uri 的 AbsoluteURI 格式，要求 scheme 与 scheme-specific-part。
+    ABSOLUTE_URI: '^(([^:/?#]+):)(//([^/?#]*))([^?#]*)(\?([^#]*))?(#(.*))?$'
+    # BackendTLSPolicySpec.options 键的 AnnotationKey 格式：可选 DNS 子域前缀与 1～63 字符标签。
+    ANNOTATION_KEY: '^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?([A-Za-z0-9][-A-Za-z0-9_.]{0,61})?[A-Za-z0-9]$'
 API_GROUP:
   GROUP_VERSION_DISCOVERY: "^(\\S+\\/\\S+) +([a-z0-9][a-z0-9.]*)$"
   SERVER_ADDRESS_BY_CLIENT_CIDR: "^((?:[0-9]{1,3}\\.){3}[0-9]{1,3}(?:/\\d{1,2})?)\\s+(\\S+)$"

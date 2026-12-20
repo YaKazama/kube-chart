@@ -467,6 +467,33 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `ports` 可选；元素为 EndpointPort map 或 `<port>[/protocol][#name][@appProtocol]` 简写。`port` 必填且为 1–65535；`protocol` 为 `SCTP`/`TCP`/`UDP`；`name` 为 DNS_LABEL；`appProtocol` 为 Kubernetes label 语法；超过 100 项时中断；为空时不输出。
 - 输出顺序为 `apiVersion → kind → addressType → endpoints → metadata → ports`；Endpoint 内固定为 `addresses → conditions → deprecatedTopology → hints → hostname → nodeName → targetRef → zone`；EndpointPort 内固定为 `appProtocol → name → port → protocol`；不输出 `status`。
 
+## `gateway-api.policySecurity.backendTLSPolicy`
+
+[`BackendTLSPolicy.yaml`](BackendTLSPolicy.yaml) 是 `gateway-api.policySecurity.backendTLSPolicy` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.BackendTLSPolicy`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.BackendTLSPolicy -}}
+{{- include "gateway-api.policySecurity.backendTLSPolicy" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态：ObjectMeta 字段与 `targetRefs`、`validation`、`options` 同层书写，不需要 `metadata`、`spec` 外层包装；模板固定输出 `gateway.networking.k8s.io/v1` `BackendTLSPolicy`，不输出 `status`。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，缺少 `name` 时可用 `generateName`；元数据非法或为空时中断。
+- `targetRefs` 必填，只接受数组，1～16 项；每项为 LocalPolicyTargetReferenceWithSectionName 对象或 `<name>[#sectionName]/<kind>/<group>` 字符串简写，二者可混写；`group`、`kind`、`name` 必填，`group` 允许显式空字符串并用尾随空段（如 `backend/Service/`）表示核心 API 组，`sectionName` 可选。
+- `targetRefs` 归一化后丢弃空白字符串、空对象与 `null` 元素，按归一化结果去重并保留首次出现；去空去重后为空或超过 16 项时中断；同一 target（`group`、`kind`、`name` 相同）混用整资源与 `sectionName` 选择时中断，同一 target 的不同 `sectionName` 可并存。
+- `validation` 必填，接受 BackendTLSPolicyValidation 对象或两种字符串简写 `<hostname>[@wellKnownCACertificates][ subject (<type>:<hostname|uri>, ...)]`、`<hostname>@(<group>/<kind>/<name>, ...)[ subject (<type>:<hostname|uri>, ...)]`；`@System` 映射到 `wellKnownCACertificates`，`@(...)` 映射到 `caCertificateRefs`；`subject` 为固定界定词且前后以空白分隔，映射到 `subjectAltNames`。
+- `validation.wellKnownCACertificates` 与 `caCertificateRefs` 互斥必填，恰有一个生效，均缺失或同时提供时中断；`wellKnownCACertificates` 大小写不敏感只接受 `System` 并按官方拼写输出；`caCertificateRefs` 只接受 LocalObjectReference 对象数组，空项丢弃并去重，空结果省略，非空时最多 8 项；`hostname` 必填且为 1～253 字符精确主机名，不接受 IP 地址或通配符。
+- `validation.caCertificateRefs` 的字符串简写项为 `<group>/<kind>/<name>`，`group` 用空首段（如 `/ConfigMap/ca`）表示核心 API 组；数组写法中的元素必须为对象，不读取字符串简写元素。
+- `validation.subjectAltNames` 可选，最多 5 项，只接受对象数组；`type` 必填并大小写不敏感归一化为 `Hostname` 或 `URI`；`type` 为 `Hostname` 时 `hostname` 必填并忽略 `uri`，`type` 为 `URI` 时 `uri` 必填并忽略 `hostname`；空项丢弃并去重，空结果省略。
+- `options` 可选，字符串键值对象，最多 16 项；空对象、`null` 或未提供时省略；键为 1～253 字符 AnnotationKey，值为不超过 4096 字符的字符串（允许空字符串）。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`spec` 与嵌套对象按 map 键字典序输出（如 `options → targetRefs → validation`；`validation` 内为 `caCertificateRefs → hostname → subjectAltNames → wellKnownCACertificates`）；不输出 `status`。
+
 ## `gateway-api.policySecurity.referenceGrant`
 
 [`ReferenceGrant.yaml`](ReferenceGrant.yaml) 是 `gateway-api.policySecurity.referenceGrant` 的 values 数据结构参考，按上述约定只声明类型。
