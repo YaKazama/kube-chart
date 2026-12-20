@@ -1,0 +1,230 @@
+# kube-chart / examples / GRPCRoute.yaml
+# `gateway-api.routing.grpcRoute` 的 values 结构参考。文件末尾有两份等价的可复制示例。
+# Gateway API v1.7 https://gateway-api.sigs.k8s.io/reference/api-spec/1.7/spec/#grpcroute
+#
+# 在父 Chart 中用局部上下文调用模板，保留 .Values、.Chart 和 .Release。
+#   {{- $ctx := omit . "Context" -}}
+#   {{- $_ := set $ctx "Context" .Values.GRPCRoute -}}
+#   {{- include "gateway-api.routing.grpcRoute" $ctx -}}
+#
+# 模板自动生成 apiVersion 和 kind。parentRefs、useDefaultGateways、hostnames、rules 与元数据字段同层书写，不需要 metadata 或 spec 外层键。
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+GRPCRoute:
+  # 通常填写 name。fullname 优先于 name，缺少 name 时可用 generateName 生成名称。
+  # fullname: <string>
+  name: <string>
+  # generateName: <string>
+  namespace: <string>             # 可选，默认 default
+  labels:                         # 可选，标签值必须为字符串
+    <string>: <string>
+  # helmLabels: <boolean>         # 可选，添加 Helm 标准标签
+  # justNameLabel: <boolean>      # 可选，仅输出 name 标签
+  annotations:                    # 可选，注解值必须为字符串
+    <string>: <string>
+
+  # parentRefs 可选，只接受数组，最多 32 项。每项可写为字符串或下列对象，二者可混写。
+  # 字符串简写：<name>[@namespace][:port][#sectionName][/kind][/group]
+  # 引用后缀：
+  #   /Kind         只指定 kind
+  #   //group       只指定 group
+  #   /Kind/group   同时指定 kind 和 group
+  #   /Kind/        指定 kind 和空组，如 /Service/
+  #   //            只指定空组，等同于 group: ""
+  # 空组表示核心 API 组。group 可用 DNS 子域名，kind 可用扩展类型，如 BackendPool。
+  # namespace 为单个 DNS 标签，省略时沿用 GRPCRoute 的命名空间。
+  # 空白字符串、空对象与 null 丢弃；同一父资源的多次引用须使用相同的选择字段，且选择值组合不能重复。
+  parentRefs:
+    - group: <string>             # 可选，默认 gateway.networking.k8s.io
+      kind: <string>              # 可选，默认 Gateway
+      namespace: <string>         # 可选
+      name: <string>              # 必填，父资源名称
+      sectionName: <string>       # 可选，引用 Gateway 时为监听器名称
+      port: <integer>             # 可选，1～65535
+
+  # useDefaultGateways 可选，枚举 All | None（忽略大小写，输出官方拼写）。
+  # All 请求默认网关，None 或省略表示不请求；空字符串或非法枚举中断。
+  useDefaultGateways: <string>
+
+  # hostnames 可选，只接受字符串数组，最多 16 项。
+  # 元素去除首尾空白并转小写，支持精确域名或单个通配符首标签（如 "*.example.com"），最长 253 字符；
+  # 不接受 IP 地址；null、空字符串与重复项丢弃，空结果省略。
+  hostnames:
+    - <string>
+
+  # rules 可选，只接受对象数组，最多 16 项；数组元素必须为对象（字符串简写不被接受）。
+  # 规则 name 可选，转小写并校验 SectionName（1～253 字符 DNS 子域名），同一 GRPCRoute 内须唯一。
+  rules:
+    - name: <string>              # 可选，规则名
+      # matches 可选，只接受对象数组，最多 64 项。
+      matches:
+        # method 可选，可写为对象或字符串简写 [type] [service] [method]。
+        # 字符串简写分隔符为空白或逗号；首段为 Exact / RegularExpression（忽略大小写）时视为 type；
+        # 带 type 最多 3 段、否则最多 2 段；type 省略时不补默认值。
+        # service 与 method 各自最长 1024 字符，且至少一个非空。
+        method:
+          type: <string>          # 可选，Exact | RegularExpression
+          service: <string>       # 可选，最长 1024 字符
+          method: <string>        # 可选，最长 1024 字符
+        # headers 可选，最多 16 项。元素可写为对象或字符串简写，二者可混写。
+        # 字符串简写：[type] <name=value>，分隔符为空白或逗号，= 分隔 name 与 value（名称与值不含空白或逗号）。
+        # type 可选（Exact | RegularExpression，忽略大小写，缺失时不补默认值）；
+        # name 必填，1～256 字符合法 header 名称；value 必填，1～4096 字符。
+        headers:
+          - type: <string>        # 可选，Exact | RegularExpression
+            name: <string>        # 必填，header 名称
+            value: <string>       # 必填，header 值
+      # filters 可选，最多 16 项。元素可写为对象或字符串简写，二者可混写。
+      # 原生对象 type 必填（RequestHeaderModifier | ResponseHeaderModifier | RequestMirror | ExtensionRef，忽略大小写），
+      # 且 requestHeaderModifier、responseHeaderModifier、requestMirror、extensionRef 四者必须恰有一个有值并与 type 对应。
+      # 字符串简写四种格式：
+      #   <type> -> set|add|remove (<name=value>|[name] ...)          对应 requestHeaderModifier / responseHeaderModifier
+      #   <type> -> <name>[@namespace][:port][/kind][/group][#percent|#numerator/denominator]  对应 requestMirror
+      #   <type> -> <group>/<kind>/<name>                             对应 extensionRef，核心 API 组写作 /<kind>/<name>
+      # header modifier 括号内条目仅以空白分隔，至少一项；requestMirror 无 # 后缀时不设置 percent 与 fraction。
+      filters:
+        - type: <string>          # 必填，过滤器类型
+          requestHeaderModifier:  # 当 type 为 RequestHeaderModifier 时必填且唯一
+            set:                  # 可选，最多 16 项
+              - name: <string>    # 必填，1～256 字符合法 header 名称
+                value: <string>   # 必填，1～4096 字符
+            add:                  # 可选，最多 16 项
+              - name: <string>
+                value: <string>
+            remove:               # 可选，最多 16 项 header 名称
+              - <string>
+          responseHeaderModifier: # 当 type 为 ResponseHeaderModifier 时必填且唯一，结构同 requestHeaderModifier
+            set:
+              - name: <string>
+                value: <string>
+            add:
+              - name: <string>
+                value: <string>
+            remove:
+              - <string>
+          requestMirror:          # 当 type 为 RequestMirror 时必填且唯一
+            backendRef:           # 必填，BackendObjectReference；核心组 Service 必须指定 port
+              group: <string>     # 可选，允许空字符串（核心 API 组）
+              kind: <string>      # 可选，默认 Service
+              name: <string>      # 必填
+              namespace: <string> # 可选
+              port: <integer>     # 核心组 Service 必填，1～65535
+            percent: <integer>    # 可选，0～100；与 fraction 互斥
+            fraction:             # 可选，与 percent 互斥
+              numerator: <integer>   # 必填，≥ 0
+              denominator: <integer> # 可选，≥ 1，省略时不输出
+          extensionRef:           # 当 type 为 ExtensionRef 时必填且唯一
+            group: <string>       # 必填，允许空字符串（核心 API 组）
+            kind: <string>        # 必填
+            name: <string>        # 必填
+      # backendRefs 可选，最多 16 项。元素可写为对象或字符串简写，二者可混写。
+      # 字符串简写：<name>[@namespace][:port][#weight][/kind][/group][ filters (<filter>, ...)]
+      # 引用后缀规则与 parentRefs 相同；filters 括号内最多 4 组，每组用 , 分隔。
+      # 核心组 Service 必须指定 port；weight 0～1000000，省略默认 1，显式 0 保留。
+      backendRefs:
+        - group: <string>         # 可选，允许空字符串（核心 API 组）
+          kind: <string>          # 可选，默认 Service
+          name: <string>          # 必填
+          namespace: <string>     # 可选
+          port: <integer>         # 核心组 Service 必填，1～65535
+          weight: <integer>       # 可选，0～1000000
+          filters:                # 可选，最多 16 项，结构与 rules[].filters 相同
+            - type: <string>
+              extensionRef:       # 四选一字段示例
+                group: <string>
+                kind: <string>
+                name: <string>
+      # sessionPersistence 可选，接受对象或字符串简写；缺失、null、空白字符串或归一化后无字段时省略。
+      # cookie 与 header 互斥，不能同时有值；原生对象不要求 type 与 cookie/header 匹配。
+      # cookie.lifetimeType 为 Permanent 时必须提供 absoluteTimeout。
+      # 字符串简写：
+      #   Cookie -> [lifetime][:name][:path][#absoluteTimeout]
+      #   Header -> <name>[#absoluteTimeout]
+      sessionPersistence:
+        absoluteTimeout: <string> # 可选，Duration，如 1h30m
+        type: <string>            # 可选，Cookie | Header
+        cookie:                   # 可选，与 header 互斥
+          lifetimeType: <string>  # 可选，Permanent | Session
+          name: <string>          # 可选，1～256 字符合法 CookieName
+          path: <string>          # 可选，最长 1024 字符
+        header:                   # 可选，与 cookie 互斥
+          name: <string>          # 必填，1～256 字符合法 HeaderName
+
+# gRPC 路由示例
+# 从下列两段中任选一段，去掉行首的注释后放入 values.yaml。
+# 假设同一命名空间内的 edge 网关已配置名为 grpc 的 HTTPS 监听器，监听端口为 443。
+# grpc-stable 与 grpc-canary 两个 Service 提供 gRPC 端口 443，流量权重为 9 比 1；
+# 请求匹配 service grpc.health.v1.Health / method Check 且带 x-version=2 头时，
+# 设置请求头 x-route=grpc，镜像 10% 请求到 grpc-canary，并启用 Cookie 会话保持。
+#
+# 字符串简写
+# GRPCRoute:
+#   name: grpc
+#   parentRefs:
+#     - "edge:443#grpc"
+#   hostnames:
+#     - "grpc.example.com"
+#   rules:
+#     - name: grpc-app
+#       matches:
+#         - method: "Exact grpc.health.v1.Health Check"
+#           headers:
+#             - "x-version=2"
+#       filters:
+#         - "RequestHeaderModifier -> set (x-route=grpc)"
+#         - "RequestMirror -> grpc-canary:443#10"
+#       backendRefs:
+#         - "grpc-stable:443#9"
+#         - "grpc-canary:443#1 filters (ResponseHeaderModifier -> add (x-backend=canary))"
+#       sessionPersistence: "Cookie -> Session:grpc-session:/#1h"
+#
+# 原生对象
+# GRPCRoute:
+#   name: grpc
+#   parentRefs:
+#     - name: edge
+#       sectionName: grpc
+#       port: 443
+#   hostnames:
+#     - "grpc.example.com"
+#   rules:
+#     - name: grpc-app
+#       matches:
+#         - method:
+#             type: Exact
+#             service: grpc.health.v1.Health
+#             method: Check
+#           headers:
+#             - name: x-version
+#               value: "2"
+#       filters:
+#         - type: RequestHeaderModifier
+#           requestHeaderModifier:
+#             set:
+#               - name: x-route
+#                 value: grpc
+#         - type: RequestMirror
+#           requestMirror:
+#             backendRef:
+#               name: grpc-canary
+#               port: 443
+#             percent: 10
+#       backendRefs:
+#         - name: grpc-stable
+#           port: 443
+#           weight: 9
+#         - name: grpc-canary
+#           port: 443
+#           weight: 1
+#           filters:
+#             - type: ResponseHeaderModifier
+#               responseHeaderModifier:
+#                 add:
+#                   - name: x-backend
+#                     value: canary
+#       sessionPersistence:
+#         type: Cookie
+#         cookie:
+#           lifetimeType: Session
+#           name: grpc-session
+#           path: /
+#         absoluteTimeout: 1h

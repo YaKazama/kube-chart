@@ -252,6 +252,27 @@ GATEWAY:
     CONTROLLER: '^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*\/[A-Za-z0-9\/\-._~%!$&''()*+,;=:]+$'
     # parametersRef 字符串简写：<name>[#namespace]/<kind>/<group>，依次捕获 name、可选 namespace、kind 与 group；group 允许尾随空段。
     PARAMETERS_REF: '^(?i:([^\s/#,]{1,253})(?:#([a-z0-9-]{1,63}))?/([a-z][a-z0-9-]{0,62})/([a-z0-9.-]{0,253}))$'
+  GRPC_ROUTE:
+    # HeaderMatch 字符串简写：可选 type 与 <name=value>，分隔符为空白或逗号；依次捕获 type、name 与 value。
+    HEADER_MATCH: '^(?:(?i:(Exact|RegularExpression))[\s,]+)?([^=,\s]+)=([^,\s]+)$'
+    # GRPCRouteFilter 字符串简写：捕获 type 与 -> 后的完整配置；type 不区分大小写。
+    FILTER_ARROW: '^\s*(?i:(RequestHeaderModifier|ResponseHeaderModifier|RequestMirror|ExtensionRef))\s*->\s*(.+?)\s*$'
+    # HTTPHeaderFilter 字符串简写：捕获动作与括号内条目原文。
+    FILTER_ACTION: '^\s*(?i:(set|add|remove))\s*\((.*)\)\s*$'
+    # RequestMirror 字符串简写：捕获基础引用与可选 #percent 或 #numerator/denominator 后缀。
+    FILTER_MIRROR: '^([^\s#]+)(?:#([0-9]+(?:/[0-9]+)?))?$'
+    # GRPCBackendRef 字符串简写：捕获 filters 前的基础引用与括号内过滤器原文；filters 不区分大小写。
+    BACKEND_REF_FILTERS: '^(\S+)\s+(?i:filters)\s*\((.*)\)\s*$'
+    # HTTPHeaderFilter 动作条目：<name=value>，依次捕获 name 与 value。
+    HEADER_PAIR: '^([^=,\s]+)=([^,\s]*)$'
+    # SessionPersistence cookie 简写：捕获类型、可选 lifetime/name/path 段与可选 #absoluteTimeout。
+    SESSION_PERSISTENCE_COOKIE: '^\s*(?i:(Cookie))\s*->\s*([^#]*)(?:#([^#]*))?\s*$'
+    # SessionPersistence header 简写：捕获类型、header 名称与可选 #absoluteTimeout。
+    SESSION_PERSISTENCE_HEADER: '^\s*(?i:(Header))\s*->\s*([^#]*)(?:#([^#]*))?\s*$'
+    # Gateway API HeaderName / CookieName / HTTPHeaderName：合法 header 名称字符集；长度与用途由调用方校验。
+    HEADER_NAME: '^[A-Za-z0-9!#$%&''*+\-.^_\x60|~]+$'
+    # Gateway API SessionPersistence Duration：1～4 段数字+单位（h/m/s/ms），每段数字 1～5 位。
+    DURATION: '^([0-9]{1,5}(ms|h|m|s)){1,4}$'
 API_GROUP:
   GROUP_VERSION_DISCOVERY: "^(\\S+\\/\\S+) +([a-z0-9][a-z0-9.]*)$"
   SERVER_ADDRESS_BY_CLIENT_CIDR: "^((?:[0-9]{1,3}\\.){3}[0-9]{1,3}(?:/\\d{1,2})?)\\s+(\\S+)$"
