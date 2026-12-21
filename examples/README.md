@@ -530,6 +530,31 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `description` 可选，去除首尾空白后最长 64 字符；缺失、`null`、空字符串或仅空白时省略，类型非法或超过 64 字符时中断。
 - 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`spec` 内按 map 键字典序输出（`controllerName → description → parametersRef`）；`parametersRef` 内为 `group → kind → name → namespace`；不输出 `status`。
 
+## `gateway-api.infrastructure.listenerSet`
+
+[`ListenerSet.yaml`](ListenerSet.yaml) 是 `gateway-api.infrastructure.listenerSet` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.ListenerSet`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.ListenerSet -}}
+{{- include "gateway-api.infrastructure.listenerSet" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态：ObjectMeta 字段与 `parentRef`、`listeners` 同层书写，不需要 `metadata`、`spec` 外层包装；模板固定输出 `gateway.networking.k8s.io/v1` `ListenerSet`，忽略输入中的 `status` 和未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，缺少 `name` 时可用 `generateName`；ListenerSet 为命名空间级资源，`metadata` 输出 `namespace`（缺失时默认 `default`）；元数据非法或为空时中断。
+- `parentRef` 必填，接受原生 ParentGatewayReference 对象或抽象字符串简写 `<name>[@namespace][/kind][/group]`；缺失、`null`、空对象、空字符串以及非对象/非字符串类型中断。
+- `parentRef` 原生对象只输出 `group`、`kind`、`name`、`namespace`，输入中的 `sectionName` 与 `port` 不被读取；`group` 可选（允许空字符串（核心 API 组）或 DNS 子域名，最长 253 字符，非空值转小写，省略或 `null` 时不输出，API 默认 `gateway.networking.k8s.io`）；`kind` 可选（1～63 字符、字母开头且仅含字母、数字与内部连字符，保留原拼写，省略或 `null` 时不输出，API 默认 `Gateway`）；`name` 必填（1～253 字符，保留原拼写）；`namespace` 可选（1～63 字符的单个 DNS 标签，非空值转小写，省略或 `null` 时不输出）。
+- `parentRef` 抽象简写分隔符为不含空白的 `/`；`name` 必填（1～253 字符，不含空白与 `@`、`:`、`#`、`/`、`,`、`=`、`>`）；`@namespace` 可选（1～63 字符的单个 DNS 标签，转小写）；`/kind` 可选（保留原拼写）；`/group` 可选（转小写），`group` 允许空字符串，用 `/Kind/` 或 `//` 表示空组，`//group` 只指定 group；`/` 后缺少 kind（如 `edge/`）中断；不接受 `:port` 与 `#sectionName` 段（如 `edge:80`、`edge#web` 中断）；归一化后仅保留已提供的字段，不补全默认值。
+- `listeners` 必填，只接受对象数组，1～64 项并保持输入顺序；元素必须是 ListenerEntry 对象，元素为字符串、空对象或 `null`，或 `listeners` 不是数组时中断；`listeners` 缺失、`null` 或空数组时中断；每个 listener 的 `name` 在 ListenerSet 内唯一（输入转小写后比较）。
+- ListenerEntry 只接受原生对象，字段集合与校验与 Listener 相同（`name`、`hostname`、`port`、`protocol`、`tls`、`allowedRoutes`、`filters`），字段说明见 `gateway-api.infrastructure.gateway`：`name` 必填（1～253 字符 DNS 子域名，输入转小写）；`hostname` 可选（最长 253 字符，输入转小写，支持精确域名或单个通配符首标签，拒绝 IP 地址）；`port` 必填（1～65535）；`protocol` 必填（`HTTP` | `HTTPS` | `TLS` | `TCP` | `UDP` 忽略大小写归一化为官方大写，或自定义域名前缀协议如 `example.com/custom`）；`tls` 在 `protocol` 为 `HTTPS` 或 `TLS` 时必填、`HTTP`/`TCP`/`UDP` 时禁止，`tls.certificateRefs` 最多 64 项且生效 `mode` 为 `Terminate` 时至少 1 项，`tls.options` 最多 16 项；`allowedRoutes.kinds` 最多 8 项；`filters` 仅 `protocol` 为 `HTTP` 或 `HTTPS` 时允许且 `filters.requests` 最多 16 项。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata`、`spec` 与嵌套对象按 map 键字典序输出（如 `spec` 内为 `listeners → parentRef`，listener 内为 `allowedRoutes → filters → hostname → name → port → protocol → tls`）；数组保持输入顺序；不输出 `status`。
+
 ## `gateway-api.policySecurity.backendTLSPolicy`
 
 [`BackendTLSPolicy.yaml`](BackendTLSPolicy.yaml) 是 `gateway-api.policySecurity.backendTLSPolicy` 的 values 数据结构参考，按上述约定只声明类型。
