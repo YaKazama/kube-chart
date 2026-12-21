@@ -467,6 +467,43 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `ports` 可选；元素为 EndpointPort map 或 `<port>[/protocol][#name][@appProtocol]` 简写。`port` 必填且为 1–65535；`protocol` 为 `SCTP`/`TCP`/`UDP`；`name` 为 DNS_LABEL；`appProtocol` 为 Kubernetes label 语法；超过 100 项时中断；为空时不输出。
 - 输出顺序为 `apiVersion → kind → addressType → endpoints → metadata → ports`；Endpoint 内固定为 `addresses → conditions → deprecatedTopology → hints → hostname → nodeName → targetRef → zone`；EndpointPort 内固定为 `appProtocol → name → port → protocol`；不输出 `status`。
 
+## `gateway-api.infrastructure.gateway`
+
+[`Gateway.yaml`](Gateway.yaml) 是 `gateway-api.infrastructure.gateway` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.Gateway`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.Gateway -}}
+{{- include "gateway-api.infrastructure.gateway" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态：ObjectMeta 字段与 `gatewayClassName`、`listeners`、`addresses`、`infrastructure`、`allowedListeners`、`tls`、`defaultScope` 同层书写，不需要 `metadata`、`spec` 外层包装；模板固定输出 `gateway.networking.k8s.io/v1` `Gateway`，忽略输入中的 `status` 和未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，缺少 `name` 时可用 `generateName`；Gateway 为命名空间级资源，`metadata` 输出 `namespace`（缺失时默认 `default`）；元数据非法或为空时中断。
+- Gateway 资源只接受原生对象与数组结构，不提供任何字段的字符串简写或抽象输入格式；对象或数组字段收到字符串（如 `listeners` 元素、`infrastructure`、`tls`、`allowedRoutes`、`selector`、`externalAuth`、`extensionRef`、`caCertificateRefs`）时中断。
+- `gatewayClassName` 必填，1～253 字符，保留原拼写；缺失、为空或超长时中断。
+- `listeners` 必填，只接受对象数组，1～64 项并保持输入顺序；元素必须是 Listener 对象，元素为字符串、空对象或 `null` 时中断；`name` 在 Gateway 内唯一（输入转小写后比较）。
+- Listener 字段：`name` 必填（1～253 字符 DNS 子域名，输入转小写）；`hostname` 可选（最长 253 字符，输入转小写，支持精确域名或单个通配符首标签，拒绝 IP 地址）；`port` 必填（1～65535）；`protocol` 必填（1～255 字符；`HTTP` | `HTTPS` | `TLS` | `TCP` | `UDP` 忽略大小写归一化为官方大写，或自定义域名前缀协议如 `example.com/custom`，须包含斜杠后的路径）。
+- Listener 的 `tls` 在 `protocol` 为 `HTTPS` 或 `TLS` 时必填，为 `HTTP`、`TCP` 或 `UDP` 时禁止，自定义协议可选；`mode` 可选（`Terminate` | `Passthrough`，忽略大小写归一化，省略时不输出，生效默认 `Terminate`）；生效 `mode` 为 `Terminate` 时 `certificateRefs` 至少 1 项，最多 64 项并保持输入顺序，`Passthrough` 时可省略；`options` 最多 16 项。
+- SecretObjectReference 只接受对象（`certificateRefs`、`tls.backend.clientCertificateRef`）：`group` 可选并允许空字符串（核心 API 组）或 DNS 子域名，`kind` 可选（1～63 字符 Kind，默认 `Secret`），`name` 必填（1～253 字符），`namespace` 可选（1～63 字符单个 DNS 标签）；`group` 与 `namespace` 非空值转小写。
+- Listener 的 `allowedRoutes` 可选，只接受对象：`namespaces.from` 可选 `All` | `Selector` | `Same`（忽略大小写归一化，省略时不输出，API 默认 `Same`），`from` 为 `Selector` 时必须提供原生 `selector`；`kinds` 最多 8 项并保持输入顺序，元素为对象，`group` 可选（允许空字符串，省略时不输出，API 默认 `gateway.networking.k8s.io`），`kind` 必填（1～63 字符 Kind）；`namespaces` 或 `allowedRoutes` 为空对象或 `null` 时省略。
+- LabelSelector 只接受原生对象：`matchExpressions` 只接受对象数组，数组元素为字符串、空对象或 `null` 时中断，每项 `key` 必填（合法标签键）、`operator` 必填（`In` | `NotIn` | `Exists` | `DoesNotExist`，忽略大小写归一化）、`values` 可选字符串数组（`In` / `NotIn` 时须非空，`Exists` / `DoesNotExist` 时须为空或省略）；`matchLabels` 可选字符串键值映射；`selector` 为空对象时输出 `{}`。
+- Listener 的 `filters` 可选（实验性），仅 `protocol` 为 `HTTP` 或 `HTTPS` 时允许：`requests` 最多 16 项并保持输入顺序，元素为 ListenerFilter 对象（元素为字符串、空对象或 `null` 时中断）；`type` 必填（`ExternalAuth` | `ExtensionRef`，忽略大小写归一化），`externalAuth` 与 `extensionRef` 互斥，且必须恰有一个与 `type` 对应。
+- `externalAuth` 只接受原生 HTTPExternalAuthFilter 对象：`protocol` 必填（`HTTP` | `GRPC`，忽略大小写归一化）；`backendRef` 必填（核心组 Service 必须指定 `port`，1～65535）；`grpc` 与 `http` 互斥；`forwardBody` 可选；`backendRef`、`grpc`、`http`、`forwardBody` 均只接受对象，不接受字符串简写。`grpc.allowedHeaders`、`http.allowedHeaders`、`http.allowedResponseHeaders` 各最多 64 项；`http.path` 最长 1024 字符；`http.allowedResponseHeaders` 拒绝控制头；`forwardBody.maxSize` 为不小于 0 的整数且显式 `0` 保留。
+- `extensionRef` 只接受 LocalObjectReference 对象：`group`、`kind`、`name` 均必填，`group` 允许空字符串（核心 API 组），非空 `group` 转小写。
+- `addresses` 可选，只接受 GatewaySpecAddress 对象数组，最多 16 项并保持输入顺序；空对象项渲染为 `{}`；`type` 可选（`IPAddress` | `Hostname` | `NamedAddress` 忽略大小写归一化，或域名前缀自定义类型如 `acme.io/CustomAddressType`，最长 253 字符），`value` 可选（最长 253 字符），`routability` 可选（`Cluster` | `<dns-subdomain>/<suffix>`，最长 253 字符，前缀须为 DNS 子域名且不得为 `k8s.io` 或 `.k8s.io` 子域）。
+- `infrastructure` 可选，空对象或 `null` 时省略：`labels` 最多 8 项（键为 1～253 字符 LabelKey，值为 0～63 字符 LabelValue）；`annotations` 最多 16 项（键为 1～253 字符 AnnotationKey，值为 0～4096 字符）；`parametersRef` 只接受原生 LocalParametersReference 对象（`group` 必填并允许空字符串，`kind` 必填，`name` 必填），不接受字符串简写；`labels`、`annotations` 空对象或 `null` 时省略。
+- `allowedListeners` 可选，空对象或 `null` 时省略：`namespaces.from` 可选 `All` | `Selector` | `Same` | `None`（忽略大小写归一化，省略时不输出，API 默认 `None`），`from` 为 `Selector` 时必须提供原生 `selector`；LabelSelector 结构同 Listener 的 `allowedRoutes`。
+- `tls` 可选，空对象或 `null` 时省略：`backend.clientCertificateRef` 为可选 SecretObjectReference；`frontend` 提供时 `default` 必填（TLSConfig 对象），`perPort` 最多 64 项并保持输入顺序且 `port` 必须唯一，每项 `port` 必填（1～65535）、`tls` 必填（TLSConfig 对象）；空 TLSConfig 对象（`default` 或 `perPort[].tls`）输出 `{}`。
+- TLSConfig 的 `validation` 可选：`caCertificateRefs` 必填，1～16 项原生 ObjectReference 对象数组并保持输入顺序（`group` 必填并允许空字符串，`kind`、`name` 必填，`namespace` 可选）；`mode` 可选（`AllowValidOnly` | `AllowInsecureFallback`，忽略大小写归一化，省略时不输出，API 默认 `AllowValidOnly`）。
+- `defaultScope` 可选（实验性），忽略大小写接受 `All` 或 `None` 并按官方拼写输出；缺失或 `null` 时省略，空字符串、仅空白字符串、其他非法枚举或无效类型中断。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`spec` 与嵌套对象按 map 键字典序输出（如 `spec` 内为 `addresses → allowedListeners → defaultScope → gatewayClassName → infrastructure → listeners → tls`）；数组保持输入顺序；不输出 `status`。
+
 ## `gateway-api.infrastructure.gatewayClass`
 
 [`GatewayClass.yaml`](GatewayClass.yaml) 是 `gateway-api.infrastructure.gatewayClass` 的 values 数据结构参考，按上述约定只声明类型。

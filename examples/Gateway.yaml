@@ -1,0 +1,237 @@
+# kube-chart / examples / Gateway.yaml
+# `gateway-api.infrastructure.gateway` 的 values 结构参考。文件末尾有可复制的原生示例。
+# Gateway API v1.7 https://gateway-api.sigs.k8s.io/reference/api-spec/1.7/spec/#gateway
+#
+# 在父 Chart 中用局部上下文调用模板，保留 .Values、.Chart 和 .Release。
+#   {{- $ctx := omit . "Context" -}}
+#   {{- $_ := set $ctx "Context" .Values.Gateway -}}
+#   {{- include "gateway-api.infrastructure.gateway" $ctx -}}
+#
+# 模板自动生成 apiVersion 和 kind。GatewaySpec 字段与元数据字段同层书写，不需要 metadata 或 spec 外层键。
+# Gateway 资源只接受原生对象与数组结构，任何字段都不提供字符串简写。
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+Gateway:
+  # 通常填写 name。fullname 优先于 name，缺少 name 时可用 generateName 生成名称。
+  # fullname: <string>
+  name: <string>
+  # generateName: <string>
+  namespace: <string>             # 可选，默认 default
+  labels:                         # 可选，标签值必须为字符串
+    <string>: <string>
+  # helmLabels: <boolean>         # 可选，添加 Helm 标准标签
+  # justNameLabel: <boolean>      # 可选，仅输出 name 标签
+  annotations:                    # 可选，注解值必须为字符串
+    <string>: <string>
+
+  # gatewayClassName 必填，1～253 字符，引用 GatewayClass 名称。
+  gatewayClassName: <string>
+
+  # listeners 必填，只接受对象数组，1～64 项并保持输入顺序；每项为 Listener 对象（不接受字符串简写或空对象）。
+  # name 在 Gateway 内唯一（输入转小写后比较）。
+  listeners:
+    - name: <string>              # 必填，1～253 字符 SectionName（DNS 子域名），输入转小写
+      hostname: <string>          # 可选，最长 253 字符 Hostname（精确域名或单个通配符首标签），拒绝 IP，输入转小写
+      port: <integer>             # 必填，1～65535
+      # protocol 必填，1～255 字符；核心协议 HTTP | HTTPS | TLS | TCP | UDP（忽略大小写归一化为官方大写），
+      # 或自定义域名前缀协议，如 example.com/custom（必须包含斜杠后的路径）。
+      protocol: <string>
+      # tls 可选；protocol 为 HTTPS 或 TLS 时必填，protocol 为 HTTP、TCP 或 UDP 时禁止，自定义协议可选。
+      tls:
+        # mode 可选，Terminate | Passthrough（忽略大小写归一化）；省略时不输出，生效默认值为 Terminate。
+        # 生效 mode 为 Terminate 时 certificateRefs 至少提供 1 项；Passthrough 时可省略。
+        mode: <string>
+        # certificateRefs 条件必填，最多 64 项并保持输入顺序；只接受 SecretObjectReference 对象数组。
+        certificateRefs:
+          - group: <string>       # 可选，允许空字符串（核心 API 组）或 DNS 子域名，非空值转小写
+            kind: <string>        # 可选，1～63 字符 Kind，默认 Secret
+            name: <string>        # 必填，1～253 字符
+            namespace: <string>   # 可选，1～63 字符单个 DNS 标签，非空值转小写
+        # options 可选，AnnotationKey 到 AnnotationValue 的字符串映射，最多 16 项；
+        # 键为 1～253 字符 AnnotationKey，值为不超过 4096 字符的字符串（允许空字符串）。
+        options:
+          <string>: <string>
+      # allowedRoutes 可选，只接受 AllowedRoutes 对象；空对象或 null 时省略。
+      allowedRoutes:
+        # namespaces 可选，只接受 RouteNamespaces 对象；空对象或 null 时省略。
+        namespaces:
+          # from 可选，All | Selector | Same（忽略大小写归一化）；省略时不输出，API 默认 Same。
+          # from 为 Selector 时必须提供 selector。
+          from: <string>
+          # selector 可选，只接受原生 LabelSelector 对象（不接受字符串简写）；from 为 Selector 时必须提供。
+          selector:
+            # matchExpressions 可选，只接受 LabelSelectorRequirement 对象数组（不接受字符串简写或空对象）。
+            matchExpressions:
+              - key: <string>     # 必填，合法标签键
+                # operator 必填，In | NotIn | Exists | DoesNotExist（忽略大小写归一化）；
+                # operator 为 In / NotIn 时 values 必须非空，为 Exists / DoesNotExist 时 values 必须为空或省略。
+                operator: <string>
+                values:           # 可选，字符串数组
+                  - <string>
+            # matchLabels 可选，字符串键值映射。
+            matchLabels:
+              <string>: <string>
+        # kinds 可选，只接受 RouteGroupKind 对象数组，最多 8 项并保持输入顺序；空对象与 null 中断。
+        kinds:
+          - group: <string>       # 可选，允许空字符串（核心 API 组）或 DNS 子域名，最长 253 字符；省略时不输出，API 默认 gateway.networking.k8s.io
+            kind: <string>        # 必填，1～63 字符 Kind
+      # filters 可选（实验性），只接受 ListenerFilters 对象；仅 protocol 为 HTTP 或 HTTPS 时允许。
+      filters:
+        # requests 可选，只接受 ListenerFilter 对象数组，最多 16 项并保持输入顺序；不接受字符串简写或空对象。
+        requests:
+          # type 必填，ExternalAuth | ExtensionRef（忽略大小写归一化）。
+          # externalAuth 与 extensionRef 互斥，且必须恰有一个与 type 对应。
+          - type: <string>
+            # 当 type 为 ExternalAuth 时必填且唯一；只接受 HTTPExternalAuthFilter 原生对象，字段不接受字符串简写。
+            externalAuth:
+              protocol: <string>  # 必填，HTTP | GRPC（忽略大小写归一化）
+              backendRef:         # 必填，BackendObjectReference 对象；核心组 Service 必须指定 port
+                group: <string>   # 可选，允许空字符串（核心 API 组）或 DNS 子域名
+                kind: <string>    # 可选，1～63 字符 Kind，默认 Service
+                name: <string>    # 必填，1～253 字符
+                namespace: <string> # 可选，1～63 字符单个 DNS 标签
+                port: <integer>   # 条件必填，核心组 Service 必填，1～65535
+              # grpc 可选（GRPCAuthConfig），与 http 互斥；只接受原生对象。
+              grpc:
+                allowedHeaders:   # 可选，最多 64 项，非空字符串数组
+                  - <string>
+              # http 可选（HTTPAuthConfig），与 grpc 互斥；只接受原生对象。
+              http:
+                path: <string>    # 可选，最长 1024 字符的路径前缀
+                allowedHeaders:   # 可选，最多 64 项，非空字符串数组
+                  - <string>
+                allowedResponseHeaders: # 可选，最多 64 项，非空字符串数组；大小写不敏感拒绝控制头
+                  - <string>
+              # forwardBody 可选（ForwardBodyConfig）；只接受原生对象。
+              forwardBody:
+                maxSize: <integer> # 可选，≥ 0 的整数，显式 0 保留；省略时不输出
+            # 当 type 为 ExtensionRef 时必填且唯一；只接受 LocalObjectReference 原生对象。
+            extensionRef:
+              group: <string>     # 必填，允许空字符串（核心 API 组）或 DNS 子域名
+              kind: <string>      # 必填，1～63 字符 Kind
+              name: <string>      # 必填，1～253 字符
+
+  # addresses 可选，只接受 GatewaySpecAddress 对象数组，最多 16 项并保持输入顺序；空对象项输出 {}。
+  addresses:
+    # type 可选，IPAddress | Hostname | NamedAddress（忽略大小写归一化），
+    # 或域名前缀自定义类型，如 acme.io/CustomAddressType，最长 253 字符。
+    - type: <string>
+      value: <string>             # 可选，最长 253 字符
+      # routability 可选（实验性）；接受空值、Cluster（忽略大小写归一化）或 <dns-subdomain>/<suffix>，
+      # 最长 253 字符，前缀须为 DNS 子域名且不得为 k8s.io 或 .k8s.io 子域。
+      routability: <string>
+
+  # infrastructure 可选，只接受 GatewayInfrastructure 对象；空对象或 null 时省略。
+  infrastructure:
+    # labels 可选，LabelKey 到 LabelValue 的字符串映射，最多 8 项；空对象或 null 时省略。
+    labels:
+      <string>: <string>          # 键为 1～253 字符 LabelKey，值为 0～63 字符 LabelValue（允许空字符串）
+    # annotations 可选，AnnotationKey 到 AnnotationValue 的字符串映射，最多 16 项；空对象或 null 时省略。
+    annotations:
+      <string>: <string>          # 键为 1～253 字符 AnnotationKey，值为 0～4096 字符
+    # parametersRef 可选，只接受 LocalParametersReference 原生对象（不接受字符串简写）；缺失或 null 时省略。
+    parametersRef:
+      group: <string>             # 必填，允许空字符串（核心 API 组）或 DNS 子域名，非空值转小写
+      kind: <string>              # 必填，1～63 字符 Kind
+      name: <string>              # 必填，1～253 字符
+
+  # allowedListeners 可选，只接受 AllowedListeners 对象；空对象或 null 时省略。
+  allowedListeners:
+    # namespaces 可选，只接受 ListenerNamespaces 对象；空对象或 null 时省略。
+    namespaces:
+      # from 可选，All | Selector | Same | None（忽略大小写归一化）；省略时不输出，API 默认 None。
+      # from 为 Selector 时必须提供 selector。
+      from: <string>
+      # selector 可选，只接受原生 LabelSelector 对象；from 为 Selector 时必须提供。
+      selector:
+        matchExpressions:
+          - key: <string>
+            operator: <string>
+            values:
+              - <string>
+        matchLabels:
+          <string>: <string>
+
+  # tls 可选，只接受 GatewayTLSConfig 对象；空对象或 null 时省略。
+  tls:
+    # backend 可选，只接受 GatewayBackendTLS 对象；空对象或 null 时省略。
+    backend:
+      # clientCertificateRef 可选，只接受 SecretObjectReference 原生对象；缺失或 null 时省略。
+      clientCertificateRef:
+        group: <string>           # 可选，允许空字符串（核心 API 组）或 DNS 子域名，非空值转小写
+        kind: <string>            # 可选，1～63 字符 Kind，默认 Secret
+        name: <string>            # 必填，1～253 字符
+        namespace: <string>       # 可选，1～63 字符单个 DNS 标签，非空值转小写
+    # frontend 可选，只接受 FrontendTLSConfig 对象；缺失或 null 时省略。
+    frontend:
+      # default 必填（提供 frontend 时），只接受 TLSConfig 对象；允许空对象并输出 {}。
+      default:
+        # validation 可选，只接受 FrontendTLSValidation 对象；缺失或 null 时省略。
+        validation:
+          # caCertificateRefs 必填，只接受 ObjectReference 对象数组，1～16 项并保持输入顺序；不接受字符串简写或空对象。
+          caCertificateRefs:
+            - group: <string>     # 必填，允许空字符串（核心 API 组）或 DNS 子域名，非空值转小写
+              kind: <string>      # 必填，1～63 字符 Kind
+              name: <string>      # 必填，1～253 字符
+              namespace: <string> # 可选，1～63 字符单个 DNS 标签，非空值转小写
+          # mode 可选，AllowValidOnly | AllowInsecureFallback（忽略大小写归一化）；省略时不输出，API 默认 AllowValidOnly。
+          mode: <string>
+      # perPort 可选，只接受 TLSPortConfig 对象数组，最多 64 项并保持输入顺序；port 在 perPort 内必须唯一。
+      perPort:
+        - port: <integer>         # 必填，1～65535
+          # tls 必填，只接受 TLSConfig 对象；允许空对象并输出 {}。
+          tls:
+            validation:
+              caCertificateRefs:
+                - group: <string>
+                  kind: <string>
+                  name: <string>
+                  namespace: <string>
+              mode: <string>
+
+  # defaultScope 可选（实验性），All | None（忽略大小写归一化）；缺失时省略，空字符串或非法值中断。
+  defaultScope: <string>
+
+# Gateway 示例
+# 去掉行首的注释后放入 values.yaml。
+# 假设 infra 命名空间中的 edge Gateway 引用 edge GatewayClass，
+# 为 example.com 在 80 端口提供 HTTP 访问，在 443 端口提供 HTTPS 访问并终止 TLS；
+# 证书使用 infra 命名空间中的 Secret edge-tls；
+# HTTP 监听器允许 gateway 命名空间内带 kubernetes.io/metadata.name=gateway 标签的命名空间中的 HTTPRoute 挂载，
+# HTTPS 监听器只允许同命名空间的 HTTPRoute 挂载。
+#
+# Gateway:
+#   name: edge
+#   namespace: infra
+#   labels:
+#     app: edge
+#   annotations:
+#     example.com/owner: platform
+#   gatewayClassName: edge
+#   listeners:
+#     - name: web
+#       hostname: example.com
+#       port: 80
+#       protocol: HTTP
+#       allowedRoutes:
+#         namespaces:
+#           from: Selector
+#           selector:
+#             matchLabels:
+#               kubernetes.io/metadata.name: gateway
+#         kinds:
+#           - group: gateway.networking.k8s.io
+#             kind: HTTPRoute
+#     - name: web-secure
+#       hostname: example.com
+#       port: 443
+#       protocol: HTTPS
+#       tls:
+#         mode: Terminate
+#         certificateRefs:
+#           - group: ""
+#             kind: Secret
+#             name: edge-tls
+#             namespace: infra
+#       allowedRoutes:
+#         namespaces:
+#           from: Same

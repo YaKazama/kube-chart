@@ -228,6 +228,13 @@ GATEWAY:
   KIND: '^(?i:[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?)$'
   # Namespace 允许 example，拒绝含点的 example.com。
   NAMESPACE: '^(?i:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)$'
+  GATEWAY:
+    # ProtocolType：核心单值协议或自定义 <dns-subdomain>/<path>；总长 255 由调用方校验。
+    PROTOCOL: '^(?:[a-zA-Z0-9](?:[-a-zA-Z0-9]*[a-zA-Z0-9])?|[a-z0-9](?:[-a-z0-9]*[a-z0-9])?(?:\.[a-z0-9](?:[-a-z0-9]*[a-z0-9])?)*\/[A-Za-z0-9]+)$'
+    # AddressType：预定义类型或自定义 <dns-subdomain>/<path>；总长 253 由调用方校验。
+    ADDRESS_TYPE: '^(?:Hostname|IPAddress|NamedAddress|[a-z0-9](?:[-a-z0-9]*[a-z0-9])?(?:\.[a-z0-9](?:[-a-z0-9]*[a-z0-9])?)*\/[A-Za-z0-9\/\-._~%!$&''()*+,;=:]+)$'
+    # LabelValue：空字符串或首尾字母数字、内部允许 - _ .，最长 63 字符。
+    LABEL_VALUE: '^(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])?$'
   # ReferenceGrant 简写：from 捕获 group、kind、namespace，to 捕获 group、kind 和可选 name；group 允许空首段。
   REFERENCE_GRANT:
     FROM: '^(?i:([a-z0-9.-]{0,253})/([a-z][a-z0-9-]{0,62})/([a-z0-9-]{1,63}))$'
