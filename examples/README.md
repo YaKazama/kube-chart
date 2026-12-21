@@ -578,6 +578,46 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - 所有数组字段在归一化后丢弃 `null`、空对象、空白字符串与重复项再计算上限；清洗后为空的可选数组省略。
 - 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`spec` 与嵌套对象按 map 键字典序输出（如 `spec` 内为 `hostnames → parentRefs → rules → useDefaultGateways`，`rules` 内为 `backendRefs → filters → matches → name → sessionPersistence`）；不输出 `status`。
 
+## `gateway-api.routing.httpRoute`
+
+[`HTTPRoute.yaml`](HTTPRoute.yaml) 是 `gateway-api.routing.httpRoute` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.HTTPRoute`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.HTTPRoute -}}
+{{- include "gateway-api.routing.httpRoute" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态：ObjectMeta 字段与 `parentRefs`、`useDefaultGateways`、`hostnames`、`rules` 同层书写，不需要 `metadata`、`spec` 外层包装，`spec` 嵌套写法不被读取；模板固定输出 `gateway.networking.k8s.io/v1` `HTTPRoute`，不输出 `status`。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，缺少 `name` 时可用 `generateName`；元数据非法或为空时中断。
+- `parentRefs` 可选，只接受数组，最多 32 项；每项为 ParentReference 对象或 `<name>[@namespace][:port][#sectionName][/kind][/group]` 字符串简写，二者可混写；同一父资源的多次引用须使用相同的选择字段，且选择值组合不得重复；空白字符串、空对象与 `null` 中断，重复项折叠，空结果省略。
+- `useDefaultGateways` 可选，大小写不敏感接受 `All` 或 `None` 并按官方拼写输出；缺失时省略，空字符串、`null` 或非法枚举中断。
+- `hostnames` 可选，只接受字符串数组，最多 16 项；元素去除首尾空白并转小写，支持精确域名或单个通配符首标签（如 `*.example.com`），最长 253 字符，不接受 IP 地址；空白字符串、非字符串、`null` 或重复项按归一化结果折叠，空结果省略。
+- `rules` 可选，只接受对象数组，最多 16 项；数组元素必须为对象，字符串元素或字符串输入中断；`name` 可选，转小写并校验 1～253 字符 SectionName，同一 HTTPRoute 内规则名称须唯一。
+- `rules[].matches` 可选，只接受对象数组，最多 64 项；`path` 可选，接受对象或字符串简写 `[type] [value]`，分隔符为空白或逗号，首段为 `Exact` / `PathPrefix` / `RegularExpression`（忽略大小写）时视为 `type`（带 `type` 最多 2 段，否则最多 1 段），`type` 省略时不补默认值；`type` 枚举为 `Exact` | `PathPrefix` | `RegularExpression`（忽略大小写归一化），`value` 最长 1024 字符，未指定 `type` 或 `type` 为 `Exact` / `PathPrefix` 时须以 `/` 开头且不得包含连续 `//`；空对象或无字段时省略。
+- `rules[].matches[].headers` 与 `queryParams` 各自可选，最多 16 项；元素为对象或字符串简写 `[type] <name=value>`，二者可混写；分隔符为空白或逗号，`=` 分隔 name 与 value；`type` 枚举为 `Exact` | `RegularExpression`（忽略大小写归一化，缺失时不补默认值）；`name` 必填，1～256 字符合法 header/query 参数名称；`headers` 的 `value` 必填且 1～4096 字符，`queryParams` 的 `value` 必填且 1～1024 字符。
+- `rules[].matches[].method` 可选，大小写不敏感匹配 `GET`、`HEAD`、`POST`、`PUT`、`DELETE`、`CONNECT`、`OPTIONS`、`TRACE` 或 `PATCH` 并输出官方大写；空白省略，非法枚举或非字符串中断。
+- `rules[].filters` 与 `backendRefs[].filters` 可选，只接受数组，各自最多 16 项；元素为 HTTPRouteFilter 对象或字符串简写，二者可混写；原生对象 `type` 必填（`RequestHeaderModifier` | `ResponseHeaderModifier` | `RequestMirror` | `RequestRedirect` | `URLRewrite` | `CORS` | `ExternalAuth` | `ExtensionRef`，忽略大小写归一化），且 `requestHeaderModifier`、`responseHeaderModifier`、`requestMirror`、`requestRedirect`、`urlRewrite`、`cors`、`externalAuth`、`extensionRef` 八者必须恰有一个有值并与 `type` 对应。
+- 过滤器字符串简写：`<type> -> set|add|remove (<name=value>|[name] ...)` 对应 header modifier（括号内条目仅空白分隔，至少一项，remove 条目可写作 `name` 或 `[name]`）；`<type> -> <name>[@namespace][:port][/kind][/group][#percent|#numerator/denominator]` 对应 `requestMirror`（无 `#` 后缀时不设置 `percent` 与 `fraction`）；`<type> -> [scheme:][hostname][@<path type>[<value>]][:port][#statusCode]` 对应 `requestRedirect`；`<type> -> [hostname][@<path type>[<value>]]` 对应 `urlRewrite`；`<type> -> <group>/<kind>/<name>` 对应 `extensionRef`（核心 API 组写作 `/<kind>/<name>`）。`CORS` 与 `ExternalAuth` 不支持字符串简写，命中时显式中断。
+- `requestHeaderModifier` 与 `responseHeaderModifier` 的 `set`、`add` 为 HTTPHeader 对象数组（`name` 必填 1～256 字符合法 header 名称、`value` 必填 1～4096 字符），`remove` 为 header 名称字符串数组；每个动作数组最多 16 项；同一 HTTPHeaderFilter 内同一 header 名称（忽略大小写）只能在 `set`/`add`/`remove` 中出现一次，重复或跨动作冲突时中断。
+- `requestMirror` 的 `backendRef` 必填（核心组 Service 必须指定 `port`，其余字段同 BackendObjectReference），`percent` 为 0～100 整数，`fraction` 的 `numerator` 必填（≥ 0）、`denominator` 可选（≥ 1，省略时不输出）；`percent` 与 `fraction` 互斥，两者都不提供时合法。
+- `requestRedirect` 的 `scheme` 只接受 `http` | `https`，`hostname` 为 1～253 字符 PreciseHostname 并转小写，`port` 为 1～65535，`statusCode` 为 `301` | `302` | `303` | `307` | `308`；`urlRewrite` 的 `hostname` 同样为 PreciseHostname 并转小写；两者的 `path` 均为 HTTPPathModifier，见下文。
+- HTTPPathModifier 的 `type` 必填（`ReplaceFullPath` | `ReplacePrefixMatch`），`replaceFullPath` 与 `replacePrefixMatch` 可选且最长 1024 字符，两者互斥；原生对象不强制 `type` 与替换字段对应。简写 `@<type>[<value>]` 中 `type` 大小写不敏感归一化，空 `<value>` 不写入替换字段。
+- `extensionRef` 为 LocalObjectReference：`group` 必填且允许空字符串，`kind`、`name` 必填。
+- `cors` 的 `allowOrigins`（最多 64 项，每项 1～253 字符 CORSOrigin）、`allowMethods`（最多 9 项，`GET` | `HEAD` | `POST` | `PUT` | `DELETE` | `CONNECT` | `OPTIONS` | `TRACE` | `PATCH` | `*`）、`allowHeaders` 与 `exposeHeaders`（各最多 64 项，1～256 字符合法 header 名称）均接受字符串数组或空格/逗号分隔字符串；`allowCredentials` 接受 boolean 且显式 `false` 输出；`maxAge` 为不小于 1 的整数；空白或空结果省略。
+- `externalAuth` 的 `protocol` 必填（`HTTP` | `GRPC`），`backendRef` 必填（BackendObjectReference 对象或字符串简写，核心组 Service 必须指定 `port`，简写不接受 `#weight`）；`grpc` 接受对象或空格/逗号分隔字符串（映射为 `allowedHeaders`），`http` 仅接受对象；`grpc` 与 `http` 互斥。`grpc.allowedHeaders`、`http.allowedHeaders`、`http.allowedResponseHeaders` 各最多 64 项，接受字符串数组或空格/逗号分隔字符串；`http.path` 最长 1024 字符；`http.allowedResponseHeaders` 大小写不敏感拒绝 `Content-Length`、`Transfer-Encoding`、`TE`、`Connection`、`Keep-Alive`、`Upgrade`、`Proxy-Connection`、`Trailer`、`HTTP2-Settings`、`Expect`、`Host`、`Authority`、`:authority`、`Proxy-Authenticate` 与 `Proxy-Authorization`。`forwardBody` 接受对象或非负整数（映射为 `maxSize`），显式 0 输出，空对象、`null` 或空白省略。
+- `rules[].backendRefs` 可选，最多 16 项，元素为对象或字符串简写，二者可混写；基础引用字段同 BackendRef（核心组 Service 必须指定 `port`，`port` 1～65535，`weight` 0～1000000 且显式 0 保留）；字符串简写 `<name>[@namespace][:port][#weight][/kind][/group][ filters (<filter>, ...)]` 的 `filters` 括号内最多 4 组，组间以 `,` 分隔；引用后缀规则与 `parentRefs` 相同。
+- `rules[].timeouts` 可选，接受对象或字符串简写 `[request] [backendRequest]`（分隔符为空白或逗号，最多两段），Duration 匹配 1～4 段数字+单位 `h`/`m`/`s`/`ms`；`rules[].retry` 可选，接受对象或字符串简写 `[attempts] [backoff] codes (codes, ...)`，`codes` 为不区分大小写的固定界定词，括号内为 400～599 状态码整数列表，`attempts` 不小于 0 且显式 0 保留，`backoff` 同 Duration 格式。
+- `rules[].sessionPersistence` 可选，接受对象或字符串简写；缺失、`null`、空白字符串或归一化后无字段时省略；原生对象 `type` 可选（`Cookie` | `Header`，忽略大小写归一化，缺失时不补默认值），`cookie` 与 `header` 互斥但可同时省略，原生对象不要求 `type` 与 `cookie`/`header` 匹配；`cookie.name` 为 1～256 字符合法 CookieName、`cookie.path` 最长 1024 字符、`cookie.lifetimeType` 为 `Permanent` | `Session`（忽略大小写归一化，`Permanent` 时必须提供 `absoluteTimeout`），`header.name` 必填 1～256 字符合法 HeaderName；`absoluteTimeout` 须匹配 Duration 格式；字符串简写 `Cookie -> [lifetime][:name][:path][#absoluteTimeout]` 与 `Header -> <name>[#absoluteTimeout]`。
+- 所有数组字段在归一化后去重再计算上限；对象/字符串元素数组拒绝空白字符串、空对象与 `null`；清洗后为空的可选数组省略。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`spec` 与嵌套对象按 map 键字典序输出（如 `spec` 内为 `hostnames → parentRefs → rules → useDefaultGateways`，`rules` 内为 `backendRefs → filters → matches → name → retry → sessionPersistence → timeouts`）；不输出 `status`。
+
 ## `gateway-api.routing.tcpRoute`
 
 [`TCPRoute.yaml`](TCPRoute.yaml) 是 `gateway-api.routing.tcpRoute` 的 values 数据结构参考，按上述约定只声明类型。

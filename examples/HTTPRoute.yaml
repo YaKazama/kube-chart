@@ -1,0 +1,330 @@
+# kube-chart / examples / HTTPRoute.yaml
+# `gateway-api.routing.httpRoute` 的 values 结构参考。文件末尾有两份等价的可复制示例。
+# Gateway API v1.7 https://gateway-api.sigs.k8s.io/reference/api-spec/1.7/spec/#httproute
+#
+# 在父 Chart 中用局部上下文调用模板，保留 .Values、.Chart 和 .Release。
+#   {{- $ctx := omit . "Context" -}}
+#   {{- $_ := set $ctx "Context" .Values.HTTPRoute -}}
+#   {{- include "gateway-api.routing.httpRoute" $ctx -}}
+#
+# 模板自动生成 apiVersion 和 kind。parentRefs、useDefaultGateways、hostnames、rules 与元数据字段同层书写，不需要 metadata 或 spec 外层键。
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+HTTPRoute:
+  # 通常填写 name。fullname 优先于 name，缺少 name 时可用 generateName 生成名称。
+  # fullname: <string>
+  name: <string>
+  # generateName: <string>
+  namespace: <string>             # 可选，默认 default
+  labels:                         # 可选，标签值必须为字符串
+    <string>: <string>
+  # helmLabels: <boolean>         # 可选，添加 Helm 标准标签
+  # justNameLabel: <boolean>      # 可选，仅输出 name 标签
+  annotations:                    # 可选，注解值必须为字符串
+    <string>: <string>
+
+  # parentRefs 可选，只接受数组，最多 32 项。每项可写为字符串或下列对象，二者可混写。
+  # 字符串简写：<name>[@namespace][:port][#sectionName][/kind][/group]
+  # 引用后缀：
+  #   /Kind         只指定 kind
+  #   //group       只指定 group
+  #   /Kind/group   同时指定 kind 和 group
+  #   /Kind/        指定 kind 和空组，如 /Service/
+  #   //            只指定空组，等同于 group: ""
+  # 空组表示核心 API 组。group 可用 DNS 子域名，kind 可用扩展类型，如 BackendPool。
+  # namespace 为单个 DNS 标签，省略时沿用 HTTPRoute 的命名空间。
+  # 空白字符串、空对象与 null 丢弃；同一父资源的多次引用须使用相同的选择字段，且选择值组合不能重复。
+  parentRefs:
+    - group: <string>             # 可选，默认 gateway.networking.k8s.io
+      kind: <string>              # 可选，默认 Gateway
+      namespace: <string>         # 可选
+      name: <string>              # 必填，父资源名称
+      sectionName: <string>       # 可选，引用 Gateway 时为监听器名称
+      port: <integer>             # 可选，1～65535
+
+  # useDefaultGateways 可选，枚举 All | None（忽略大小写，输出官方拼写）。
+  # All 请求默认网关，None 或省略表示不请求；空字符串或非法枚举中断。
+  useDefaultGateways: <string>
+
+  # hostnames 可选，只接受字符串数组，最多 16 项。
+  # 元素去除首尾空白并转小写，支持精确域名或单个通配符首标签（如 "*.example.com"），最长 253 字符；
+  # 不接受 IP 地址；null、空字符串与重复项丢弃，空结果省略。
+  hostnames:
+    - <string>
+
+  # rules 可选，只接受对象数组，最多 16 项；数组元素必须为对象（字符串简写不被接受）。
+  # 规则 name 可选，转小写并校验 SectionName（1～253 字符 DNS 子域名），同一 HTTPRoute 内须唯一。
+  rules:
+    - name: <string>              # 可选，规则名
+      # matches 可选，只接受对象数组，最多 64 项；数组元素必须为对象。
+      matches:
+        # path 可选，接受对象或字符串简写 [type] [value]。
+        # 字符串简写分隔符为空白或逗号；首段为 Exact / PathPrefix / RegularExpression（忽略大小写）时视为 type，后续最多一段为 value；
+        # 否则整段作为 value（最多一段）；type 省略时不补默认值。
+        # type 枚举为 Exact | PathPrefix | RegularExpression（忽略大小写归一化）；
+        # value 最长 1024 字符；未指定 type 或 type 为 Exact / PathPrefix 时，value 必须以 / 开头且不得包含连续 //。
+        path:
+          type: <string>          # 可选，Exact | PathPrefix | RegularExpression
+          value: <string>         # 可选，最长 1024 字符
+        # headers 可选，最多 16 项。元素可写为对象或字符串简写，二者可混写。
+        # 字符串简写：[type] <name=value>，分隔符为空白或逗号，= 分隔 name 与 value（名称与值不含空白或逗号）。
+        # type 可选（Exact | RegularExpression，忽略大小写，缺失时不补默认值）；
+        # name 必填，1～256 字符合法 header 名称；value 必填，1～4096 字符。
+        headers:
+          - type: <string>        # 可选，Exact | RegularExpression
+            name: <string>        # 必填，header 名称
+            value: <string>       # 必填，header 值
+        # queryParams 可选，最多 16 项。元素可写为对象或字符串简写，二者可混写。
+        # 字符串简写：[type] <name=value>，分隔符为空白或逗号，= 分隔 name 与 value（名称与值不含空白或逗号）。
+        # type 可选（Exact | RegularExpression，忽略大小写，缺失时不补默认值）；
+        # name 必填，1～256 字符合法 query 参数名称；value 必填，1～1024 字符。
+        queryParams:
+          - type: <string>        # 可选，Exact | RegularExpression
+            name: <string>        # 必填，参数名称
+            value: <string>       # 必填，参数值
+        # method 可选，枚举 GET | HEAD | POST | PUT | DELETE | CONNECT | OPTIONS | TRACE | PATCH（忽略大小写归一化）。
+        method: <string>
+      # filters 可选，最多 16 项。元素可写为对象或字符串简写，二者可混写。
+      # 原生对象 type 必填（RequestHeaderModifier | ResponseHeaderModifier | RequestMirror | RequestRedirect | URLRewrite | CORS | ExternalAuth | ExtensionRef，忽略大小写），
+      # 且 requestHeaderModifier、responseHeaderModifier、requestMirror、requestRedirect、urlRewrite、cors、externalAuth、extensionRef 八者必须恰有一个有值并与 type 对应。
+      # 字符串简写：
+      #   <type> -> set|add|remove (<name=value>|[name] ...)          对应 requestHeaderModifier / responseHeaderModifier
+      #   <type> -> <name>[@namespace][:port][/kind][/group][#percent|#numerator/denominator]  对应 requestMirror
+      #   <type> -> [scheme:][hostname][@<path type>[<value>]][:port][#statusCode]             对应 requestRedirect
+      #   <type> -> [hostname][@<path type>[<value>]]                                         对应 urlRewrite
+      #   <type> -> <group>/<kind>/<name>                                                     对应 extensionRef，核心 API 组写作 /<kind>/<name>
+      # CORS 与 ExternalAuth 不支持字符串简写，命中时中断。
+      # <path type> 为 ReplaceFullPath 或 ReplacePrefixMatch；方括号内为替换值，空值不写入替换字段。
+      filters:
+        - type: <string>          # 必填，过滤器类型
+          requestHeaderModifier:  # 当 type 为 RequestHeaderModifier 时必填且唯一
+            set:                  # 可选，最多 16 项
+              - name: <string>    # 必填，1～256 字符合法 header 名称
+                value: <string>   # 必填，1～4096 字符
+            add:                  # 可选，最多 16 项
+              - name: <string>
+                value: <string>
+            remove:               # 可选，最多 16 项 header 名称
+              - <string>
+          responseHeaderModifier: # 当 type 为 ResponseHeaderModifier 时必填且唯一，结构同 requestHeaderModifier
+            set:
+              - name: <string>
+                value: <string>
+            add:
+              - name: <string>
+                value: <string>
+            remove:
+              - <string>
+          requestMirror:          # 当 type 为 RequestMirror 时必填且唯一
+            backendRef:           # 必填，BackendObjectReference；核心组 Service 必须指定 port
+              group: <string>     # 可选，允许空字符串（核心 API 组）
+              kind: <string>      # 可选，默认 Service
+              name: <string>      # 必填
+              namespace: <string> # 可选
+              port: <integer>     # 核心组 Service 必填，1～65535
+            percent: <integer>    # 可选，0～100；与 fraction 互斥
+            fraction:             # 可选，与 percent 互斥
+              numerator: <integer>   # 必填，≥ 0
+              denominator: <integer> # 可选，≥ 1，省略时不输出
+          requestRedirect:        # 当 type 为 RequestRedirect 时必填且唯一
+            scheme: <string>      # 可选，http | https
+            hostname: <string>    # 可选，1～253 字符 PreciseHostname，转小写
+            path:                 # 可选，HTTPPathModifier
+              type: <string>      # 必填，ReplaceFullPath | ReplacePrefixMatch
+              replaceFullPath: <string>    # 可选，最长 1024 字符；与 replacePrefixMatch 互斥
+              replacePrefixMatch: <string> # 可选，最长 1024 字符；与 replaceFullPath 互斥
+            port: <integer>       # 可选，1～65535
+            statusCode: <integer> # 可选，301 | 302 | 303 | 307 | 308
+          urlRewrite:             # 当 type 为 URLRewrite 时必填且唯一
+            hostname: <string>    # 可选，1～253 字符 PreciseHostname，转小写
+            path:                 # 可选，HTTPPathModifier，结构同 requestRedirect.path
+              type: <string>      # 必填，ReplaceFullPath | ReplacePrefixMatch
+              replaceFullPath: <string>
+              replacePrefixMatch: <string>
+          cors:                   # 当 type 为 CORS 时必填且唯一
+            allowOrigins:         # 可选，最多 64 项；数组或空格/逗号分隔字符串
+              - <string>          # 1～253 字符 CORSOrigin，如 * 或 https://*.example.com:8443
+            allowCredentials: <boolean> # 可选，显式 false 保留
+            allowMethods:         # 可选，最多 9 项；数组或空格/逗号分隔字符串
+              - <string>          # GET | HEAD | POST | PUT | DELETE | CONNECT | OPTIONS | TRACE | PATCH | *
+            allowHeaders:         # 可选，最多 64 项；数组或空格/逗号分隔字符串
+              - <string>          # 1～256 字符合法 header 名称
+            exposeHeaders:        # 可选，最多 64 项；数组或空格/逗号分隔字符串
+              - <string>          # 1～256 字符合法 header 名称
+            maxAge: <integer>     # 可选，≥ 1
+          externalAuth:           # 当 type 为 ExternalAuth 时必填且唯一
+            protocol: <string>    # 必填，HTTP | GRPC
+            backendRef:           # 必填，BackendObjectReference；核心组 Service 必须指定 port；简写不接受 #weight
+              group: <string>     # 可选，允许空字符串（核心 API 组）
+              kind: <string>      # 可选，默认 Service
+              name: <string>      # 必填
+              namespace: <string> # 可选
+              port: <integer>     # 核心组 Service 必填，1～65535
+            grpc:                 # 可选，GRPCAuthConfig；与 http 互斥
+              allowedHeaders:     # 可选，最多 64 项；数组或空格/逗号分隔字符串
+                - <string>
+            http:                 # 可选，HTTPAuthConfig；与 grpc 互斥
+              path: <string>      # 可选，最长 1024 字符的路径前缀
+              allowedHeaders:     # 可选，最多 64 项；数组或空格/逗号分隔字符串
+                - <string>
+              allowedResponseHeaders: # 可选，最多 64 项；数组或空格/逗号分隔字符串，拒绝控制头
+                - <string>
+            forwardBody:          # 可选，ForwardBodyConfig 或非负整数（等同 maxSize）；空对象、null 或空白省略
+              maxSize: <integer>  # 可选，≥ 0，显式 0 保留
+          extensionRef:           # 当 type 为 ExtensionRef 时必填且唯一
+            group: <string>       # 必填，允许空字符串（核心 API 组）
+            kind: <string>        # 必填
+            name: <string>        # 必填
+      # backendRefs 可选，最多 16 项。元素可写为对象或字符串简写，二者可混写。
+      # 字符串简写：<name>[@namespace][:port][#weight][/kind][/group][ filters (<filter>, ...)]
+      # 引用后缀规则与 parentRefs 相同；filters 括号内最多 4 组，每组用 , 分隔。
+      # 核心组 Service 必须指定 port；weight 0～1000000，省略默认 1，显式 0 保留。
+      backendRefs:
+        - group: <string>         # 可选，允许空字符串（核心 API 组）
+          kind: <string>          # 可选，默认 Service
+          name: <string>          # 必填
+          namespace: <string>     # 可选
+          port: <integer>         # 核心组 Service 必填，1～65535
+          weight: <integer>       # 可选，0～1000000
+          filters:                # 可选，最多 16 项，结构与 rules[].filters 相同
+            - type: <string>
+              extensionRef:       # 八选一字段示例
+                group: <string>
+                kind: <string>
+                name: <string>
+      # timeouts 可选，接受对象或字符串简写；缺失、null 或空白字符串时省略。
+      # 字符串简写：[request] [backendRequest]，分隔符为空白或逗号，最多两段，依次映射 request 与 backendRequest。
+      # Duration 匹配 1～4 段数字+单位 h/m/s/ms，例如 10s、1h30m。
+      timeouts:
+        request: <string>         # 可选，Duration
+        backendRequest: <string>  # 可选，Duration
+      # retry 可选，接受对象或字符串简写；缺失、null 或空白字符串时省略。
+      # 字符串简写：[attempts] [backoff] codes (codes, ...)
+      # codes 为固定界定词，不区分大小写，括号内为逗号或空白分隔的 400～599 状态码，至少一项。
+      # codes 前只有一段时，纯整数映射 attempts，Duration 映射 backoff；两段时依次为 attempts 与 backoff。
+      retry:
+        codes:                    # 可选，整数数组，每项 400～599，去重
+          - <integer>
+        attempts: <integer>       # 可选，≥ 0，显式 0 保留
+        backoff: <string>         # 可选，Duration
+      # sessionPersistence 可选，接受对象或字符串简写；缺失、null、空白字符串或归一化后无字段时省略。
+      # cookie 与 header 互斥，不能同时有值；原生对象不要求 type 与 cookie/header 匹配。
+      # cookie.lifetimeType 为 Permanent 时必须提供 absoluteTimeout。
+      # 字符串简写：
+      #   Cookie -> [lifetime][:name][:path][#absoluteTimeout]
+      #   Header -> <name>[#absoluteTimeout]
+      sessionPersistence:
+        absoluteTimeout: <string> # 可选，Duration，如 1h30m
+        type: <string>            # 可选，Cookie | Header
+        cookie:                   # 可选，与 header 互斥
+          lifetimeType: <string>  # 可选，Permanent | Session
+          name: <string>          # 可选，1～256 字符合法 CookieName
+          path: <string>          # 可选，最长 1024 字符
+        header:                   # 可选，与 cookie 互斥
+          name: <string>          # 必填，1～256 字符合法 HeaderName
+
+# HTTP 路由示例
+# 从下列两段中任选一段，去掉行首的注释后放入 values.yaml。
+# 假设同一命名空间内的 edge 网关已配置名为 web 的 HTTPS 监听器，监听端口为 443。
+# web-stable 与 web-canary 两个 Service 提供 HTTP 端口 80，流量权重为 9 比 1；
+# 请求匹配路径前缀 /api、方法 GET、查询参数 debug=true 且带 x-version=2 头时，
+# 设置请求头 x-route=web、将主机改写为 new.example.com 且路径前缀 /api 替换为 /v2、
+# 镜像 10% 请求到 web-canary，并启用 Cookie 会话保持、请求超时 10s、后端超时 5s 与失败重试。
+#
+# 字符串简写
+# HTTPRoute:
+#   name: web
+#   parentRefs:
+#     - "edge:443#web"
+#   hostnames:
+#     - "web.example.com"
+#   rules:
+#     - name: web-app
+#       matches:
+#         - path: "PathPrefix /api"
+#           headers:
+#             - "Exact x-version=2"
+#           queryParams:
+#             - "Exact debug=true"
+#           method: GET
+#       filters:
+#         - "RequestHeaderModifier -> set (x-route=web)"
+#         - "URLRewrite -> new.example.com@ReplacePrefixMatch[/v2]"
+#         - "RequestMirror -> web-canary:80#10"
+#       backendRefs:
+#         - "web-stable:80#9"
+#         - "web-canary:80#1 filters (ResponseHeaderModifier -> add (x-backend=canary))"
+#       timeouts: "10s 5s"
+#       retry: "2 1s codes (500, 502)"
+#       sessionPersistence: "Cookie -> Session:web-session:/#1h"
+#
+# 原生对象
+# HTTPRoute:
+#   name: web
+#   parentRefs:
+#     - name: edge
+#       sectionName: web
+#       port: 443
+#   hostnames:
+#     - "web.example.com"
+#   rules:
+#     - name: web-app
+#       matches:
+#         - path:
+#             type: PathPrefix
+#             value: /api
+#           headers:
+#             - type: Exact
+#               name: x-version
+#               value: "2"
+#           queryParams:
+#             - type: Exact
+#               name: debug
+#               value: "true"
+#           method: GET
+#       filters:
+#         - type: RequestHeaderModifier
+#           requestHeaderModifier:
+#             set:
+#               - name: x-route
+#                 value: web
+#         - type: URLRewrite
+#           urlRewrite:
+#             hostname: new.example.com
+#             path:
+#               type: ReplacePrefixMatch
+#               replacePrefixMatch: /v2
+#         - type: RequestMirror
+#           requestMirror:
+#             backendRef:
+#               name: web-canary
+#               port: 80
+#             percent: 10
+#       backendRefs:
+#         - name: web-stable
+#           port: 80
+#           weight: 9
+#         - name: web-canary
+#           port: 80
+#           weight: 1
+#           filters:
+#             - type: ResponseHeaderModifier
+#               responseHeaderModifier:
+#                 add:
+#                   - name: x-backend
+#                     value: canary
+#       timeouts:
+#         request: 10s
+#         backendRequest: 5s
+#       retry:
+#         codes:
+#           - 500
+#           - 502
+#         attempts: 2
+#         backoff: 1s
+#       sessionPersistence:
+#         type: Cookie
+#         cookie:
+#           lifetimeType: Session
+#           name: web-session
+#           path: /
+#         absoluteTimeout: 1h

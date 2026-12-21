@@ -273,6 +273,21 @@ GATEWAY:
     HEADER_NAME: '^[A-Za-z0-9!#$%&''*+\-.^_\x60|~]+$'
     # Gateway API SessionPersistence Duration：1～4 段数字+单位（h/m/s/ms），每段数字 1～5 位。
     DURATION: '^([0-9]{1,5}(ms|h|m|s)){1,4}$'
+  HTTP_ROUTE:
+    # HTTPRouteFilter 字符串简写：捕获 type 与 -> 后的完整配置；type 不区分大小写。
+    FILTER_ARROW: '^\s*(?i:(RequestHeaderModifier|ResponseHeaderModifier|RequestMirror|RequestRedirect|URLRewrite|CORS|ExternalAuth|ExtensionRef))\s*->\s*(.+?)\s*$'
+    # HTTPPathModifier 路径段简写：捕获 @ 后 type 与方括号内替换值；type 不区分大小写。
+    PATH_MODIFIER: '^\s*@(?i:(ReplaceFullPath|ReplacePrefixMatch))\[([^\]]*)\]\s*$'
+    # HTTPRequestRedirectFilter 字符串简写：依次捕获 scheme、hostname、路径段、port 与 statusCode。
+    REDIRECT: '^\s*(?:(?i:(https?)):)?([^@\[\]#:\s]*)(@[A-Za-z]+\[[^\]]*\])?(?::([0-9]+))?(?:#([0-9]+))?\s*$'
+    # HTTPURLRewriteFilter 字符串简写：依次捕获 hostname 与路径段。
+    URL_REWRITE: '^\s*([^@\[\]\s:]*)(@[A-Za-z]+\[[^\]]*\])?\s*$'
+    # HTTPRouteRetry 字符串简写：依次捕获可选 attempts/backoff 与 codes 括号内容。
+    RETRY: '^\s*(?:([^,\s()]+)[,\s]+)?(?:([^,\s()]+)[,\s]+)?(?i:codes)[,\s]*\(([^()]*)\)\s*$'
+    # Gateway API CORSOrigin：* 或 http(s)://host[:port]，host 允许前导通配符或单个 *。
+    CORS_ORIGIN: '(^\*$)|(^(http(s)?):\/\/(((\*\.)?([a-zA-Z0-9\-]+\.)*[a-zA-Z0-9-]+|\*)(:([0-9]{1,5}))?)$)'
+    # HTTPAuthConfig.path：RFC 3986 路径字符或百分号转义，长度由调用方校验。
+    AUTH_PATH: '^(?:[-A-Za-z0-9/._~!$&''()*+,;=:@]|[%][0-9a-fA-F]{2})+$'
 API_GROUP:
   GROUP_VERSION_DISCOVERY: "^(\\S+\\/\\S+) +([a-z0-9][a-z0-9.]*)$"
   SERVER_ADDRESS_BY_CLIENT_CIDR: "^((?:[0-9]{1,3}\\.){3}[0-9]{1,3}(?:/\\d{1,2})?)\\s+(\\S+)$"
