@@ -140,7 +140,6 @@
   {{- $name }}
 {{- end }}
 
-
 {{- /*
   解析并校验 Kubernetes namespace。
 
@@ -1061,4 +1060,49 @@
       {{- end }}
     {{- end }}
   {{- end }}
+{{- end }}
+
+{{- /*
+  按 Kubernetes 版本从兼容映射中选择 API 版本段。
+
+  入参: list [Capabilities, versions]，versions 为 Kubernetes 最低版本到 API 版本段的非空 map。
+
+  返回值: 兼容映射中匹配的 API 版本段，不包含 API 组名；参数或版本非法时中断渲染。
+
+  示例:
+    {{- include "base.apiVersion" (list .Capabilities (dict "1.38" "v2" "1.37" "v1" "0.0" "v1beta1")) }}
+*/ -}}
+{{- define "base.apiVersion" -}}
+  {{- if or (not (kindIs "slice" .)) (ne (len .) 2) }}
+    {{- fail "[base.apiVersion] parameter: expected list [capabilities, versions]" }}
+  {{- end }}
+  {{- $capabilities := index . 0 }}
+  {{- $versions := index . 1 }}
+  {{- if not (and $capabilities (kindIs "map" $versions) $versions) }}
+    {{- fail "[base.apiVersion] parameter: capabilities and versions are required" }}
+  {{- end }}
+  {{- $currentVersion := include "base.kubeVersion" $capabilities | trim }}
+  {{- $const := include "base.env" "" | fromYaml }}
+  {{- $selectedThreshold := "" }}
+  {{- $selectedVersion := "" }}
+  {{- range $threshold, $apiVersion := $versions }}
+    {{- $threshold = toString $threshold | trim }}
+    {{- if not (mustRegexMatch $const.K8S.VERSION $threshold) }}
+      {{- fail (printf "[base.apiVersion] versions: invalid threshold '%s'" $threshold) }}
+    {{- end }}
+    {{- if not (and (kindIs "string" $apiVersion) (trim $apiVersion)) }}
+      {{- fail (printf "[base.apiVersion] versions: API version for '%s' must be a non-empty string" $threshold) }}
+    {{- end }}
+    {{- $normalizedThreshold := trimPrefix "v" $threshold }}
+    {{- if semverCompare (printf ">= %s" $normalizedThreshold) $currentVersion }}
+      {{- if or (not $selectedThreshold) (semverCompare (printf "> %s" $selectedThreshold) $normalizedThreshold) }}
+        {{- $selectedThreshold = $normalizedThreshold }}
+        {{- $selectedVersion = trim $apiVersion }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+  {{- if not $selectedVersion }}
+    {{- fail (printf "[base.apiVersion] versions: no compatible API version for '%s'" $currentVersion) }}
+  {{- end }}
+  {{- printf "%s" $selectedVersion }}
 {{- end }}

@@ -1,8 +1,8 @@
 {{- /*
-  渲染 Kubernetes certificates.k8s.io/v1beta1 PodCertificateRequest 资源。
+  渲染 Kubernetes certificates.k8s.io PodCertificateRequest 资源。
 
   行为 (按 K8s API 规范字段顺序):
-    - apiVersion (string, 必填): 固定渲染为 certificates.k8s.io/v1beta1。
+    - apiVersion (string, 必填): 按 Kubernetes 版本经 base.apiVersion 从兼容映射选择 certificates.k8s.io 的 API 版本。
     - kind (string, 必填): 固定渲染为 PodCertificateRequest。
     - metadata (ObjectMeta, 必填): 移除 _pkind 后委托 definitions.objectMeta 渲染，并校验返回值为非空 YAML map。
     - spec (PodCertificateRequestSpec, 必填): 透传当前上下文委托 certificates.podCertificateRequestSpec 渲染，并校验返回值为非空 YAML map。
@@ -25,7 +25,7 @@
   {{- $_ := unset . "_pkind" -}}
 
   {{- /* apiVersion（string）：标识资源使用的版本化 Kubernetes API schema。 */ -}}
-  {{- nindent 0 "" -}}apiVersion: "certificates.k8s.io/v1beta1"
+  {{- nindent 0 "" -}}apiVersion: {{ printf "certificates.k8s.io/%s" (include "base.apiVersion" (list .Capabilities (dict "1.37.0" "v1" "0.0" "v1beta1"))) | quote }}
 
   {{- /* kind（string）：标识该 REST 资源的类型为 PodCertificateRequest。 */ -}}
   {{- nindent 0 "" -}}kind: "PodCertificateRequest"

@@ -56,6 +56,8 @@ RFC:
   CLUSTER_TRUST_BUNDLE: "^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*(:[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*)*$"
   LABEL_VALUE: "^([a-zA-Z0-9]([-a-zA-Z0-9_.]{0,61}[a-zA-Z0-9])?)?$"
 K8S:
+  # Kubernetes 版本：可选 v 前缀、MAJOR.MINOR 或 MAJOR.MINOR.PATCH，允许 + 构建元数据
+  VERSION: "^v?[0-9]+\\.[0-9]+(?:\\.[0-9]+)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
   # APIService ServiceReference 字符串简写，依次捕获 name、可选 namespace 与可选 port；分隔符为空白或逗号，允许首尾空白
   SERVICE_REFERENCE: "^\\s*([^,\\s]+)(?:[,\\s]+([^,\\s]+))?(?:[,\\s]+([^,\\s]+))?\\s*$"
   # IPAddress ParentReference 字符串简写，固定四段 group/resource/namespace/name；group 与 namespace 允许空段，resource 与 name 非空，段内不含 / 与空白

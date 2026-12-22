@@ -1,8 +1,8 @@
 {{- /*
-  渲染 Kubernetes storagemigration.k8s.io/v1beta1 StorageVersionMigration 资源。
+  渲染 Kubernetes storagemigration.k8s.io StorageVersionMigration 资源。
 
   行为 (按 K8s API 规范字段顺序，apiVersion/kind 置前):
-    - apiVersion (string, 必填): 固定渲染为 storagemigration.k8s.io/v1beta1。
+    - apiVersion (string, 必填): 按 Kubernetes 版本经 base.apiVersion 从兼容映射选择 storagemigration.k8s.io 的 API 版本。
     - kind (string, 必填): 固定渲染为 StorageVersionMigration。
     - metadata (ObjectMeta, 必填): 以当前上下文委托 definitions.objectMeta 渲染；StorageVersionMigration 为集群级资源，不输出 namespace；校验返回非空合法 map，不额外强制 metadata.name。
     - spec (StorageVersionMigrationSpec, 可选): 以当前上下文委托 storagemigration.storageVersionMigrationSpec 渲染；子模板返回空内容时不渲染 spec。
@@ -26,7 +26,7 @@
   {{- $_ := unset . "_pkind" -}}
 
   {{- /* apiVersion（string）：标识资源使用的版本化 Kubernetes API schema。 */ -}}
-  {{- nindent 0 "" -}}apiVersion: "storagemigration.k8s.io/v1beta1"
+  {{- nindent 0 "" -}}apiVersion: {{ printf "storagemigration.k8s.io/%s" (include "base.apiVersion" (list .Capabilities (dict "1.37.0" "v1" "0.0" "v1beta1"))) | quote }}
 
   {{- /* kind（string）：标识该 REST 资源的类型为 StorageVersionMigration。 */ -}}
   {{- nindent 0 "" -}}kind: "StorageVersionMigration"
