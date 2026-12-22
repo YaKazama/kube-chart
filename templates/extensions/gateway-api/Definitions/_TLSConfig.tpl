@@ -22,9 +22,6 @@
       {{- if eq (include "base.isFromYamlError" $_validationParsed) "true" }}
         {{- fail "[gateway-api.definitions.tlsConfig] validation: must be object type" }}
       {{- end }}
-      {{- if not (kindIs "map" $_validationParsed) }}
-        {{- fail "[gateway-api.definitions.tlsConfig] validation: must be object type" }}
-      {{- end }}
       {{- $validation = $_validationParsed }}
     {{- else }}
       {{- $_validationIsMap := or (and (hasKey . "validation") (kindIs "map" (get . "validation"))) (and (hasKey . "validationAlias") (kindIs "map" (get . "validationAlias"))) }}

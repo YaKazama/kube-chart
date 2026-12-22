@@ -23,6 +23,9 @@
       {{- $from = include "base.string.enum" (list $_fromValue $allowedFrom) }}
     {{- end }}
   {{- end }}
+  {{- if $from }}
+    {{- include "base.field" (list "from" $from "base.string" $allowedFrom) }}
+  {{- end }}
 
   {{- /* selector（LabelSelector，可选）: 原生选择器对象；from 为 Selector 时必须提供。 */ -}}
   {{- $_selectorPresent := or (and (hasKey . "selector") (ne (kindOf (get . "selector")) "invalid")) (and (hasKey . "selectorAlias") (ne (kindOf (get . "selectorAlias")) "invalid")) }}
@@ -34,13 +37,10 @@
       {{- if eq (include "base.isFromYamlError" $_selectorParsed) "true" }}
         {{- fail "[gateway-api.definitions.routeNamespaces] selector: must be object type" }}
       {{- end }}
-      {{- if not (kindIs "map" $_selectorParsed) }}
-        {{- fail "[gateway-api.definitions.routeNamespaces] selector: must be object type" }}
-      {{- end }}
       {{- if $_selectorParsed }}
-        {{- $_selectorRendered := include "gateway-api.definitions.labelSelector" $_selectorParsed | fromYaml }}
+        {{- $_selectorRendered := include "definitions.labelSelector" $_selectorParsed | fromYaml }}
         {{- if eq (include "base.isFromYamlError" $_selectorRendered) "true" }}
-          {{- fail "[gateway-api.definitions.routeNamespaces] selector: gateway-api.definitions.labelSelector returned invalid YAML" }}
+          {{- fail "[gateway-api.definitions.routeNamespaces] selector: definitions.labelSelector returned invalid YAML" }}
         {{- end }}
         {{- if $_selectorRendered }}
           {{- $selector = $_selectorRendered }}
@@ -55,10 +55,6 @@
   {{- end }}
   {{- if and (eq $from "Selector") (not $_selectorPresent) }}
     {{- fail "[gateway-api.definitions.routeNamespaces] selector: required when from is Selector" }}
-  {{- end }}
-
-  {{- if $from }}
-    {{- include "base.field" (list "from" $from "base.string" $allowedFrom) }}
   {{- end }}
   {{- if $selector }}
     {{- include "base.field" (list "selector" $selector "base.map") }}

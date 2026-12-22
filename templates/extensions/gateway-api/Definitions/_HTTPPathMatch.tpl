@@ -25,6 +25,9 @@
       {{- $type = include "base.string.enum" (list $_typeValue $allowed) }}
     {{- end }}
   {{- end }}
+  {{- if $type }}
+    {{- include "base.field" (list "type" $type "base.string" $allowed) }}
+  {{- end }}
 
   {{- /* value（string，可选）: 去除首尾空白后最多 1024 字符；非正则匹配时须以 / 开头且不含连续 //。 */ -}}
   {{- $value := include "base.string.normalize" (include "base.get" (list . "value")) | trim }}
@@ -40,12 +43,6 @@
         {{- fail "[gateway-api.definitions.httpPathMatch] value: must not contain consecutive '/' characters" }}
       {{- end }}
     {{- end }}
-  {{- end }}
-
-  {{- if $type }}
-    {{- include "base.field" (list "type" $type "base.string" $allowed) }}
-  {{- end }}
-  {{- if $value }}
     {{- include "base.field" (list "value" (quote $value) "base.rawString") }}
   {{- end }}
 {{- end }}

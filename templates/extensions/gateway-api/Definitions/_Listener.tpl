@@ -25,6 +25,7 @@
   {{- if or (not $name) (gt (len (splitList "" $name)) 253) (not (mustRegexMatch $const.GATEWAY.SECTION_NAME $name)) }}
     {{- fail "[gateway-api.definitions.listener] name: expected a DNS subdomain of 1 to 253 characters, e.g. web or web.example.com" }}
   {{- end }}
+  {{- include "base.field" (list "name" (quote $name) "base.rawString") }}
 
   {{- /* hostname（Hostname，可选）: 小写主机名，最长 253 字符并拒绝 IP 地址；空白时省略。 */ -}}
   {{- $hostname := include "base.string.normalize" (include "base.get" (list . "hostname")) | trim | lower }}
@@ -35,6 +36,7 @@
     {{- if mustRegexMatch $const.NET.IPV4 $hostname }}
       {{- fail "[gateway-api.definitions.listener] hostname: IP addresses are not allowed" }}
     {{- end }}
+    {{- include "base.field" (list "hostname" (quote $hostname) "base.rawString") }}
   {{- end }}
 
   {{- /* port（PortNumber，必填）: 1～65535 端口号。 */ -}}
@@ -42,6 +44,9 @@
   {{- $portValue := "" }}
   {{- if ne $port "" }}
     {{- $portValue = include "base.port" $port }}
+  {{- end }}
+  {{- if ne $portValue "" }}
+    {{- include "base.field" (list "port" $portValue "base.int") }}
   {{- end }}
 
   {{- /* protocol（ProtocolType，必填）: 核心协议枚举或域名前缀自定义协议。 */ -}}
@@ -61,6 +66,7 @@
   {{- $isTlsProtocol := or (eq $protocol "HTTPS") (eq $protocol "TLS") }}
   {{- $isHttpProtocol := or (eq $protocol "HTTP") (eq $protocol "HTTPS") }}
   {{- $isForbiddenTlsProtocol := or (eq $protocol "HTTP") (eq $protocol "TCP") (eq $protocol "UDP") }}
+  {{- include "base.field" (list "protocol" (quote $protocol) "base.rawString") }}
 
   {{- /* tls（ListenerTLSConfig，可选）: 协议为 HTTPS/TLS 必填，HTTP/TCP/UDP 禁止；原生对象委托 gateway-api.definitions.listenerTLSConfig。 */ -}}
   {{- $_tlsPresent := or (and (hasKey . "tls") (ne (kindOf (get . "tls")) "invalid")) (and (hasKey . "tlsAlias") (ne (kindOf (get . "tlsAlias")) "invalid")) }}
@@ -74,9 +80,6 @@
     {{- if ne (trim $_tlsRaw) "" }}
       {{- $_tlsParsed := $_tlsRaw | fromYaml }}
       {{- if eq (include "base.isFromYamlError" $_tlsParsed) "true" }}
-        {{- fail "[gateway-api.definitions.listener] tls: must be object type" }}
-      {{- end }}
-      {{- if not (kindIs "map" $_tlsParsed) }}
         {{- fail "[gateway-api.definitions.listener] tls: must be object type" }}
       {{- end }}
       {{- $tls = $_tlsParsed }}
@@ -98,6 +101,9 @@
   {{- else if $isTlsProtocol }}
     {{- fail "[gateway-api.definitions.listener] tls: required when protocol is HTTPS or TLS" }}
   {{- end }}
+  {{- if $tlsOutput }}
+    {{- include "base.field" (list "tls" $tlsOutput "base.map") }}
+  {{- end }}
 
   {{- /* allowedRoutes（AllowedRoutes，可选）: 原生对象，委托 gateway-api.definitions.allowedRoutes。 */ -}}
   {{- $_allowedRoutesPresent := or (and (hasKey . "allowedRoutes") (ne (kindOf (get . "allowedRoutes")) "invalid")) (and (hasKey . "allowedRoutesAlias") (ne (kindOf (get . "allowedRoutesAlias")) "invalid")) }}
@@ -108,9 +114,6 @@
     {{- if ne (trim $_allowedRoutesRaw) "" }}
       {{- $_allowedRoutesParsed := $_allowedRoutesRaw | fromYaml }}
       {{- if eq (include "base.isFromYamlError" $_allowedRoutesParsed) "true" }}
-        {{- fail "[gateway-api.definitions.listener] allowedRoutes: must be object type" }}
-      {{- end }}
-      {{- if not (kindIs "map" $_allowedRoutesParsed) }}
         {{- fail "[gateway-api.definitions.listener] allowedRoutes: must be object type" }}
       {{- end }}
       {{- $allowedRoutes = $_allowedRoutesParsed }}
@@ -131,6 +134,9 @@
       {{- end }}
     {{- end }}
   {{- end }}
+  {{- if $allowedRoutesOutput }}
+    {{- include "base.field" (list "allowedRoutes" $allowedRoutesOutput "base.map") }}
+  {{- end }}
 
   {{- /* filters（ListenerFilters，可选，实验性）: 仅协议为 HTTP 或 HTTPS 时允许；原生对象委托 gateway-api.definitions.listenerFilters。 */ -}}
   {{- $_filtersPresent := or (and (hasKey . "filters") (ne (kindOf (get . "filters")) "invalid")) (and (hasKey . "filtersAlias") (ne (kindOf (get . "filtersAlias")) "invalid")) }}
@@ -144,9 +150,6 @@
     {{- if ne (trim $_filtersRaw) "" }}
       {{- $_filtersParsed := $_filtersRaw | fromYaml }}
       {{- if eq (include "base.isFromYamlError" $_filtersParsed) "true" }}
-        {{- fail "[gateway-api.definitions.listener] filters: must be object type" }}
-      {{- end }}
-      {{- if not (kindIs "map" $_filtersParsed) }}
         {{- fail "[gateway-api.definitions.listener] filters: must be object type" }}
       {{- end }}
       {{- $filters = $_filtersParsed }}
@@ -166,21 +169,6 @@
         {{- $filtersOutput = $_filtersRendered }}
       {{- end }}
     {{- end }}
-  {{- end }}
-
-  {{- include "base.field" (list "name" (quote $name) "base.rawString") }}
-  {{- if $hostname }}
-    {{- include "base.field" (list "hostname" (quote $hostname) "base.rawString") }}
-  {{- end }}
-  {{- if ne $portValue "" }}
-    {{- include "base.field" (list "port" $portValue "base.int") }}
-  {{- end }}
-  {{- include "base.field" (list "protocol" (quote $protocol) "base.rawString") }}
-  {{- if $tlsOutput }}
-    {{- include "base.field" (list "tls" $tlsOutput "base.map") }}
-  {{- end }}
-  {{- if $allowedRoutesOutput }}
-    {{- include "base.field" (list "allowedRoutes" $allowedRoutesOutput "base.map") }}
   {{- end }}
   {{- if $filtersOutput }}
     {{- include "base.field" (list "filters" $filtersOutput "base.map") }}

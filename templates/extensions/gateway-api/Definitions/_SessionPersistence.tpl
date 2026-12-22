@@ -25,6 +25,7 @@
     {{- if not (mustRegexMatch $const.GATEWAY.GRPC_ROUTE.DURATION $absoluteTimeout) }}
       {{- fail "[gateway-api.definitions.sessionPersistence] absoluteTimeout: expected a duration matching the Gateway API Duration format, e.g. 1h30m" }}
     {{- end }}
+    {{- include "base.field" (list "absoluteTimeout" (quote $absoluteTimeout) "base.rawString") }}
   {{- end }}
 
   {{- /* type（SessionPersistenceType，可选）: Cookie 或 Header，输入不区分大小写并归一化。 */ -}}
@@ -37,6 +38,9 @@
       {{- $type = include "base.string.enum" (list $_typeValue $allowedTypes) }}
     {{- end }}
   {{- end }}
+  {{- if $type }}
+    {{- include "base.field" (list "type" $type "base.string" $allowedTypes) }}
+  {{- end }}
 
   {{- /* cookie（CookieConfig，可选）: name、path、lifetimeType 均可选；空对象按无字段省略。 */ -}}
   {{- $_cookieRaw := include "base.get" (list . "cookie") }}
@@ -45,9 +49,6 @@
   {{- if ne (trim $_cookieRaw) "" }}
     {{- $_cookieParsed := $_cookieRaw | fromYaml }}
     {{- if eq (include "base.isFromYamlError" $_cookieParsed) "true" }}
-      {{- fail "[gateway-api.definitions.sessionPersistence] cookie: must be object type" }}
-    {{- end }}
-    {{- if not (kindIs "map" $_cookieParsed) }}
       {{- fail "[gateway-api.definitions.sessionPersistence] cookie: must be object type" }}
     {{- end }}
     {{- if $_cookieParsed }}
@@ -85,6 +86,9 @@
   {{- if and (eq $cookieLifetime "Permanent") (not $absoluteTimeout) }}
     {{- fail "[gateway-api.definitions.sessionPersistence] absoluteTimeout: required when cookie.lifetimeType is Permanent" }}
   {{- end }}
+  {{- if $cookie }}
+    {{- include "base.field" (list "cookie" $cookie "base.map") }}
+  {{- end }}
 
   {{- /* header（HeaderConfig，可选）: name 必填且为合法 HeaderName。 */ -}}
   {{- $_headerRaw := include "base.get" (list . "header") }}
@@ -92,9 +96,6 @@
   {{- if ne (trim $_headerRaw) "" }}
     {{- $_headerParsed := $_headerRaw | fromYaml }}
     {{- if eq (include "base.isFromYamlError" $_headerParsed) "true" }}
-      {{- fail "[gateway-api.definitions.sessionPersistence] header: must be object type" }}
-    {{- end }}
-    {{- if not (kindIs "map" $_headerParsed) }}
       {{- fail "[gateway-api.definitions.sessionPersistence] header: must be object type" }}
     {{- end }}
     {{- $headerName := include "base.string.normalize" (include "base.get" (list $_headerParsed "name" (dict "required" true))) | trim }}
@@ -105,17 +106,6 @@
   {{- end }}
   {{- if and $cookie $header }}
     {{- fail "[gateway-api.definitions.sessionPersistence] cookie: mutually exclusive with header" }}
-  {{- end }}
-
-  {{- /* 输出字段（按 API 字段顺序）: absoluteTimeout → type → cookie → header。 */ -}}
-  {{- if $absoluteTimeout }}
-    {{- include "base.field" (list "absoluteTimeout" (quote $absoluteTimeout) "base.rawString") }}
-  {{- end }}
-  {{- if $type }}
-    {{- include "base.field" (list "type" $type "base.string" $allowedTypes) }}
-  {{- end }}
-  {{- if $cookie }}
-    {{- include "base.field" (list "cookie" $cookie "base.map") }}
   {{- end }}
   {{- if $header }}
     {{- include "base.field" (list "header" $header "base.map") }}

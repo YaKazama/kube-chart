@@ -3,7 +3,7 @@
 
   行为 (按 API 字段顺序):
     - parentRefs (ParentReference array，可选): 接受 ParentReference 对象或字符串简写数组，元素可混写，委托 gateway-api.definitions.parentReference；校验同一父资源的选择字段组合一致且选择值不重复；拒绝空白字符串、空对象与 null，去重后最多 32 项，空结果省略。
-    - useDefaultGateways (GatewayDefaultScope，可选): 只接受 All 与 None，输入不区分大小写并归一化为官方值；缺失时省略，非法值、空字符串或无效类型中断。
+    - useDefaultGateways (GatewayDefaultScope，可选): 只接受 All 与 None，输入不区分大小写并归一化为官方值；缺失或 null 时省略，空字符串、仅空白字符串、非法值或无效类型中断。
     - hostnames (Hostname array，可选): 只接受字符串数组，拒绝空白字符串、空对象与 null；元素去除首尾空白并转小写；1～253 字符 Hostname，拒绝 IP 地址；去重后最多 16 项，空结果省略。
     - rules (HTTPRouteRule array，可选): 只接受对象数组，拒绝空白字符串、空对象与 null，每项委托 gateway-api.definitions.httpRouteRule；规则名称在同一 HTTPRoute 内须唯一；去重后最多 16 项，空结果省略。
 
@@ -83,10 +83,10 @@
   {{- end }}
 
   {{- /* useDefaultGateways（GatewayDefaultScope，可选）: 只接受 All 与 None，输入不区分大小写并归一化。 */ -}}
-  {{- $_scope := include "base.get" (list . "useDefaultGateways") }}
-  {{- if or $_scope (hasKey . "useDefaultGateways") }}
+  {{- $_scopeRaw := include "base.get" (list . "useDefaultGateways" (dict "allowEmpty" false)) }}
+  {{- if $_scopeRaw }}
     {{- $allowed := list "All" "None" }}
-    {{- $scope := include "base.string.enum" (list (include "base.string.normalize" $_scope | trim) $allowed) }}
+    {{- $scope := include "base.string.enum" (list (include "base.string.normalize" $_scopeRaw | trim) $allowed) }}
     {{- include "base.field" (list "useDefaultGateways" $scope "base.string" $allowed) }}
   {{- end }}
 

@@ -625,7 +625,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - 顶层形态：ObjectMeta 字段与 `parentRefs`、`useDefaultGateways`、`hostnames`、`rules` 同层书写，不需要 `metadata`、`spec` 外层包装，`spec` 嵌套写法不被读取；模板固定输出 `gateway.networking.k8s.io/v1` `GRPCRoute`，不输出 `status`。
 - 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，缺少 `name` 时可用 `generateName`；元数据非法或为空时中断。
 - `parentRefs` 可选，只接受数组，最多 32 项；每项为 ParentReference 对象或 `<name>[@namespace][:port][#sectionName][/kind][/group]` 字符串简写，二者可混写；同一父资源的多次引用须使用相同的选择字段，且选择值组合不得重复；空白字符串、空对象与 `null` 丢弃，空结果省略。
-- `useDefaultGateways` 可选，大小写不敏感接受 `All` 或 `None` 并按官方拼写输出；缺失时省略，空字符串、`null` 或非法枚举中断。
+- `useDefaultGateways` 可选，大小写不敏感接受 `All` 或 `None` 并按官方拼写输出；缺失或 `null` 时省略，空字符串、仅空白字符串或非法枚举中断。
 - `hostnames` 可选，只接受字符串数组，最多 16 项；元素去除首尾空白并转小写，支持精确域名或单个通配符首标签（如 `*.example.com`），最长 253 字符，不接受 IP 地址；`null`、空字符串与重复项丢弃，空结果省略。
 - `rules` 可选，只接受对象数组，最多 16 项；数组元素必须为对象，字符串元素或字符串输入中断；`name` 可选，转小写并校验 1～253 字符 SectionName，同一 GRPCRoute 内规则名称须唯一。
 - `rules[].matches` 可选，只接受对象数组，最多 64 项；`method` 可选，接受对象或字符串简写 `[type] [service] [method]`，分隔符为空白或逗号，首段为 `Exact` / `RegularExpression`（忽略大小写）时视为 `type`，带 `type` 最多 3 段、否则最多 2 段；`type` 枚举为 `Exact` | `RegularExpression`（忽略大小写归一化，缺失时不补默认值）；`service` 与 `method` 各自最长 1024 字符且至少一个非空。
@@ -659,7 +659,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - 顶层形态：ObjectMeta 字段与 `parentRefs`、`useDefaultGateways`、`hostnames`、`rules` 同层书写，不需要 `metadata`、`spec` 外层包装，`spec` 嵌套写法不被读取；模板固定输出 `gateway.networking.k8s.io/v1` `HTTPRoute`，不输出 `status`。
 - 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，缺少 `name` 时可用 `generateName`；元数据非法或为空时中断。
 - `parentRefs` 可选，只接受数组，最多 32 项；每项为 ParentReference 对象或 `<name>[@namespace][:port][#sectionName][/kind][/group]` 字符串简写，二者可混写；同一父资源的多次引用须使用相同的选择字段，且选择值组合不得重复；空白字符串、空对象与 `null` 中断，重复项折叠，空结果省略。
-- `useDefaultGateways` 可选，大小写不敏感接受 `All` 或 `None` 并按官方拼写输出；缺失时省略，空字符串、`null` 或非法枚举中断。
+- `useDefaultGateways` 可选，大小写不敏感接受 `All` 或 `None` 并按官方拼写输出；缺失或 `null` 时省略，空字符串、仅空白字符串或非法枚举中断。
 - `hostnames` 可选，只接受字符串数组，最多 16 项；元素去除首尾空白并转小写，支持精确域名或单个通配符首标签（如 `*.example.com`），最长 253 字符，不接受 IP 地址；空白字符串、非字符串、`null` 或重复项按归一化结果折叠，空结果省略。
 - `rules` 可选，只接受对象数组，最多 16 项；数组元素必须为对象，字符串元素或字符串输入中断；`name` 可选，转小写并校验 1～253 字符 SectionName，同一 HTTPRoute 内规则名称须唯一。
 - `rules[].matches` 可选，只接受对象数组，最多 64 项；`path` 可选，接受对象或字符串简写 `[type] [value]`，分隔符为空白或逗号，首段为 `Exact` / `PathPrefix` / `RegularExpression`（忽略大小写）时视为 `type`（带 `type` 最多 2 段，否则最多 1 段），`type` 省略时不补默认值；`type` 枚举为 `Exact` | `PathPrefix` | `RegularExpression`（忽略大小写归一化），`value` 最长 1024 字符，未指定 `type` 或 `type` 为 `Exact` / `PathPrefix` 时须以 `/` 开头且不得包含连续 `//`；空对象或无字段时省略。
@@ -696,12 +696,12 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ### 注意事项
 
-- 顶层形态：ObjectMeta 字段与 `spec` 同层书写，不需要 `metadata` 外层包装；模板固定输出 `gateway.networking.k8s.io/v1` `TCPRoute`，不输出 `status`。
+- 顶层形态：ObjectMeta 字段与 `parentRefs`、`useDefaultGateways`、`rules` 同层书写，不需要 `metadata`、`spec` 外层包装，`spec` 嵌套写法不被读取；模板固定输出 `gateway.networking.k8s.io/v1` `TCPRoute`，不输出 `status`。
 - 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，缺少 `name` 时可用 `generateName`；元数据非法或为空时中断。
-- `spec.parentRefs` 可选，最多 32 项；每项为 ParentReference 对象或 `<name>[@namespace][:port][#sectionName][/kind][/group]` 字符串简写；缺失、`null` 或空集合时不输出；同一父资源按默认 `group=gateway.networking.k8s.io`、`kind=Gateway`、`namespace` 为 TCPRoute 所在命名空间归一化，选择字段组合须一致且选择值组合不得重复。
-- `spec.useDefaultGateways` 可选，大小写不敏感接受 `All` 或 `None` 并按官方拼写输出；省略时不输出，空字符串或非法枚举中断。
-- `spec.rules` 必填，接受字符串简写 `[<ruleName> -> ]<backend>[, <backend> ...]` 或恰好含一个对象的数组；规则 `name` 可选，去除首尾空白并转小写，须为 1～253 字符的 DNS 子域名。
-- `backendRefs` 必填，1～16 项；字符串简写后端为 `<name>[@namespace][:port][#weight][/kind][/group]`，数组写法中的元素必须为对象。核心组 Service 未提供 `port`、端口不在 1～65535 或 `weight` 不在 0～1000000 时中断；`weight` 显式为 `0` 时保留。
+- `parentRefs` 可选，最多 32 项；每项为 ParentReference 对象或 `<name>[@namespace][:port][#sectionName][/kind][/group]` 字符串简写；缺失、`null` 或空集合时不输出；同一父资源按默认 `group=gateway.networking.k8s.io`、`kind=Gateway`、`namespace` 为 TCPRoute 所在命名空间归一化，选择字段组合须一致且选择值组合不得重复。
+- `useDefaultGateways` 可选，大小写不敏感接受 `All` 或 `None` 并按官方拼写输出；缺失或 `null` 时省略，空字符串、仅空白字符串或非法枚举中断。
+- `rules` 必填，接受字符串简写 `[<ruleName> -> ]<backend>[, <backend> ...]` 或恰好含一个对象的数组；规则 `name` 可选，去除首尾空白并转小写，须为 1～253 字符的 DNS 子域名。
+- `rules[].backendRefs` 必填，1～16 项；字符串简写后端为 `<name>[@namespace][:port][#weight][/kind][/group]`，数组写法中的元素必须为对象。核心组 Service 未提供 `port`、端口不在 1～65535 或 `weight` 不在 0～1000000 时中断；`weight` 显式为 `0` 时保留。
 - 父引用与后端引用支持后缀：`/Kind` 只指定 `kind`，`//group` 只指定 `group`，`/Kind/group` 同时指定两者，`/Kind/` 指定 `kind` 和空组；空组表示核心 API 组。
 - 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`spec` 与嵌套对象字段按 map 键字典序输出（如 `parentRefs → rules → useDefaultGateways`）；不输出 `status`。
 
@@ -721,12 +721,12 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ### 注意事项
 
-- 顶层形态：ObjectMeta 字段与 `spec` 同层书写，不需要 `metadata` 外层包装；模板固定输出 `gateway.networking.k8s.io/v1` `UDPRoute`，不输出 `status`。
+- 顶层形态：ObjectMeta 字段与 `parentRefs`、`useDefaultGateways`、`rules` 同层书写，不需要 `metadata`、`spec` 外层包装，`spec` 嵌套写法不被读取；模板固定输出 `gateway.networking.k8s.io/v1` `UDPRoute`，不输出 `status`。
 - 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，缺少 `name` 时可用 `generateName`；元数据非法或为空时中断。
-- `spec.parentRefs` 可选，最多 32 项；每项为 ParentReference 对象或 `<name>[@namespace][:port][#sectionName][/kind][/group]` 字符串简写；缺失、`null` 或空集合时不输出；同一父资源按默认 `group=gateway.networking.k8s.io`、`kind=Gateway`、`namespace` 为 UDPRoute 所在命名空间归一化，选择字段组合须一致且选择值组合不得重复。
-- `spec.useDefaultGateways` 可选，大小写不敏感接受 `All` 或 `None` 并按官方拼写输出；省略时不输出，空字符串或非法枚举中断。
-- `spec.rules` 必填，接受字符串简写 `[<ruleName> -> ]<backend>[, <backend> ...]` 或恰好含一个对象的数组；规则 `name` 可选，去除首尾空白并转小写，须为 1～253 字符的 DNS 子域名。
-- `backendRefs` 必填，1～16 项；字符串简写后端为 `<name>[@namespace][:port][#weight][/kind][/group]`，数组写法中的元素必须为对象。核心组 Service 未提供 `port`、端口不在 1～65535 或 `weight` 不在 0～1000000 时中断；`weight` 显式为 `0` 时保留。
+- `parentRefs` 可选，最多 32 项；每项为 ParentReference 对象或 `<name>[@namespace][:port][#sectionName][/kind][/group]` 字符串简写；缺失、`null` 或空集合时不输出；同一父资源按默认 `group=gateway.networking.k8s.io`、`kind=Gateway`、`namespace` 为 UDPRoute 所在命名空间归一化，选择字段组合须一致且选择值组合不得重复。
+- `useDefaultGateways` 可选，大小写不敏感接受 `All` 或 `None` 并按官方拼写输出；缺失或 `null` 时省略，空字符串、仅空白字符串或非法枚举中断。
+- `rules` 必填，接受字符串简写 `[<ruleName> -> ]<backend>[, <backend> ...]` 或恰好含一个对象的数组；规则 `name` 可选，去除首尾空白并转小写，须为 1～253 字符的 DNS 子域名。
+- `rules[].backendRefs` 必填，1～16 项；字符串简写后端为 `<name>[@namespace][:port][#weight][/kind][/group]`，数组写法中的元素必须为对象。核心组 Service 未提供 `port`、端口不在 1～65535 或 `weight` 不在 0～1000000 时中断；`weight` 显式为 `0` 时保留。
 - 父引用与后端引用支持后缀：`/Kind` 只指定 `kind`，`//group` 只指定 `group`，`/Kind/group` 同时指定两者，`/Kind/` 指定 `kind` 和空组；空组表示核心 API 组。
 - 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`spec` 与嵌套对象字段按 map 键字典序输出（如 `parentRefs → rules → useDefaultGateways`）；不输出 `status`。
 
@@ -746,13 +746,13 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ### 注意事项
 
-- 顶层形态：ObjectMeta 字段与 `spec` 同层书写，不需要 `metadata` 外层包装；模板固定输出 `gateway.networking.k8s.io/v1` `TLSRoute`，不输出 `status`。
+- 顶层形态：ObjectMeta 字段与 `parentRefs`、`useDefaultGateways`、`hostnames`、`rules` 同层书写，不需要 `metadata`、`spec` 外层包装，`spec` 嵌套写法不被读取；模板固定输出 `gateway.networking.k8s.io/v1` `TLSRoute`，不输出 `status`。
 - 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，缺少 `name` 时可用 `generateName`；元数据非法或为空时中断。
-- `spec.parentRefs` 可选，最多 32 项；每项为 ParentReference 对象或 `<name>[@namespace][:port][#sectionName][/kind][/group]` 字符串简写；缺失、`null` 或空集合时不输出；同一父资源按默认 `group=gateway.networking.k8s.io`、`kind=Gateway`、`namespace` 为 TLSRoute 所在命名空间归一化，选择字段组合须一致且选择值组合不得重复。
-- `spec.useDefaultGateways` 可选，大小写不敏感接受 `All` 或 `None` 并按官方拼写输出；省略时不输出，空字符串或非法枚举中断。
-- `spec.hostnames` 必填，为 1～1024 项 SNI 主机名字符串数组；元素去除首尾空白并转小写，按输入顺序输出；支持精确域名或单个通配符首标签（如 `*.example.com`），最长 253 字符，不接受 IP 地址、端口、空值、其他标点或非首/重复通配符。
-- `spec.rules` 必填，接受字符串简写 `[<ruleName> -> ]<backend>[, <backend> ...]` 或恰好含一个对象的数组；规则 `name` 可选，去除首尾空白并转小写，须为 1～253 字符的 DNS 子域名。
-- `backendRefs` 必填，1～16 项；字符串简写后端为 `<name>[@namespace][:port][#weight][/kind][/group]`，数组写法中的元素必须为对象。核心组 Service 未提供 `port`、端口不在 1～65535 或 `weight` 不在 0～1000000 时中断；`weight` 显式为 `0` 时保留。
+- `parentRefs` 可选，最多 32 项；每项为 ParentReference 对象或 `<name>[@namespace][:port][#sectionName][/kind][/group]` 字符串简写；缺失、`null` 或空集合时不输出；同一父资源按默认 `group=gateway.networking.k8s.io`、`kind=Gateway`、`namespace` 为 TLSRoute 所在命名空间归一化，选择字段组合须一致且选择值组合不得重复。
+- `useDefaultGateways` 可选，大小写不敏感接受 `All` 或 `None` 并按官方拼写输出；缺失或 `null` 时省略，空字符串、仅空白字符串或非法枚举中断。
+- `hostnames` 必填，为 1～1024 项 SNI 主机名字符串数组；元素去除首尾空白并转小写，按输入顺序输出；支持精确域名或单个通配符首标签（如 `*.example.com`），最长 253 字符，不接受 IP 地址、端口、空值、其他标点或非首/重复通配符。
+- `rules` 必填，接受字符串简写 `[<ruleName> -> ]<backend>[, <backend> ...]` 或恰好含一个对象的数组；规则 `name` 可选，去除首尾空白并转小写，须为 1～253 字符的 DNS 子域名。
+- `rules[].backendRefs` 必填，1～16 项；字符串简写后端为 `<name>[@namespace][:port][#weight][/kind][/group]`，数组写法中的元素必须为对象。核心组 Service 未提供 `port`、端口不在 1～65535 或 `weight` 不在 0～1000000 时中断；`weight` 显式为 `0` 时保留。
 - 父引用与后端引用支持后缀：`/Kind` 只指定 `kind`，`//group` 只指定 `group`，`/Kind/group` 同时指定两者，`/Kind/` 指定 `kind` 和空组；空组表示核心 API 组。
 - 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`spec` 与嵌套对象字段按 map 键字典序输出（如 `hostnames → parentRefs → rules → useDefaultGateways`）；不输出 `status`。
 

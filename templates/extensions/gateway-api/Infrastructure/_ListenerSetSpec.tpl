@@ -34,6 +34,7 @@
   {{- if empty $parentRef }}
     {{- fail "[gateway-api.infrastructure.listenerSetSpec] parentRef: gateway-api.definitions.parentGatewayReference returned empty output" }}
   {{- end }}
+  {{- include "base.field" (list "parentRef" $parentRef "base.map") }}
 
   {{- /* listeners（ListenerEntry array，必填）: 原生对象数组，1～64 项，名称唯一并保持顺序。 */ -}}
   {{- $_listenersParsed := include "base.get" (list . "listeners" (dict "required" true)) | fromYamlArray }}
@@ -75,7 +76,5 @@
   {{- if or (lt (len $listeners) 1) (gt (len $listeners) 64) }}
     {{- fail "[gateway-api.infrastructure.listenerSetSpec] listeners: expected 1 to 64 entries" }}
   {{- end }}
-
-  {{- include "base.field" (list "parentRef" $parentRef "base.map") }}
   {{- include "base.field" (list "listeners" $listeners "base.slice") }}
 {{- end }}

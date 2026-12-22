@@ -28,12 +28,16 @@
     {{- $codes = mustAppend $codes $_code }}
   {{- end }}
   {{- $codes = mustUniq $codes }}
+  {{- if $codes }}
+    {{- include "base.field" (list "codes" $codes "base.slice") }}
+  {{- end }}
 
   {{- /* attempts（integer，可选）: 重试次数，不小于 0，显式 0 保留。 */ -}}
   {{- $attemptsText := include "base.scalar.int" (trim (include "base.get" (list . "attempts"))) }}
   {{- $attempts := 0 }}
   {{- if ne $attemptsText "" }}
     {{- $attempts = int (include "base.int.range" (list (int $attemptsText) 0)) }}
+    {{- include "base.field" (list "attempts" $attempts "base.int") }}
   {{- end }}
 
   {{- /* backoff（Duration，可选）: 重试间隔基础时长，匹配 Duration 格式。 */ -}}
@@ -42,15 +46,6 @@
     {{- if not (mustRegexMatch $const.GATEWAY.GRPC_ROUTE.DURATION $backoff) }}
       {{- fail "[gateway-api.definitions.httpRouteRetry] backoff: expected a duration matching the Gateway API Duration format, e.g. 1s" }}
     {{- end }}
-  {{- end }}
-
-  {{- if $codes }}
-    {{- include "base.field" (list "codes" $codes "base.slice") }}
-  {{- end }}
-  {{- if ne $attemptsText "" }}
-    {{- include "base.field" (list "attempts" $attempts "base.int") }}
-  {{- end }}
-  {{- if $backoff }}
     {{- include "base.field" (list "backoff" (quote $backoff) "base.rawString") }}
   {{- end }}
 {{- end }}

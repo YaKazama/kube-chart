@@ -20,9 +20,6 @@
     {{- if eq (include "base.isFromYamlError" $_namespacesParsed) "true" }}
       {{- fail "[gateway-api.definitions.allowedListeners] namespaces: must be object type" }}
     {{- end }}
-    {{- if not (kindIs "map" $_namespacesParsed) }}
-      {{- fail "[gateway-api.definitions.allowedListeners] namespaces: must be object type" }}
-    {{- end }}
   {{- else }}
     {{- $_namespacesPresent := or (and (hasKey . "namespaces") (ne (kindOf (get . "namespaces")) "invalid")) (and (hasKey . "namespacesAlias") (ne (kindOf (get . "namespacesAlias")) "invalid")) }}
     {{- if $_namespacesPresent }}

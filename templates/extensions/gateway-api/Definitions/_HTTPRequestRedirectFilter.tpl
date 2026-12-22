@@ -23,6 +23,7 @@
   {{- $scheme := include "base.string.normalize" (include "base.get" (list . "scheme")) | trim }}
   {{- if $scheme }}
     {{- $scheme = include "base.string.enum" (list $scheme $schemeAllowed) }}
+    {{- include "base.field" (list "scheme" $scheme "base.string" $schemeAllowed) }}
   {{- end }}
 
   {{- /* hostname（PreciseHostname，可选）: 去除首尾空白并转小写，校验非空、长度与格式。 */ -}}
@@ -31,6 +32,7 @@
     {{- if or (gt (len $hostname) 253) (not (mustRegexMatch $const.GATEWAY.BACKEND_TLS_POLICY.PRECISE_HOSTNAME $hostname)) }}
       {{- fail "[gateway-api.definitions.httpRequestRedirectFilter] hostname: expected a PreciseHostname of 1 to 253 characters" }}
     {{- end }}
+    {{- include "base.field" (list "hostname" (quote $hostname) "base.rawString") }}
   {{- end }}
 
   {{- /* path（HTTPPathModifier，可选）: 仅接受对象，委托 gateway-api.definitions.httpPathModifier 校验并渲染。 */ -}}
@@ -39,9 +41,6 @@
   {{- if ne (trim $_pathRaw) "" }}
     {{- $_pathParsed := $_pathRaw | fromYaml }}
     {{- if eq (include "base.isFromYamlError" $_pathParsed) "true" }}
-      {{- fail "[gateway-api.definitions.httpRequestRedirectFilter] path: must be object type" }}
-    {{- end }}
-    {{- if not (kindIs "map" $_pathParsed) }}
       {{- fail "[gateway-api.definitions.httpRequestRedirectFilter] path: must be object type" }}
     {{- end }}
     {{- $_pathRendered := include "gateway-api.definitions.httpPathModifier" $_pathParsed | fromYaml }}
@@ -53,12 +52,16 @@
     {{- end }}
     {{- $path = $_pathRendered }}
   {{- end }}
+  {{- if $path }}
+    {{- include "base.field" (list "path" $path "base.map") }}
+  {{- end }}
 
   {{- /* port（PortNumber，可选）: 1～65535 端口号。 */ -}}
   {{- $port := include "base.scalar.int" (include "base.get" (list . "port" (dict "allowEmpty" false))) }}
   {{- $portValue := "" }}
   {{- if ne $port "" }}
     {{- $portValue = include "base.port" $port }}
+    {{- include "base.field" (list "port" $portValue "base.int") }}
   {{- end }}
 
   {{- /* statusCode（integer，可选）: 301、302、303、307 或 308 枚举。 */ -}}
@@ -70,21 +73,6 @@
       {{- fail (printf "[gateway-api.definitions.httpRequestRedirectFilter] statusCode: expected one of %v, got '%s'" $statusAllowed $statusText) }}
     {{- end }}
     {{- $statusValue = int $statusText }}
-  {{- end }}
-
-  {{- if $scheme }}
-    {{- include "base.field" (list "scheme" $scheme "base.string" $schemeAllowed) }}
-  {{- end }}
-  {{- if $hostname }}
-    {{- include "base.field" (list "hostname" (quote $hostname) "base.rawString") }}
-  {{- end }}
-  {{- if $path }}
-    {{- include "base.field" (list "path" $path "base.map") }}
-  {{- end }}
-  {{- if ne $portValue "" }}
-    {{- include "base.field" (list "port" $portValue "base.int") }}
-  {{- end }}
-  {{- if ne $statusText "" }}
     {{- include "base.field" (list "statusCode" $statusValue "base.int") }}
   {{- end }}
 {{- end }}

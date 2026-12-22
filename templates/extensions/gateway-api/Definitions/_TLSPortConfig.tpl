@@ -19,6 +19,9 @@
   {{- if ne $port "" }}
     {{- $portValue = include "base.port" $port }}
   {{- end }}
+  {{- if ne $portValue "" }}
+    {{- include "base.field" (list "port" $portValue "base.int") }}
+  {{- end }}
 
   {{- /* tls（TLSConfig，必填）: 原生对象，空对象输出 `{}`。 */ -}}
   {{- $_tlsPresent := or (and (hasKey . "tls") (ne (kindOf (get . "tls")) "invalid")) (and (hasKey . "tlsAlias") (ne (kindOf (get . "tlsAlias")) "invalid")) }}
@@ -30,9 +33,6 @@
   {{- if ne (trim $_tlsRaw) "" }}
     {{- $_tlsParsed := $_tlsRaw | fromYaml }}
     {{- if eq (include "base.isFromYamlError" $_tlsParsed) "true" }}
-      {{- fail "[gateway-api.definitions.tlsPortConfig] tls: must be object type" }}
-    {{- end }}
-    {{- if not (kindIs "map" $_tlsParsed) }}
       {{- fail "[gateway-api.definitions.tlsPortConfig] tls: must be object type" }}
     {{- end }}
     {{- $tls = $_tlsParsed }}
@@ -54,8 +54,5 @@
     {{- end }}
   {{- end }}
 
-  {{- if ne $portValue "" }}
-    {{- include "base.field" (list "port" $portValue "base.int") }}
-  {{- end }}
   {{- include "base.field" (list "tls" $tlsOutput "base.map") }}
 {{- end }}

@@ -25,6 +25,7 @@
     {{- if not (mustRegexMatch $const.GATEWAY.HTTP_ROUTE.AUTH_PATH $path) }}
       {{- fail "[gateway-api.definitions.httpAuthConfig] path: expected a valid prefix path" }}
     {{- end }}
+    {{- include "base.field" (list "path" (quote $path) "base.rawString") }}
   {{- end }}
 
   {{- /* allowedHeaders（string array，可选）: 数组或空格/逗号分隔字符串归一化为去重列表，最多 64 项。 */ -}}
@@ -53,6 +54,9 @@
     {{- if gt (len $allowedHeaders) 64 }}
       {{- fail "[gateway-api.definitions.httpAuthConfig] allowedHeaders: expected at most 64 entries" }}
     {{- end }}
+  {{- end }}
+  {{- if $allowedHeaders }}
+    {{- include "base.field" (list "allowedHeaders" $allowedHeaders "base.slice") }}
   {{- end }}
 
   {{- /* allowedResponseHeaders（string array，可选）: 数组或空格/逗号分隔字符串归一化为去重列表，拒绝被禁止的控制头，最多 64 项。 */ -}}
@@ -87,13 +91,6 @@
         {{- fail (printf "[gateway-api.definitions.httpAuthConfig] allowedResponseHeaders[%d]: forbidden header '%s'" $_i $_item) }}
       {{- end }}
     {{- end }}
-  {{- end }}
-
-  {{- if $path }}
-    {{- include "base.field" (list "path" (quote $path) "base.rawString") }}
-  {{- end }}
-  {{- if $allowedHeaders }}
-    {{- include "base.field" (list "allowedHeaders" $allowedHeaders "base.slice") }}
   {{- end }}
   {{- if $allowedResponseHeaders }}
     {{- include "base.field" (list "allowedResponseHeaders" $allowedResponseHeaders "base.slice") }}

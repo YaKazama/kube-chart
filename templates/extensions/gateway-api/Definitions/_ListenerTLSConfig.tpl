@@ -27,6 +27,9 @@
     {{- end }}
   {{- end }}
   {{- $effectiveMode := default "Terminate" $mode }}
+  {{- if $mode }}
+    {{- include "base.field" (list "mode" $mode "base.string" $allowedModes) }}
+  {{- end }}
 
   {{- /* certificateRefs（SecretObjectReference array，条件必填）: 原生对象数组，最多 64 项，Terminate 模式至少 1 项。 */ -}}
   {{- $_certificateRefsParsed := include "base.get" (list . "certificateRefs") | fromYamlArray }}
@@ -65,13 +68,13 @@
   {{- if and (eq $effectiveMode "Terminate") (not $certificateRefs) }}
     {{- fail "[gateway-api.definitions.listenerTLSConfig] certificateRefs: required when mode is Terminate" }}
   {{- end }}
+  {{- if $certificateRefs }}
+    {{- include "base.field" (list "certificateRefs" $certificateRefs "base.slice") }}
+  {{- end }}
 
   {{- /* options（object，可选）: AnnotationKey 到 AnnotationValue 的映射，最多 16 项。 */ -}}
   {{- $_options := include "base.get" (list . "options") | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $_options) "true" }}
-    {{- fail "[gateway-api.definitions.listenerTLSConfig] options: must be object type" }}
-  {{- end }}
-  {{- if not (kindIs "map" $_options) }}
     {{- fail "[gateway-api.definitions.listenerTLSConfig] options: must be object type" }}
   {{- end }}
   {{- if $_options }}
@@ -92,13 +95,6 @@
         {{- fail (printf "[gateway-api.definitions.listenerTLSConfig] options.%s: value must be at most 4096 characters" $_key) }}
       {{- end }}
     {{- end }}
-  {{- end }}
-
-  {{- if $mode }}
-    {{- include "base.field" (list "mode" $mode "base.string" $allowedModes) }}
-  {{- end }}
-  {{- if $certificateRefs }}
-    {{- include "base.field" (list "certificateRefs" $certificateRefs "base.slice") }}
   {{- end }}
   {{- if $_options }}
     {{- include "base.field" (list "options" $_options "base.map") }}

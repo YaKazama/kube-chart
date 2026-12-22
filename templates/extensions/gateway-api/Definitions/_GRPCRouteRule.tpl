@@ -24,6 +24,7 @@
     {{- if or (gt (len (splitList "" $name)) 253) (not (mustRegexMatch $const.GATEWAY.SECTION_NAME $name)) }}
       {{- fail "[gateway-api.definitions.grpcRouteRule] name: expected a DNS subdomain of 1 to 253 characters, e.g. grpc or grpc.example.com" }}
     {{- end }}
+    {{- include "base.field" (list "name" (quote $name) "base.rawString") }}
   {{- end }}
 
   {{- /* matches（GRPCRouteMatch array，可选）: 仅接受对象数组，拒绝空白字符串、空对象与 null，去重后最多 64 项。 */ -}}
@@ -55,6 +56,9 @@
   {{- $matches = mustUniq $matches }}
   {{- if gt (len $matches) 64 }}
     {{- fail "[gateway-api.definitions.grpcRouteRule] matches: expected at most 64 entries" }}
+  {{- end }}
+  {{- if $matches }}
+    {{- include "base.field" (list "matches" $matches "base.slice") }}
   {{- end }}
 
   {{- /* filters（GRPCRouteFilter array，可选）: 接受对象或字符串简写，拒绝空白字符串、空对象与 null，去重后最多 16 项。 */ -}}
@@ -97,6 +101,9 @@
   {{- if gt (len $filters) 16 }}
     {{- fail "[gateway-api.definitions.grpcRouteRule] filters: expected at most 16 entries" }}
   {{- end }}
+  {{- if $filters }}
+    {{- include "base.field" (list "filters" $filters "base.slice") }}
+  {{- end }}
 
   {{- /* backendRefs（GRPCBackendRef array，可选）: 接受对象或字符串简写，拒绝空白字符串、空对象与 null，去重后最多 16 项。 */ -}}
   {{- $_backendsParsed := include "base.get" (list . "backendRefs") | fromYamlArray }}
@@ -138,6 +145,9 @@
   {{- if gt (len $backendRefs) 16 }}
     {{- fail "[gateway-api.definitions.grpcRouteRule] backendRefs: expected at most 16 entries" }}
   {{- end }}
+  {{- if $backendRefs }}
+    {{- include "base.field" (list "backendRefs" $backendRefs "base.slice") }}
+  {{- end }}
 
   {{- /* sessionPersistence（SessionPersistence，可选）: 接受对象或字符串简写，归一化后无字段时省略。 */ -}}
   {{- $_spRaw := include "base.get" (list . "sessionPersistence") }}
@@ -165,20 +175,6 @@
         {{- $sessionPersistence = $_spRendered }}
       {{- end }}
     {{- end }}
-  {{- end }}
-
-  {{- /* 按 API 字段顺序输出 name → matches → filters → backendRefs → sessionPersistence。 */ -}}
-  {{- if $name }}
-    {{- include "base.field" (list "name" (quote $name) "base.rawString") }}
-  {{- end }}
-  {{- if $matches }}
-    {{- include "base.field" (list "matches" $matches "base.slice") }}
-  {{- end }}
-  {{- if $filters }}
-    {{- include "base.field" (list "filters" $filters "base.slice") }}
-  {{- end }}
-  {{- if $backendRefs }}
-    {{- include "base.field" (list "backendRefs" $backendRefs "base.slice") }}
   {{- end }}
   {{- if $sessionPersistence }}
     {{- include "base.field" (list "sessionPersistence" $sessionPersistence "base.map") }}

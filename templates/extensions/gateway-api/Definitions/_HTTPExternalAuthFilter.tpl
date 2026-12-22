@@ -3,7 +3,7 @@
 
   行为 (按 API 字段顺序):
     - protocol (HTTPRouteExternalAuthProtocol，必填): 只接受 HTTP 与 GRPC，输入不区分大小写并归一化为官方值。
-    - backendRef (BackendObjectReference，必填): 接受对象或 <name>[@namespace][:port][/kind][/group] 简写，核心组 Service 必须指定 port，简写不接受 #weight；对象忽略 weight 字段。
+    - backendRef (BackendObjectReference，必填): 接受对象或 <name>[@namespace][:port][/kind][/group] 简写，核心组 Service 必须指定 port，简写不接受 #weight；对象忽略 weight 字段；XBackend 端口约束由 gateway-api.definitions.backendRef 负责。
     - grpc (GRPCAuthConfig，可选): 接受对象或空格/逗号分隔字符串（映射为 allowedHeaders），委托 gateway-api.definitions.grpcAuthConfig 渲染。
     - http (HTTPAuthConfig，可选): 仅接受对象，委托 gateway-api.definitions.httpAuthConfig 渲染。
     - grpc 与 http 同为非空时中断。
@@ -22,8 +22,9 @@
   {{- /* protocol（HTTPRouteExternalAuthProtocol，必填）: 外部认证协议枚举，输入不区分大小写并归一化。 */ -}}
   {{- $protocolRaw := include "base.get" (list . "protocol" (dict "required" true)) }}
   {{- $protocol := include "base.string.enum" (list (include "base.string.normalize" $protocolRaw | trim) $protocolAllowed) }}
+  {{- include "base.field" (list "protocol" $protocol "base.string" $protocolAllowed) }}
 
-  {{- /* backendRef（BackendObjectReference，必填）: 对象或简写归一化，核心组 Service 必须指定 port，简写拒绝 #weight。 */ -}}
+  {{- /* backendRef（BackendObjectReference，必填）: 对象或简写归一化，核心组 Service 必须指定 port，简写拒绝 #weight；XBackend 端口约束由 gateway-api.definitions.backendRef 校验。 */ -}}
   {{- $_backendRaw := include "base.get" (list . "backendRef" (dict "required" true)) }}
   {{- $_backendParsed := $_backendRaw | fromYaml }}
   {{- $backendInput := dict }}
@@ -49,6 +50,7 @@
   {{- if empty $backendRef }}
     {{- fail "[gateway-api.definitions.httpExternalAuthFilter] backendRef: gateway-api.definitions.backendRef returned empty output" }}
   {{- end }}
+  {{- include "base.field" (list "backendRef" $backendRef "base.map") }}
 
   {{- /* grpc（GRPCAuthConfig，可选）: 对象直接使用，字符串映射为 allowedHeaders，委托 gateway-api.definitions.grpcAuthConfig 渲染。 */ -}}
   {{- $_grpcRaw := include "base.get" (list . "grpc") }}
@@ -76,6 +78,9 @@
       {{- $grpc = $_grpcRendered }}
     {{- end }}
   {{- end }}
+  {{- if $grpc }}
+    {{- include "base.field" (list "grpc" $grpc "base.map") }}
+  {{- end }}
 
   {{- /* http（HTTPAuthConfig，可选）: 仅接受对象，委托 gateway-api.definitions.httpAuthConfig 渲染。 */ -}}
   {{- $_httpRaw := include "base.get" (list . "http") }}
@@ -83,9 +88,6 @@
   {{- if ne (trim $_httpRaw) "" }}
     {{- $_httpParsed := $_httpRaw | fromYaml }}
     {{- if eq (include "base.isFromYamlError" $_httpParsed) "true" }}
-      {{- fail "[gateway-api.definitions.httpExternalAuthFilter] http: must be object type" }}
-    {{- end }}
-    {{- if not (kindIs "map" $_httpParsed) }}
       {{- fail "[gateway-api.definitions.httpExternalAuthFilter] http: must be object type" }}
     {{- end }}
     {{- if $_httpParsed }}
@@ -104,6 +106,9 @@
   {{- end }}
   {{- if and $grpc $http }}
     {{- fail "[gateway-api.definitions.httpExternalAuthFilter] grpc: mutually exclusive with http" }}
+  {{- end }}
+  {{- if $http }}
+    {{- include "base.field" (list "http" $http "base.map") }}
   {{- end }}
 
   {{- /* forwardBody（ForwardBodyConfig，可选）: 对象直接使用，标量整数映射为 maxSize，委托 gateway-api.definitions.forwardBodyConfig 渲染。 */ -}}
@@ -131,15 +136,6 @@
     {{- if $_forwardRendered }}
       {{- $forwardBody = $_forwardRendered }}
     {{- end }}
-  {{- end }}
-
-  {{- include "base.field" (list "protocol" $protocol "base.string" $protocolAllowed) }}
-  {{- include "base.field" (list "backendRef" $backendRef "base.map") }}
-  {{- if $grpc }}
-    {{- include "base.field" (list "grpc" $grpc "base.map") }}
-  {{- end }}
-  {{- if $http }}
-    {{- include "base.field" (list "http" $http "base.map") }}
   {{- end }}
   {{- if $forwardBody }}
     {{- include "base.field" (list "forwardBody" $forwardBody "base.map") }}

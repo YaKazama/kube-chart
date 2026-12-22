@@ -3,7 +3,7 @@
 
   行为 (按 API 字段顺序):
     - parentRefs (ParentReference array，可选): 接受 ParentReference 对象或字符串简写，委托 gateway-api.definitions.parentReference，校验同一父资源的选择组合；重复选择器去重并保留首次出现；拒绝空白字符串、空对象与 null；空值按未设置省略；最多 32 项。
-    - useDefaultGateways (GatewayDefaultScope，可选): All 请求默认网关，None 或省略表示不请求。
+    - useDefaultGateways (GatewayDefaultScope，可选): All 请求默认网关，None 或省略表示不请求；只接受 All 与 None，输入不区分大小写并归一化为官方值，缺失或 null 时省略，空字符串、仅空白字符串、非法值或无效类型中断。
     - hostnames (Hostname array，必填): 1～1024 项 SNI 主机名，拒绝空白字符串、空对象与 null，归一化为小写、去重并校验通配符前缀与 DNS 域名格式。
     - rules (TLSRouteRule array，必填): 接受单条规则简写或单元素数组；归一化后固定输出单条规则。
       - name (SectionName，可选): 规则名允许单个标签或点分标签，如 tls、tls.example.com。
@@ -85,10 +85,10 @@
   {{- end }}
 
   {{- /* useDefaultGateways（GatewayDefaultScope，可选）: 选择默认网关的作用域。 */ -}}
-  {{- $_scope := include "base.get" (list . "useDefaultGateways") }}
-  {{- if or $_scope (hasKey . "useDefaultGateways") }}
+  {{- $_scopeRaw := include "base.get" (list . "useDefaultGateways" (dict "allowEmpty" false)) }}
+  {{- if $_scopeRaw }}
     {{- $allowed := list "All" "None" }}
-    {{- $scope := include "base.string.enum" (list (include "base.string.normalize" $_scope | trim) $allowed) }}
+    {{- $scope := include "base.string.enum" (list (include "base.string.normalize" $_scopeRaw | trim) $allowed) }}
     {{- include "base.field" (list "useDefaultGateways" $scope "base.string" $allowed) }}
   {{- end }}
 

@@ -7,7 +7,7 @@
 #   {{- $_ := set $ctx "Context" .Values.UDPRoute -}}
 #   {{- include "gateway-api.routing.udpRoute" $ctx -}}
 #
-# 模板自动生成 apiVersion 和 kind。元数据字段与 spec 同层，无需 metadata 外层键。
+# 模板自动生成 apiVersion 和 kind。parentRefs、useDefaultGateways、rules 与元数据字段同层书写，不需要 metadata 或 spec 外层键。
 # 下方 <类型> 是占位符，不能直接作为 values 渲染。
 UDPRoute:
   # 通常填写 name。fullname 优先于 name，缺少 name 时可用 generateName 生成名称。
@@ -22,46 +22,46 @@ UDPRoute:
   annotations:                    # 可选，注解值必须为字符串
     <string>: <string>
 
-  spec:                           # 必填
-    # 引用简写中，<...> 为必填项，[...] 为可选项。建议给整个字符串加引号。
-    # parentRefs[]  <name>[@namespace][:port][#sectionName][/kind][/group]
-    # rules         [<ruleName> -> ]<backend>[, <backend> ...]
-    # backend       <name>[@namespace][:port][#weight][/kind][/group]
-    #
-    # 父引用和后端引用共用以下后缀。省略字段时使用各自的默认值。
-    #   /Kind         只指定 kind
-    #   //group       只指定 group
-    #   /Kind/group   同时指定 kind 和 group
-    #   /Kind/        指定 kind 和空组，如 /Service/
-    #   //            只指定空组，等同于 group: ""
-    # 空组表示核心 API 组。group 可用 DNS 子域名，kind 可用扩展类型，如 BackendPool。
-    # namespace 为单个 DNS 标签，省略时沿用 UDPRoute 的命名空间。
+  # 引用简写中，<...> 为必填项，[...] 为可选项。建议给整个字符串加引号。
+  # parentRefs[]  <name>[@namespace][:port][#sectionName][/kind][/group]
+  # rules         [<ruleName> -> ]<backend>[, <backend> ...]
+  # backend       <name>[@namespace][:port][#weight][/kind][/group]
+  #
+  # 父引用和后端引用共用以下后缀。省略字段时使用各自的默认值。
+  #   /Kind         只指定 kind
+  #   //group       只指定 group
+  #   /Kind/group   同时指定 kind 和 group
+  #   /Kind/        指定 kind 和空组，如 /Service/
+  #   //            只指定空组，等同于 group: ""
+  # 空组表示核心 API 组。group 可用 DNS 子域名，kind 可用扩展类型，如 BackendPool。
+  # namespace 为单个 DNS 标签，省略时沿用 UDPRoute 的命名空间。
 
-    # parentRefs 可选，最多 32 项。每项可写为字符串或下列对象。
-    # 多次引用同一父资源时，各项须使用相同的选择字段，且选择值组合不能重复。
-    parentRefs:
-      - group: <string>           # 可选，默认 gateway.networking.k8s.io
-        kind: <string>            # 可选，默认 Gateway
-        namespace: <string>       # 可选
-        name: <string>            # 必填，父资源名称
-        sectionName: <string>     # 可选，引用 Gateway 时为监听器名称
-        port: <integer>           # 可选，1～65535，同时指定 sectionName 时须匹配两者
+  # parentRefs 可选，最多 32 项。每项可写为字符串或下列对象。
+  # 多次引用同一父资源时，各项须使用相同的选择字段，且选择值组合不能重复。
+  parentRefs:
+    - group: <string>           # 可选，默认 gateway.networking.k8s.io
+      kind: <string>            # 可选，默认 Gateway
+      namespace: <string>       # 可选
+      name: <string>            # 必填，父资源名称
+      sectionName: <string>     # 可选，引用 Gateway 时为监听器名称
+      port: <integer>           # 可选，1～65535，同时指定 sectionName 时须匹配两者
 
-    # 可选枚举 All | None，忽略大小写。All 请求默认网关，None 或省略表示不请求。
-    useDefaultGateways: <string>
+  # useDefaultGateways 可选，枚举 All | None（忽略大小写，输出官方拼写）。
+  # All 请求默认网关，None 或省略表示不请求；缺失或 null 时省略，空字符串、仅空白字符串或非法枚举中断。
+  useDefaultGateways: <string>
 
-    # rules 必填。可写为一条字符串或恰好含一个对象的数组。
-    # 简写中省略规则名时一并省略箭头，如 "dns:53"。多个后端用逗号分隔。
-    # 数组写法中的 backendRefs 只接受对象。规则名和 sectionName 均可用点分 DNS 名称。
-    rules:
-      - name: <string>            # 可选，规则名
-        backendRefs:              # 必填，1～16 项
-          - group: <string>       # 可选，默认核心 API 组
-            kind: <string>        # 可选，默认 Service
-            name: <string>        # 必填，后端名称
-            namespace: <string>   # 可选
-            port: <integer>       # 核心组 Service 必填，取 Service 的 port，范围 1～65535
-            weight: <integer>     # 可选，相对权重 0～1000000，默认 1，0 表示不分配流量
+  # rules 必填。可写为一条字符串或恰好含一个对象的数组。
+  # 简写中省略规则名时一并省略箭头，如 "dns:53"。多个后端用逗号分隔。
+  # 数组写法中的 backendRefs 只接受对象。规则名和 sectionName 均可用点分 DNS 名称。
+  rules:
+    - name: <string>            # 可选，规则名
+      backendRefs:              # 必填，1～16 项
+        - group: <string>       # 可选，默认核心 API 组
+          kind: <string>        # 可选，默认 Service
+          name: <string>        # 必填，后端名称
+          namespace: <string>   # 可选
+          port: <integer>       # 核心组 Service 必填，取 Service 的 port，范围 1～65535
+          weight: <integer>     # 可选，相对权重 0～1000000，默认 1，0 表示不分配流量
 
 # DNS 分流示例
 # 从下列两段中任选一段，去掉行首的注释后放入 values.yaml。
@@ -71,25 +71,23 @@ UDPRoute:
 # 字符串简写
 # UDPRoute:
 #   name: dns
-#   spec:
-#     parentRefs:
-#       - "edge:53#dns-udp"
-#     rules: "resolve -> dns-stable:5353#9, dns-canary:5353#1"
+#   parentRefs:
+#     - "edge:53#dns-udp"
+#   rules: "resolve -> dns-stable:5353#9, dns-canary:5353#1"
 #
 # 原生数组
 # UDPRoute:
 #   name: dns
-#   spec:
-#     parentRefs:
-#       - name: edge
-#         sectionName: dns-udp
-#         port: 53
-#     rules:
-#       - name: resolve
-#         backendRefs:
-#           - name: dns-stable
-#             port: 5353
-#             weight: 9
-#           - name: dns-canary
-#             port: 5353
-#             weight: 1
+#   parentRefs:
+#     - name: edge
+#       sectionName: dns-udp
+#       port: 53
+#   rules:
+#     - name: resolve
+#       backendRefs:
+#         - name: dns-stable
+#           port: 5353
+#           weight: 9
+#         - name: dns-canary
+#           port: 5353
+#           weight: 1

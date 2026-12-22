@@ -22,9 +22,6 @@
       {{- if eq (include "base.isFromYamlError" $_clientCertificateRefParsed) "true" }}
         {{- fail "[gateway-api.definitions.gatewayBackendTLS] clientCertificateRef: must be object type" }}
       {{- end }}
-      {{- if not (kindIs "map" $_clientCertificateRefParsed) }}
-        {{- fail "[gateway-api.definitions.gatewayBackendTLS] clientCertificateRef: must be object type" }}
-      {{- end }}
       {{- $clientCertificateRef = $_clientCertificateRefParsed }}
     {{- else }}
       {{- $_clientCertificateRefIsMap := or (and (hasKey . "clientCertificateRef") (kindIs "map" (get . "clientCertificateRef"))) (and (hasKey . "clientCertificateRefAlias") (kindIs "map" (get . "clientCertificateRefAlias"))) }}

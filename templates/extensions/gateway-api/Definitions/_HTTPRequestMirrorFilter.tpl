@@ -29,9 +29,6 @@
   {{- if eq (include "base.isFromYamlError" $_backendRefParsed) "true" }}
     {{- fail "[gateway-api.definitions.httpRequestMirrorFilter] backendRef: must be object type" }}
   {{- end }}
-  {{- if not (kindIs "map" $_backendRefParsed) }}
-    {{- fail "[gateway-api.definitions.httpRequestMirrorFilter] backendRef: must be object type" }}
-  {{- end }}
   {{- $_backendRefInput := omit $_backendRefParsed "weight" "weightAlias" }}
   {{- $_backendRef := include "gateway-api.definitions.backendRef" $_backendRefInput | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $_backendRef) "true" }}
@@ -55,9 +52,6 @@
   {{- if ne (trim $_fractionRaw) "" }}
     {{- $_fractionParsed := $_fractionRaw | fromYaml }}
     {{- if eq (include "base.isFromYamlError" $_fractionParsed) "true" }}
-      {{- fail "[gateway-api.definitions.httpRequestMirrorFilter] fraction: must be object type" }}
-    {{- end }}
-    {{- if not (kindIs "map" $_fractionParsed) }}
       {{- fail "[gateway-api.definitions.httpRequestMirrorFilter] fraction: must be object type" }}
     {{- end }}
     {{- $_numeratorRaw := include "base.get" (list $_fractionParsed "numerator" (dict "allowEmpty" false "required" true)) }}

@@ -53,9 +53,15 @@
       {{- fail "[gateway-api.definitions.httpCORSFilter] allowOrigins: expected at most 64 entries" }}
     {{- end }}
   {{- end }}
+  {{- if $allowOrigins }}
+    {{- include "base.field" (list "allowOrigins" $allowOrigins "base.slice") }}
+  {{- end }}
 
   {{- /* allowCredentials（boolean，可选）: 归一化为小写布尔文本，显式 false 保留。 */ -}}
   {{- $allowCredentials := include "base.scalar.bool" (include "base.get" (list . "allowCredentials") | trim) }}
+  {{- if $allowCredentials }}
+    {{- include "base.field" (list "allowCredentials" $allowCredentials "base.bool") }}
+  {{- end }}
 
   {{- /* allowMethods（HTTPMethodWithWildcard array，可选）: 数组或字符串归一化为官方方法枚举列表，最多 9 项。 */ -}}
   {{- $_methodsRaw := include "base.get" (list . "allowMethods") }}
@@ -88,6 +94,9 @@
     {{- if gt (len $allowMethods) 9 }}
       {{- fail "[gateway-api.definitions.httpCORSFilter] allowMethods: expected at most 9 entries" }}
     {{- end }}
+  {{- end }}
+  {{- if $allowMethods }}
+    {{- include "base.field" (list "allowMethods" $allowMethods "base.slice") }}
   {{- end }}
 
   {{- /* allowHeaders（HTTPHeaderName array，可选）: 数组或字符串归一化为去重列表，逐项校验 header 名称，最多 64 项。 */ -}}
@@ -124,6 +133,9 @@
       {{- fail "[gateway-api.definitions.httpCORSFilter] allowHeaders: expected at most 64 entries" }}
     {{- end }}
   {{- end }}
+  {{- if $allowHeaders }}
+    {{- include "base.field" (list "allowHeaders" $allowHeaders "base.slice") }}
+  {{- end }}
 
   {{- /* exposeHeaders（HTTPHeaderName array，可选）: 数组或字符串归一化为去重列表，逐项校验 header 名称，最多 64 项。 */ -}}
   {{- $_exposeHeadersRaw := include "base.get" (list . "exposeHeaders") }}
@@ -159,6 +171,9 @@
       {{- fail "[gateway-api.definitions.httpCORSFilter] exposeHeaders: expected at most 64 entries" }}
     {{- end }}
   {{- end }}
+  {{- if $exposeHeaders }}
+    {{- include "base.field" (list "exposeHeaders" $exposeHeaders "base.slice") }}
+  {{- end }}
 
   {{- /* maxAge（integer，可选）: 不小于 1 的整数。 */ -}}
   {{- $_maxAgeRaw := include "base.get" (list . "maxAge") }}
@@ -166,24 +181,6 @@
   {{- $maxAge := 0 }}
   {{- if ne $maxAgeText "" }}
     {{- $maxAge = int (include "base.int.range" (list (int $maxAgeText) 1)) }}
-  {{- end }}
-
-  {{- if $allowOrigins }}
-    {{- include "base.field" (list "allowOrigins" $allowOrigins "base.slice") }}
-  {{- end }}
-  {{- if $allowCredentials }}
-    {{- include "base.field" (list "allowCredentials" $allowCredentials "base.bool") }}
-  {{- end }}
-  {{- if $allowMethods }}
-    {{- include "base.field" (list "allowMethods" $allowMethods "base.slice") }}
-  {{- end }}
-  {{- if $allowHeaders }}
-    {{- include "base.field" (list "allowHeaders" $allowHeaders "base.slice") }}
-  {{- end }}
-  {{- if $exposeHeaders }}
-    {{- include "base.field" (list "exposeHeaders" $exposeHeaders "base.slice") }}
-  {{- end }}
-  {{- if ne $maxAgeText "" }}
     {{- include "base.field" (list "maxAge" $maxAge "base.int") }}
   {{- end }}
 {{- end }}

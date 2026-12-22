@@ -6,10 +6,10 @@
     - kind (Kind，可选): 保留类型拼写，如 Service 或扩展类型 BackendPool。
     - name (ObjectName，必填): 标识后端。
     - namespace (Namespace，可选): 单个 DNS 标签，如 apps。
-    - port (PortNumber，条件必填): 核心组 Service 必须指定 1～65535 的服务端口。
+    - port (PortNumber，条件必填): 核心组 Service 必须指定 1～65535 的服务端口；group 为 gateway.networking.x-k8s.io 且 kind 为 XBackend 时不得设置。
     - weight (integer，可选): 相对权重范围为 0～1000000。
 
-  边界: 只接收已归一化的 BackendRef 对象 map，不接受字符串简写或 ref 包装键；字符串简写由 gateway-api.definitions.backendRef.normalize 归一化；字段类型或取值非法时中断。
+  边界: 只接收已归一化的 BackendRef 对象 map，不接受字符串简写或 ref 包装键；字符串简写由 gateway-api.definitions.backendRef.normalize 归一化；字段类型或取值非法、或 XBackend 引用设置 port 时中断。
   入参: BackendRef 对象 map，包含可选的 group、kind、namespace、port、weight 与必填 name。
   返回值: 不含列表标记的 BackendRef YAML 字段片段。
 
@@ -58,9 +58,12 @@
     {{- include "base.field" (list "namespace" (quote $namespace) "base.rawString") }}
   {{- end }}
 
-  {{- /* port（PortNumber，Service 必填）: 后端服务端口。 */ -}}
+  {{- /* port（PortNumber，Service 必填）: 后端服务端口；XBackend 引用禁止设置 port。 */ -}}
   {{- $service := and (eq $group "") (eq (default "Service" $kind) "Service") }}
   {{- $port := include "base.scalar.int" (include "base.get" (list . "port" (dict "allowEmpty" false "required" $service))) }}
+  {{- if and (eq $group "gateway.networking.x-k8s.io") (eq $kind "XBackend") (ne $port "") }}
+    {{- fail "[gateway-api.definitions.backendRef] port: must not be set for XBackend" }}
+  {{- end }}
   {{- if ne $port "" }}
     {{- include "base.field" (list "port" (include "base.port" $port) "base.int") }}
   {{- end }}
@@ -99,11 +102,25 @@
     {{- fail (printf "[gateway-api.definitions.backendRef] %s: invalid BackendRef %q. Expected name[@namespace][:port][#weight][/kind][/group], port 1..65535, weight 0..1000000" $key $value) }}
   {{- end }}
   {{- $ref := dict }}
-  {{- range $_i, $_key := list "name" "namespace" "port" "weight" "kind" }}
-    {{- $_capture := mustRegexReplaceAll $pattern $value (printf "$%d" (add1 $_i)) | trim }}
-    {{- if $_capture }}
-      {{- $_ := set $ref $_key $_capture }}
-    {{- end }}
+  {{- $_name := mustRegexReplaceAll $pattern $value "$1" | trim }}
+  {{- if $_name }}
+    {{- $_ := set $ref "name" $_name }}
+  {{- end }}
+  {{- $_namespace := mustRegexReplaceAll $pattern $value "$2" | trim }}
+  {{- if $_namespace }}
+    {{- $_ := set $ref "namespace" $_namespace }}
+  {{- end }}
+  {{- $_port := mustRegexReplaceAll $pattern $value "$3" | trim }}
+  {{- if $_port }}
+    {{- $_ := set $ref "port" $_port }}
+  {{- end }}
+  {{- $_weight := mustRegexReplaceAll $pattern $value "$4" | trim }}
+  {{- if $_weight }}
+    {{- $_ := set $ref "weight" $_weight }}
+  {{- end }}
+  {{- $_kind := mustRegexReplaceAll $pattern $value "$5" | trim }}
+  {{- if $_kind }}
+    {{- $_ := set $ref "kind" $_kind }}
   {{- end }}
   {{- $_slash := mustRegexReplaceAll $pattern $value "$6" | trim }}
   {{- if $_slash }}

@@ -21,6 +21,7 @@
     {{- if or (gt (len $hostname) 253) (not (mustRegexMatch $const.GATEWAY.BACKEND_TLS_POLICY.PRECISE_HOSTNAME $hostname)) }}
       {{- fail "[gateway-api.definitions.httpURLRewriteFilter] hostname: expected a PreciseHostname of 1 to 253 characters" }}
     {{- end }}
+    {{- include "base.field" (list "hostname" (quote $hostname) "base.rawString") }}
   {{- end }}
 
   {{- /* path（HTTPPathModifier，可选）: 仅接受对象，委托 gateway-api.definitions.httpPathModifier 校验并渲染。 */ -}}
@@ -31,9 +32,6 @@
     {{- if eq (include "base.isFromYamlError" $_pathParsed) "true" }}
       {{- fail "[gateway-api.definitions.httpURLRewriteFilter] path: must be object type" }}
     {{- end }}
-    {{- if not (kindIs "map" $_pathParsed) }}
-      {{- fail "[gateway-api.definitions.httpURLRewriteFilter] path: must be object type" }}
-    {{- end }}
     {{- $_pathRendered := include "gateway-api.definitions.httpPathModifier" $_pathParsed | fromYaml }}
     {{- if eq (include "base.isFromYamlError" $_pathRendered) "true" }}
       {{- fail "[gateway-api.definitions.httpURLRewriteFilter] path: gateway-api.definitions.httpPathModifier returned invalid YAML" }}
@@ -42,10 +40,6 @@
       {{- fail "[gateway-api.definitions.httpURLRewriteFilter] path: gateway-api.definitions.httpPathModifier returned empty output" }}
     {{- end }}
     {{- $path = $_pathRendered }}
-  {{- end }}
-
-  {{- if $hostname }}
-    {{- include "base.field" (list "hostname" (quote $hostname) "base.rawString") }}
   {{- end }}
   {{- if $path }}
     {{- include "base.field" (list "path" $path "base.map") }}

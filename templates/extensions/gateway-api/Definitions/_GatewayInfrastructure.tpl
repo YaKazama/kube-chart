@@ -21,9 +21,6 @@
   {{- if eq (include "base.isFromYamlError" $_labels) "true" }}
     {{- fail "[gateway-api.definitions.gatewayInfrastructure] labels: must be object type" }}
   {{- end }}
-  {{- if not (kindIs "map" $_labels) }}
-    {{- fail "[gateway-api.definitions.gatewayInfrastructure] labels: must be object type" }}
-  {{- end }}
   {{- if $_labels }}
     {{- if gt (len $_labels) 8 }}
       {{- fail "[gateway-api.definitions.gatewayInfrastructure] labels: expected at most 8 entries" }}
@@ -43,13 +40,13 @@
       {{- end }}
     {{- end }}
   {{- end }}
+  {{- if $_labels }}
+    {{- include "base.field" (list "labels" $_labels "base.map") }}
+  {{- end }}
 
   {{- /* annotations（object，可选）: AnnotationKey 到 AnnotationValue 的映射，最多 16 项。 */ -}}
   {{- $_annotations := include "base.get" (list . "annotations") | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $_annotations) "true" }}
-    {{- fail "[gateway-api.definitions.gatewayInfrastructure] annotations: must be object type" }}
-  {{- end }}
-  {{- if not (kindIs "map" $_annotations) }}
     {{- fail "[gateway-api.definitions.gatewayInfrastructure] annotations: must be object type" }}
   {{- end }}
   {{- if $_annotations }}
@@ -71,6 +68,9 @@
       {{- end }}
     {{- end }}
   {{- end }}
+  {{- if $_annotations }}
+    {{- include "base.field" (list "annotations" $_annotations "base.map") }}
+  {{- end }}
 
   {{- /* parametersRef（LocalParametersReference，可选）: 原生对象，委托 gateway-api.definitions.localParametersReference。 */ -}}
   {{- $_parametersRefPresent := or (and (hasKey . "parametersRef") (ne (kindOf (get . "parametersRef")) "invalid")) (and (hasKey . "parametersRefAlias") (ne (kindOf (get . "parametersRefAlias")) "invalid")) }}
@@ -81,9 +81,6 @@
     {{- if ne (trim $_parametersRefRaw) "" }}
       {{- $_parametersRefParsed := $_parametersRefRaw | fromYaml }}
       {{- if eq (include "base.isFromYamlError" $_parametersRefParsed) "true" }}
-        {{- fail "[gateway-api.definitions.gatewayInfrastructure] parametersRef: must be object type" }}
-      {{- end }}
-      {{- if not (kindIs "map" $_parametersRefParsed) }}
         {{- fail "[gateway-api.definitions.gatewayInfrastructure] parametersRef: must be object type" }}
       {{- end }}
       {{- $parametersRef = $_parametersRefParsed }}
@@ -101,13 +98,6 @@
     {{- if $_parametersRefOutput }}
       {{- $parametersRefOutput = $_parametersRefOutput }}
     {{- end }}
-  {{- end }}
-
-  {{- if $_labels }}
-    {{- include "base.field" (list "labels" $_labels "base.map") }}
-  {{- end }}
-  {{- if $_annotations }}
-    {{- include "base.field" (list "annotations" $_annotations "base.map") }}
   {{- end }}
   {{- if $parametersRefOutput }}
     {{- include "base.field" (list "parametersRef" $parametersRefOutput "base.map") }}

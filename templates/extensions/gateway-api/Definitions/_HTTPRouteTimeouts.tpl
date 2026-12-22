@@ -3,9 +3,9 @@
 
   行为 (按 API 字段顺序):
     - request (Duration，可选): 匹配 Gateway API Duration 格式 `^([0-9]{1,5}(h|m|s|ms)){1,4}$`；缺失或空白时省略。
-    - backendRequest (Duration，可选): 同上。
+    - backendRequest (Duration，可选): 同上；与 request 同时提供时不得大于 request。
 
-  边界: 只接收 HTTPRouteTimeouts 对象 map，或由 gateway-api.definitions.httpRouteTimeouts.normalize 归一化的对象；字段类型或 Duration 格式非法时中断。
+  边界: 只接收 HTTPRouteTimeouts 对象 map，或由 gateway-api.definitions.httpRouteTimeouts.normalize 归一化的对象；字段类型、Duration 格式非法或 backendRequest 大于 request 时中断。
   入参: HTTPRouteTimeouts 对象 map，可包含 request 与 backendRequest。
   返回值: 不含父键的 HTTPRouteTimeouts YAML 字段片段；全部字段为空时返回空内容。
 
@@ -21,20 +21,23 @@
     {{- if not (mustRegexMatch $const.GATEWAY.GRPC_ROUTE.DURATION $request) }}
       {{- fail "[gateway-api.definitions.httpRouteTimeouts] request: expected a duration matching the Gateway API Duration format, e.g. 10s" }}
     {{- end }}
+    {{- include "base.field" (list "request" (quote $request) "base.rawString") }}
   {{- end }}
 
-  {{- /* backendRequest（Duration，可选）: 单个后端请求超时时长，匹配 Duration 格式。 */ -}}
+  {{- /* backendRequest（Duration，可选）: 单个后端请求超时时长，匹配 Duration 格式且不得大于 request。 */ -}}
   {{- $backendRequest := include "base.string.normalize" (include "base.get" (list . "backendRequest")) | trim }}
   {{- if $backendRequest }}
     {{- if not (mustRegexMatch $const.GATEWAY.GRPC_ROUTE.DURATION $backendRequest) }}
       {{- fail "[gateway-api.definitions.httpRouteTimeouts] backendRequest: expected a duration matching the Gateway API Duration format, e.g. 5s" }}
     {{- end }}
-  {{- end }}
-
-  {{- if $request }}
-    {{- include "base.field" (list "request" (quote $request) "base.rawString") }}
-  {{- end }}
-  {{- if $backendRequest }}
+    {{- if $request }}
+      {{- $_epoch := mustToDate "2006-01-02T15:04:05Z07:00" "2000-01-01T00:00:00Z" }}
+      {{- $_requestEnd := mustDateModify $request $_epoch }}
+      {{- $_backendEnd := mustDateModify $backendRequest $_epoch }}
+      {{- if gt $_backendEnd.UnixMilli $_requestEnd.UnixMilli }}
+        {{- fail "[gateway-api.definitions.httpRouteTimeouts] backendRequest: must not exceed request" }}
+      {{- end }}
+    {{- end }}
     {{- include "base.field" (list "backendRequest" (quote $backendRequest) "base.rawString") }}
   {{- end }}
 {{- end }}

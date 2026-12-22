@@ -21,9 +21,6 @@
     {{- if eq (include "base.isFromYamlError" $_namespacesParsed) "true" }}
       {{- fail "[gateway-api.definitions.allowedRoutes] namespaces: must be object type" }}
     {{- end }}
-    {{- if not (kindIs "map" $_namespacesParsed) }}
-      {{- fail "[gateway-api.definitions.allowedRoutes] namespaces: must be object type" }}
-    {{- end }}
   {{- else }}
     {{- $_namespacesPresent := or (and (hasKey . "namespaces") (ne (kindOf (get . "namespaces")) "invalid")) (and (hasKey . "namespacesAlias") (ne (kindOf (get . "namespacesAlias")) "invalid")) }}
     {{- if $_namespacesPresent }}
@@ -42,6 +39,9 @@
     {{- if $_namespacesRendered }}
       {{- $namespaces = $_namespacesRendered }}
     {{- end }}
+  {{- end }}
+  {{- if $namespaces }}
+    {{- include "base.field" (list "namespaces" $namespaces "base.map") }}
   {{- end }}
 
   {{- /* kinds（RouteGroupKind array，可选）: 原生对象数组，最多 8 项并保持顺序。 */ -}}
@@ -77,10 +77,6 @@
   {{- end }}
   {{- if gt (len $kinds) 8 }}
     {{- fail "[gateway-api.definitions.allowedRoutes] kinds: expected at most 8 entries" }}
-  {{- end }}
-
-  {{- if $namespaces }}
-    {{- include "base.field" (list "namespaces" $namespaces "base.map") }}
   {{- end }}
   {{- if $kinds }}
     {{- include "base.field" (list "kinds" $kinds "base.slice") }}

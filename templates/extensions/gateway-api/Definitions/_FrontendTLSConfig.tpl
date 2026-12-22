@@ -25,9 +25,6 @@
     {{- if eq (include "base.isFromYamlError" $_defaultParsed) "true" }}
       {{- fail "[gateway-api.definitions.frontendTLSConfig] default: must be object type" }}
     {{- end }}
-    {{- if not (kindIs "map" $_defaultParsed) }}
-      {{- fail "[gateway-api.definitions.frontendTLSConfig] default: must be object type" }}
-    {{- end }}
     {{- $default = $_defaultParsed }}
   {{- else }}
     {{- $_defaultIsMap := or (and (hasKey . "default") (kindIs "map" (get . "default"))) (and (hasKey . "defaultAlias") (kindIs "map" (get . "defaultAlias"))) }}
@@ -46,6 +43,7 @@
       {{- $defaultOutput = $_defaultRendered }}
     {{- end }}
   {{- end }}
+  {{- include "base.field" (list "default" $defaultOutput "base.map") }}
 
   {{- /* perPort（TLSPortConfig array，可选）: 原生对象数组，最多 64 项，端口唯一并保持顺序。 */ -}}
   {{- $_perPortParsed := include "base.get" (list . "perPort") | fromYamlArray }}
@@ -87,8 +85,6 @@
   {{- if gt (len $perPort) 64 }}
     {{- fail "[gateway-api.definitions.frontendTLSConfig] perPort: expected at most 64 entries" }}
   {{- end }}
-
-  {{- include "base.field" (list "default" $defaultOutput "base.map") }}
   {{- if $perPort }}
     {{- include "base.field" (list "perPort" $perPort "base.slice") }}
   {{- end }}

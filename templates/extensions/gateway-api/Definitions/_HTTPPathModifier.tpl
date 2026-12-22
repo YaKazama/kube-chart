@@ -20,6 +20,7 @@
   {{- /* type（HTTPPathModifierType，必填）: 路径修饰类型枚举，输入不区分大小写并归一化。 */ -}}
   {{- $typeRaw := include "base.get" (list . "type" (dict "required" true)) }}
   {{- $type := include "base.string.enum" (list (include "base.string.normalize" $typeRaw | trim) $allowed) }}
+  {{- include "base.field" (list "type" $type "base.string" $allowed) }}
 
   {{- /* replaceFullPath（string，可选）: 完整路径替换值，最长 1024 字符。 */ -}}
   {{- $replaceFullPath := include "base.string.normalize" (include "base.get" (list . "replaceFullPath")) | trim }}
@@ -27,6 +28,7 @@
     {{- if gt (len (splitList "" $replaceFullPath)) 1024 }}
       {{- fail "[gateway-api.definitions.httpPathModifier] replaceFullPath: expected at most 1024 characters" }}
     {{- end }}
+    {{- include "base.field" (list "replaceFullPath" (quote $replaceFullPath) "base.rawString") }}
   {{- end }}
 
   {{- /* replacePrefixMatch（string，可选）: 前缀路径替换值，最长 1024 字符；与 replaceFullPath 互斥。 */ -}}
@@ -35,17 +37,10 @@
     {{- if gt (len (splitList "" $replacePrefixMatch)) 1024 }}
       {{- fail "[gateway-api.definitions.httpPathModifier] replacePrefixMatch: expected at most 1024 characters" }}
     {{- end }}
+    {{- include "base.field" (list "replacePrefixMatch" (quote $replacePrefixMatch) "base.rawString") }}
   {{- end }}
   {{- if and $replaceFullPath $replacePrefixMatch }}
     {{- fail "[gateway-api.definitions.httpPathModifier] replaceFullPath: mutually exclusive with replacePrefixMatch" }}
-  {{- end }}
-
-  {{- include "base.field" (list "type" $type "base.string" $allowed) }}
-  {{- if $replaceFullPath }}
-    {{- include "base.field" (list "replaceFullPath" (quote $replaceFullPath) "base.rawString") }}
-  {{- end }}
-  {{- if $replacePrefixMatch }}
-    {{- include "base.field" (list "replacePrefixMatch" (quote $replacePrefixMatch) "base.rawString") }}
   {{- end }}
 {{- end }}
 

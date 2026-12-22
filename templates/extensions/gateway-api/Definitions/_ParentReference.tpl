@@ -102,11 +102,25 @@
     {{- fail (printf "[gateway-api.definitions.parentReference] %s: invalid ParentReference %q. Expected name[@namespace][:port][#sectionName][/kind][/group], port 1..65535" $key $value) }}
   {{- end }}
   {{- $ref := dict }}
-  {{- range $_i, $_key := list "name" "namespace" "port" "sectionName" "kind" }}
-    {{- $_capture := mustRegexReplaceAll $pattern $value (printf "$%d" (add1 $_i)) | trim }}
-    {{- if $_capture }}
-      {{- $_ := set $ref $_key $_capture }}
-    {{- end }}
+  {{- $_name := mustRegexReplaceAll $pattern $value "$1" | trim }}
+  {{- if $_name }}
+    {{- $_ := set $ref "name" $_name }}
+  {{- end }}
+  {{- $_namespace := mustRegexReplaceAll $pattern $value "$2" | trim }}
+  {{- if $_namespace }}
+    {{- $_ := set $ref "namespace" $_namespace }}
+  {{- end }}
+  {{- $_port := mustRegexReplaceAll $pattern $value "$3" | trim }}
+  {{- if $_port }}
+    {{- $_ := set $ref "port" $_port }}
+  {{- end }}
+  {{- $_sectionName := mustRegexReplaceAll $pattern $value "$4" | trim }}
+  {{- if $_sectionName }}
+    {{- $_ := set $ref "sectionName" $_sectionName }}
+  {{- end }}
+  {{- $_kind := mustRegexReplaceAll $pattern $value "$5" | trim }}
+  {{- if $_kind }}
+    {{- $_ := set $ref "kind" $_kind }}
   {{- end }}
   {{- $_slash := mustRegexReplaceAll $pattern $value "$6" | trim }}
   {{- if $_slash }}

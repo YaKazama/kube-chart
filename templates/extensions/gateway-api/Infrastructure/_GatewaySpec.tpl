@@ -23,6 +23,7 @@
   {{- if or (not $gatewayClassName) (gt (len (splitList "" $gatewayClassName)) 253) }}
     {{- fail "[gateway-api.infrastructure.gatewaySpec] gatewayClassName: expected 1 to 253 characters" }}
   {{- end }}
+  {{- include "base.field" (list "gatewayClassName" (quote $gatewayClassName) "base.rawString") }}
 
   {{- /* listeners（Listener array，必填）: 原生对象数组，1～64 项，名称唯一并保持顺序。 */ -}}
   {{- $_listenersParsed := include "base.get" (list . "listeners" (dict "required" true)) | fromYamlArray }}
@@ -64,38 +65,39 @@
   {{- if or (lt (len $listeners) 1) (gt (len $listeners) 64) }}
     {{- fail "[gateway-api.infrastructure.gatewaySpec] listeners: expected 1 to 64 entries" }}
   {{- end }}
+  {{- include "base.field" (list "listeners" $listeners "base.slice") }}
 
   {{- /* addresses（GatewaySpecAddress array，可选）: 原生对象数组，最多 16 项并保持顺序；空对象项保留为 `{}`。 */ -}}
   {{- $addresses := list }}
-  {{- $_addressesRaw := include "base.get" (list . "addresses" (dict "allowEmpty" false)) }}
-  {{- if $_addressesRaw }}
-    {{- $_addressesParsed := $_addressesRaw | fromYamlArray }}
-    {{- if eq (include "base.isFromYamlArrayError" $_addressesParsed) "true" }}
-      {{- fail "[gateway-api.infrastructure.gatewaySpec] addresses: must be array type" }}
+  {{- $_addressesParsed := include "base.get" (list . "addresses" (dict "allowEmpty" false)) | fromYamlArray }}
+  {{- if eq (include "base.isFromYamlArrayError" $_addressesParsed) "true" }}
+    {{- fail "[gateway-api.infrastructure.gatewaySpec] addresses: must be array type" }}
+  {{- end }}
+  {{- range $_i, $_item := $_addressesParsed }}
+    {{- if kindIs "string" $_item }}
+      {{- fail (printf "[gateway-api.infrastructure.gatewaySpec] addresses[%d]: expected object type, got 'string'" $_i) }}
+    {{- else if kindIs "map" $_item }}
+      {{- /* 空对象是合法的 GatewaySpecAddress，保留为 `{}`。 */ -}}
+    {{- else if kindIs "invalid" $_item }}
+      {{- fail (printf "[gateway-api.infrastructure.gatewaySpec] addresses[%d]: expected object type, got 'null'" $_i) }}
+    {{- else }}
+      {{- fail (printf "[gateway-api.infrastructure.gatewaySpec] addresses[%d]: expected object type, got '%s'" $_i (kindOf $_item)) }}
     {{- end }}
-    {{- range $_i, $_item := $_addressesParsed }}
-      {{- if kindIs "string" $_item }}
-        {{- fail (printf "[gateway-api.infrastructure.gatewaySpec] addresses[%d]: expected object type, got 'string'" $_i) }}
-      {{- else if kindIs "map" $_item }}
-        {{- /* 空对象是合法的 GatewaySpecAddress，保留为 `{}`。 */ -}}
-      {{- else if kindIs "invalid" $_item }}
-        {{- fail (printf "[gateway-api.infrastructure.gatewaySpec] addresses[%d]: expected object type, got 'null'" $_i) }}
-      {{- else }}
-        {{- fail (printf "[gateway-api.infrastructure.gatewaySpec] addresses[%d]: expected object type, got '%s'" $_i (kindOf $_item)) }}
-      {{- end }}
-      {{- $_rendered := include "gateway-api.definitions.gatewaySpecAddress" $_item | fromYaml }}
-      {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
-        {{- fail (printf "[gateway-api.infrastructure.gatewaySpec] addresses[%d]: gateway-api.definitions.gatewaySpecAddress returned invalid YAML" $_i) }}
-      {{- end }}
-      {{- if empty $_rendered }}
-        {{- $addresses = mustAppend $addresses (dict) }}
-      {{- else }}
-        {{- $addresses = mustAppend $addresses $_rendered }}
-      {{- end }}
+    {{- $_rendered := include "gateway-api.definitions.gatewaySpecAddress" $_item | fromYaml }}
+    {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
+      {{- fail (printf "[gateway-api.infrastructure.gatewaySpec] addresses[%d]: gateway-api.definitions.gatewaySpecAddress returned invalid YAML" $_i) }}
     {{- end }}
-    {{- if gt (len $addresses) 16 }}
-      {{- fail "[gateway-api.infrastructure.gatewaySpec] addresses: expected at most 16 entries" }}
+    {{- if empty $_rendered }}
+      {{- $addresses = mustAppend $addresses (dict) }}
+    {{- else }}
+      {{- $addresses = mustAppend $addresses $_rendered }}
     {{- end }}
+  {{- end }}
+  {{- if gt (len $addresses) 16 }}
+    {{- fail "[gateway-api.infrastructure.gatewaySpec] addresses: expected at most 16 entries" }}
+  {{- end }}
+  {{- if $addresses }}
+    {{- include "base.field" (list "addresses" $addresses "base.slice") }}
   {{- end }}
 
   {{- /* infrastructure（GatewayInfrastructure，可选）: 原生对象，空对象或 null 省略。 */ -}}
@@ -104,9 +106,6 @@
   {{- if $_infrastructureRaw }}
     {{- $_infrastructureParsed := $_infrastructureRaw | fromYaml }}
     {{- if eq (include "base.isFromYamlError" $_infrastructureParsed) "true" }}
-      {{- fail "[gateway-api.infrastructure.gatewaySpec] infrastructure: must be object type" }}
-    {{- end }}
-    {{- if not (kindIs "map" $_infrastructureParsed) }}
       {{- fail "[gateway-api.infrastructure.gatewaySpec] infrastructure: must be object type" }}
     {{- end }}
     {{- if $_infrastructureParsed }}
@@ -119,6 +118,9 @@
       {{- end }}
     {{- end }}
   {{- end }}
+  {{- if $infrastructureOutput }}
+    {{- include "base.field" (list "infrastructure" $infrastructureOutput "base.map") }}
+  {{- end }}
 
   {{- /* allowedListeners（AllowedListeners，可选）: 原生对象，空对象或 null 省略。 */ -}}
   {{- $allowedListenersOutput := dict }}
@@ -126,9 +128,6 @@
   {{- if $_allowedListenersRaw }}
     {{- $_allowedListenersParsed := $_allowedListenersRaw | fromYaml }}
     {{- if eq (include "base.isFromYamlError" $_allowedListenersParsed) "true" }}
-      {{- fail "[gateway-api.infrastructure.gatewaySpec] allowedListeners: must be object type" }}
-    {{- end }}
-    {{- if not (kindIs "map" $_allowedListenersParsed) }}
       {{- fail "[gateway-api.infrastructure.gatewaySpec] allowedListeners: must be object type" }}
     {{- end }}
     {{- if $_allowedListenersParsed }}
@@ -141,6 +140,9 @@
       {{- end }}
     {{- end }}
   {{- end }}
+  {{- if $allowedListenersOutput }}
+    {{- include "base.field" (list "allowedListeners" $allowedListenersOutput "base.map") }}
+  {{- end }}
 
   {{- /* tls（GatewayTLSConfig，可选）: 原生对象，空对象或 null 省略。 */ -}}
   {{- $tlsOutput := dict }}
@@ -148,9 +150,6 @@
   {{- if $_tlsRaw }}
     {{- $_tlsParsed := $_tlsRaw | fromYaml }}
     {{- if eq (include "base.isFromYamlError" $_tlsParsed) "true" }}
-      {{- fail "[gateway-api.infrastructure.gatewaySpec] tls: must be object type" }}
-    {{- end }}
-    {{- if not (kindIs "map" $_tlsParsed) }}
       {{- fail "[gateway-api.infrastructure.gatewaySpec] tls: must be object type" }}
     {{- end }}
     {{- if $_tlsParsed }}
@@ -163,6 +162,9 @@
       {{- end }}
     {{- end }}
   {{- end }}
+  {{- if $tlsOutput }}
+    {{- include "base.field" (list "tls" $tlsOutput "base.map") }}
+  {{- end }}
 
   {{- /* defaultScope（GatewayDefaultScope，可选）: 只接受 All 与 None，大小写不敏感归一化；缺失省略，空字符串或非法值中断。 */ -}}
   {{- $defaultScope := "" }}
@@ -170,23 +172,6 @@
   {{- if $_defaultScopeRaw }}
     {{- $allowedScopes := list "All" "None" }}
     {{- $defaultScope = include "base.string.enum" (list (include "base.string.normalize" $_defaultScopeRaw | trim) $allowedScopes) }}
-  {{- end }}
-
-  {{- include "base.field" (list "gatewayClassName" (quote $gatewayClassName) "base.rawString") }}
-  {{- include "base.field" (list "listeners" $listeners "base.slice") }}
-  {{- if $addresses }}
-    {{- include "base.field" (list "addresses" $addresses "base.slice") }}
-  {{- end }}
-  {{- if $infrastructureOutput }}
-    {{- include "base.field" (list "infrastructure" $infrastructureOutput "base.map") }}
-  {{- end }}
-  {{- if $allowedListenersOutput }}
-    {{- include "base.field" (list "allowedListeners" $allowedListenersOutput "base.map") }}
-  {{- end }}
-  {{- if $tlsOutput }}
-    {{- include "base.field" (list "tls" $tlsOutput "base.map") }}
-  {{- end }}
-  {{- if $defaultScope }}
-    {{- include "base.field" (list "defaultScope" $defaultScope "base.string" (list "All" "None")) }}
+    {{- include "base.field" (list "defaultScope" $defaultScope "base.string" $allowedScopes) }}
   {{- end }}
 {{- end }}

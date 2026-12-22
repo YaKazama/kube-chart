@@ -19,6 +19,7 @@
   {{- /* type（ListenerFilterType，必填）: 过滤类型枚举，输入不区分大小写并归一化。 */ -}}
   {{- $typeRaw := include "base.get" (list . "type" (dict "required" true)) }}
   {{- $type := include "base.string.enum" (list (include "base.string.normalize" $typeRaw | trim) $allowedTypes) }}
+  {{- include "base.field" (list "type" $type "base.string" $allowedTypes) }}
 
   {{- /* externalAuth（HTTPExternalAuthFilter，可选）: 原生对象，与 type 对应时委托 gateway-api.definitions.httpExternalAuthFilter。 */ -}}
   {{- $_externalAuthPresent := or (and (hasKey . "externalAuth") (ne (kindOf (get . "externalAuth")) "invalid")) (and (hasKey . "externalAuthAlias") (ne (kindOf (get . "externalAuthAlias")) "invalid")) }}
@@ -28,9 +29,6 @@
     {{- if ne (trim $_externalAuthRaw) "" }}
       {{- $_externalAuthParsed := $_externalAuthRaw | fromYaml }}
       {{- if eq (include "base.isFromYamlError" $_externalAuthParsed) "true" }}
-        {{- fail "[gateway-api.definitions.listenerFilter] externalAuth: must be object type" }}
-      {{- end }}
-      {{- if not (kindIs "map" $_externalAuthParsed) }}
         {{- fail "[gateway-api.definitions.listenerFilter] externalAuth: must be object type" }}
       {{- end }}
       {{- $externalAuth = $_externalAuthParsed }}
@@ -53,9 +51,6 @@
       {{- if eq (include "base.isFromYamlError" $_extensionRefParsed) "true" }}
         {{- fail "[gateway-api.definitions.listenerFilter] extensionRef: must be object type" }}
       {{- end }}
-      {{- if not (kindIs "map" $_extensionRefParsed) }}
-        {{- fail "[gateway-api.definitions.listenerFilter] extensionRef: must be object type" }}
-      {{- end }}
       {{- $extensionRef = $_extensionRefParsed }}
     {{- else }}
       {{- $_extensionRefIsMap := or (and (hasKey . "extensionRef") (kindIs "map" (get . "extensionRef"))) (and (hasKey . "extensionRefAlias") (kindIs "map" (get . "extensionRefAlias"))) }}
@@ -70,21 +65,39 @@
     {{- fail "[gateway-api.definitions.listenerFilter] externalAuth: mutually exclusive with extensionRef" }}
   {{- end }}
 
-  {{- $externalAuthRendered := dict }}
-  {{- $extensionRefRendered := dict }}
   {{- if eq $type "ExternalAuth" }}
     {{- if not $_externalAuthPresent }}
       {{- fail "[gateway-api.definitions.listenerFilter] externalAuth: required when type is ExternalAuth" }}
     {{- end }}
-    {{- range $_field := list "backendRef" "grpc" "http" "forwardBody" }}
-      {{- range $_key := list $_field (printf "%sAlias" $_field) }}
-        {{- if and (hasKey $externalAuth $_key) (ne (kindOf (get $externalAuth $_key)) "invalid") }}
-          {{- if not (kindIs "map" (get $externalAuth $_key)) }}
-            {{- fail (printf "[gateway-api.definitions.listenerFilter] externalAuth.%s: must be object type" $_field) }}
-          {{- end }}
-        {{- end }}
-      {{- end }}
+
+    {{- /* externalAuth.backendRef（BackendObjectReference，可选）: 原生对象，非对象时中断。 */ -}}
+    {{- if or
+          (and (hasKey $externalAuth "backendRef") (ne (kindOf (get $externalAuth "backendRef")) "invalid") (not (kindIs "map" (get $externalAuth "backendRef"))))
+          (and (hasKey $externalAuth "backendRefAlias") (ne (kindOf (get $externalAuth "backendRefAlias")) "invalid") (not (kindIs "map" (get $externalAuth "backendRefAlias")))) }}
+      {{- fail "[gateway-api.definitions.listenerFilter] externalAuth.backendRef: must be object type" }}
     {{- end }}
+
+    {{- /* externalAuth.grpc（GRPCAuthConfig，可选）: 原生对象，非对象时中断。 */ -}}
+    {{- if or
+          (and (hasKey $externalAuth "grpc") (ne (kindOf (get $externalAuth "grpc")) "invalid") (not (kindIs "map" (get $externalAuth "grpc"))))
+          (and (hasKey $externalAuth "grpcAlias") (ne (kindOf (get $externalAuth "grpcAlias")) "invalid") (not (kindIs "map" (get $externalAuth "grpcAlias")))) }}
+      {{- fail "[gateway-api.definitions.listenerFilter] externalAuth.grpc: must be object type" }}
+    {{- end }}
+
+    {{- /* externalAuth.http（HTTPAuthConfig，可选）: 原生对象，非对象时中断。 */ -}}
+    {{- if or
+          (and (hasKey $externalAuth "http") (ne (kindOf (get $externalAuth "http")) "invalid") (not (kindIs "map" (get $externalAuth "http"))))
+          (and (hasKey $externalAuth "httpAlias") (ne (kindOf (get $externalAuth "httpAlias")) "invalid") (not (kindIs "map" (get $externalAuth "httpAlias")))) }}
+      {{- fail "[gateway-api.definitions.listenerFilter] externalAuth.http: must be object type" }}
+    {{- end }}
+
+    {{- /* externalAuth.forwardBody（ForwardBodyConfig，可选）: 原生对象，非对象时中断。 */ -}}
+    {{- if or
+          (and (hasKey $externalAuth "forwardBody") (ne (kindOf (get $externalAuth "forwardBody")) "invalid") (not (kindIs "map" (get $externalAuth "forwardBody"))))
+          (and (hasKey $externalAuth "forwardBodyAlias") (ne (kindOf (get $externalAuth "forwardBodyAlias")) "invalid") (not (kindIs "map" (get $externalAuth "forwardBodyAlias")))) }}
+      {{- fail "[gateway-api.definitions.listenerFilter] externalAuth.forwardBody: must be object type" }}
+    {{- end }}
+
     {{- $_externalAuthOutput := include "gateway-api.definitions.httpExternalAuthFilter" $externalAuth | fromYaml }}
     {{- if eq (include "base.isFromYamlError" $_externalAuthOutput) "true" }}
       {{- fail "[gateway-api.definitions.listenerFilter] externalAuth: gateway-api.definitions.httpExternalAuthFilter returned invalid YAML" }}
@@ -92,7 +105,7 @@
     {{- if empty $_externalAuthOutput }}
       {{- fail "[gateway-api.definitions.listenerFilter] externalAuth: gateway-api.definitions.httpExternalAuthFilter returned empty output" }}
     {{- end }}
-    {{- $externalAuthRendered = $_externalAuthOutput }}
+    {{- include "base.field" (list "externalAuth" $_externalAuthOutput "base.map") }}
 
   {{- else }}
     {{- if not $_extensionRefPresent }}
@@ -105,14 +118,6 @@
     {{- if empty $_extensionRefOutput }}
       {{- fail "[gateway-api.definitions.listenerFilter] extensionRef: gateway-api.definitions.localObjectReference returned empty output" }}
     {{- end }}
-    {{- $extensionRefRendered = $_extensionRefOutput }}
-  {{- end }}
-
-  {{- include "base.field" (list "type" $type "base.string" $allowedTypes) }}
-  {{- if $externalAuthRendered }}
-    {{- include "base.field" (list "externalAuth" $externalAuthRendered "base.map") }}
-  {{- end }}
-  {{- if $extensionRefRendered }}
-    {{- include "base.field" (list "extensionRef" $extensionRefRendered "base.map") }}
+    {{- include "base.field" (list "extensionRef" $_extensionRefOutput "base.map") }}
   {{- end }}
 {{- end }}

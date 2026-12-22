@@ -35,6 +35,13 @@
       {{- end }}
     {{- end }}
   {{- end }}
+  {{- if $type }}
+    {{- if $typeIsPredefined }}
+      {{- include "base.field" (list "type" $type "base.string" $allowedTypes) }}
+    {{- else }}
+      {{- include "base.field" (list "type" (quote $type) "base.rawString") }}
+    {{- end }}
+  {{- end }}
 
   {{- /* value（string，可选）: 去除首尾空白后最长 253 字符；空值省略。 */ -}}
   {{- $value := include "base.string.normalize" (include "base.get" (list . "value")) | trim }}
@@ -42,6 +49,7 @@
     {{- if gt (len (splitList "" $value)) 253 }}
       {{- fail "[gateway-api.definitions.gatewaySpecAddress] value: expected at most 253 characters" }}
     {{- end }}
+    {{- include "base.field" (list "value" (quote $value) "base.rawString") }}
   {{- end }}
 
   {{- /* routability（GatewayAddressRoutabilityType，可选）: 空值、Cluster 或域名前缀实现自定义值，禁用 k8s.io 保留域。 */ -}}
@@ -68,17 +76,6 @@
         {{- $routability = $_routabilityValue }}
       {{- end }}
     {{- end }}
-  {{- end }}
-
-  {{- if $type }}
-    {{- if $typeIsPredefined }}
-      {{- include "base.field" (list "type" $type "base.string" $allowedTypes) }}
-    {{- else }}
-      {{- include "base.field" (list "type" (quote $type) "base.rawString") }}
-    {{- end }}
-  {{- end }}
-  {{- if $value }}
-    {{- include "base.field" (list "value" (quote $value) "base.rawString") }}
   {{- end }}
   {{- if $routability }}
     {{- include "base.field" (list "routability" (quote $routability) "base.rawString") }}

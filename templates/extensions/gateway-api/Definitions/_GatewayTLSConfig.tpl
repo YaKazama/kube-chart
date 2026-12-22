@@ -23,9 +23,6 @@
       {{- if eq (include "base.isFromYamlError" $_backendParsed) "true" }}
         {{- fail "[gateway-api.definitions.gatewayTLSConfig] backend: must be object type" }}
       {{- end }}
-      {{- if not (kindIs "map" $_backendParsed) }}
-        {{- fail "[gateway-api.definitions.gatewayTLSConfig] backend: must be object type" }}
-      {{- end }}
       {{- $backend = $_backendParsed }}
     {{- else }}
       {{- $_backendIsMap := or (and (hasKey . "backend") (kindIs "map" (get . "backend"))) (and (hasKey . "backendAlias") (kindIs "map" (get . "backendAlias"))) }}
@@ -44,6 +41,9 @@
       {{- $backend = dict }}
     {{- end }}
   {{- end }}
+  {{- if $backend }}
+    {{- include "base.field" (list "backend" $backend "base.map") }}
+  {{- end }}
 
   {{- /* frontend（FrontendTLSConfig，可选）: 原生对象，缺失或 null 时省略，委托 gateway-api.definitions.frontendTLSConfig 校验 default 必填。 */ -}}
   {{- $_frontendPresent := or (and (hasKey . "frontend") (ne (kindOf (get . "frontend")) "invalid")) (and (hasKey . "frontendAlias") (ne (kindOf (get . "frontendAlias")) "invalid")) }}
@@ -53,9 +53,6 @@
     {{- if ne (trim $_frontendRaw) "" }}
       {{- $_frontendParsed := $_frontendRaw | fromYaml }}
       {{- if eq (include "base.isFromYamlError" $_frontendParsed) "true" }}
-        {{- fail "[gateway-api.definitions.gatewayTLSConfig] frontend: must be object type" }}
-      {{- end }}
-      {{- if not (kindIs "map" $_frontendParsed) }}
         {{- fail "[gateway-api.definitions.gatewayTLSConfig] frontend: must be object type" }}
       {{- end }}
       {{- $frontend = $_frontendParsed }}
@@ -75,10 +72,6 @@
     {{- else }}
       {{- $frontend = dict }}
     {{- end }}
-  {{- end }}
-
-  {{- if $backend }}
-    {{- include "base.field" (list "backend" $backend "base.map") }}
   {{- end }}
   {{- if $frontend }}
     {{- include "base.field" (list "frontend" $frontend "base.map") }}
