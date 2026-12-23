@@ -10,9 +10,11 @@
 # 模板自动生成 apiVersion 和 kind。ObjectMeta 字段与 l7Listeners、l4Listeners 同层书写，
 # 不需要 metadata、spec 或 loadBalancer 外层键；status 与未定义字段忽略。
 # TkeServiceConfig 只接受原生对象与数组结构，任何字段都不提供字符串简写。
-# 在 Ingress 的 metadata.annotations 中显式列出引用注解（二选一，互斥）：
+# 在 Ingress / Service 的 metadata.annotations 中显式列出引用注解（各自二选一，互斥）：
 #   ingress.cloud.tencent.com/tke-service-config: <config-name>
 #   ingress.cloud.tencent.com/tke-service-config-auto: "true"
+#   service.cloud.tencent.com/tke-service-config: <config-name>
+#   service.cloud.tencent.com/tke-service-config-auto: "true"
 # 下方 <类型> 是占位符，不能直接作为 values 渲染。
 TkeServiceConfig:
   # 通常填写 name。fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name。
@@ -240,3 +242,53 @@ TkeServiceConfig:
 #     - hosts:
 #         - example.com
 #       secretName: example-cert
+#
+# Service 引用示例（原生 Service 资源，不是本模板的 values）：
+# 以下 annotations 为 TKE Service 注解参考，按场景启用；只读注解
+# service.kubernetes.io/loadbalance-id 由控制器写入，不在此列出。
+# apiVersion: v1
+# kind: Service
+# metadata:
+#   name: example
+#   namespace: default
+#   annotations:
+#     # --- 同步模式 ---
+#     # service.cloud.tencent.com/mode: 'skip' # 仅 skip；CLB 不能开启配置保护，不支持复用（非独占）CLB
+#     # --- CLB 创建参数（仅创建时生效，创建后修改无效） ---
+#     # service.kubernetes.io/tke-existed-lbid: 'lb-6swtxxxx' # 复用已有 CLB
+#     # service.kubernetes.io/qcloud-loadbalancer-internal-subnetid: 'subnet-xxx' # 创建内网 CLB
+#     # service.kubernetes.io/qcloud-loadbalancer-internet-charge-type: 'TRAFFIC_POSTPAID_BY_HOUR' # BANDWIDTH_POSTPAID_BY_HOUR | TRAFFIC_POSTPAID_BY_HOUR
+#     # service.kubernetes.io/qcloud-loadbalancer-internet-max-bandwidth-out: '10' # 1~2048 Mbps，仅公网 LB，需配合 internet-charge-type
+#     # service.kubernetes.io/service.extensiveParameters: '{"AddressIPVersion":"IPV4","SlaType":"clb.c2.medium"}' # 可含 AddressIPVersion / SlaType / InternetAccessible 等
+#     # service.kubernetes.io/service.listenerParameters: '{"Scheduler":"WRR"}' # 不支持 ListenerNames
+#     # --- 安全组与保护 ---
+#     # service.cloud.tencent.com/pass-to-target: 'true' # 安全组默认放通，通常配合 security-groups
+#     # service.cloud.tencent.com/security-groups: 'sg-xxxxx,sg-yyyyy,sg-zzzzz' # 最多 5 个；空串解绑全部
+#     # service.cloud.tencent.com/modification-protection: 'true'
+#     # service.cloud.tencent.com/deletion-protection: 'true'
+#     # service.cloud.tencent.com/loadbalance-retain: 'true' # 使用前需关闭 CLB 配置保护
+#     # --- 监听、直连与优雅停机 ---
+#     # service.cloud.tencent.com/direct-access: 'true' # 负载均衡绑定 Pod IP
+#     # service.cloud.tencent.com/prevent-loopback: 'false' # 开启后使用 100.64.0.0/10 作为健康探测源
+#     # service.cloud.tencent.com/readiness-gate-skip: 'true' # 健康检查跳过 readiness-gate
+#     # service.cloud.tencent.com/enable-grace-shutdown: 'true' # 仅直连模式，需配合 direct-access；v2.2.0 起废弃，默认开启
+#     # service.cloud.tencent.com/enable-grace-shutdown-tkex: 'true' # 仅直连模式，需配合 direct-access；v2.2.0 起废弃，默认开启
+#     # service.cloud.tencent.com/enable-grace-deletion: 'true' # 仅直连模式，需配合 direct-access
+#     # --- 拓展协议与后端 ---
+#     # service.cloud.tencent.com/specify-protocol: '{"80":{"protocol":["HTTPS"],"hosts":{"a.tencent.com":{"tls":"cert-secret-a"},"b.tencent.com":{"tls":"cert-secret-b"}}}}' # 指定监听端口协议
+#     # service.kubernetes.io/qcloud-loadbalancer-backends-label: 'group=access-layer' # 指定标签设置后端绑定的节点
+#     # service.cloud.tencent.com/lb-rs-weight: '{"defaultWeight":10}' # 自定义默认权重与有状态服务权重
+#     # service.cloud.tencent.com/target-groups: '[{"port": "80", "protocol": "TCP"}, {"port": "80", "protocol": "UDP", "name": "tg-name"}]' # 指定端口开启目标组
+#     # service.cloud.tencent.com/port-range: '[{"port": 80, "protocol": "TCP", "endPort": 180}, {"port": 80, "protocol": "UDP", "endPort": 180}]' # 仅支持创建和删除
+#     # --- 拓展配置 ---
+#     service.cloud.tencent.com/tke-service-config: 'example-config' # 与 tke-service-config-auto 互斥
+#     # service.cloud.tencent.com/tke-service-config-auto: 'true'
+# spec:
+#   type: LoadBalancer
+#   selector:
+#     app: example
+#   ports:
+#     - name: http
+#       port: 80
+#       protocol: TCP
+#       targetPort: 80
