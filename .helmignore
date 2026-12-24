@@ -27,18 +27,17 @@ examples/
 auto-publish.sh
 .helmignore
 *.md
-templates/*/*.md
 output/
 docs/
 charts/
 index.yaml
 *.tgz
 
-examples/tpls-bak/
 openspec/
 docs/
 .gitattributes
-.gitignore
+.copilotignore
 AGENTS.md
-.github
-.screenshots
+.github/
+.screenshots/
+.mcp.json

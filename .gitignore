@@ -40,3 +40,4 @@ openspec/references/*.html
 **/.screenshots
 tmp-draft.md
 .mcp.json
+.codegraph/
