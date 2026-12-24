@@ -25,7 +25,7 @@
 
 ## 上下文
 
-读取当前命令输入、与讨论主题相关的聊天历史、当前 `draft.md`、用户指定笔记和 [`../rules/change-documents.md`](../rules/change-documents.md)。可以按讨论需要读取精确的正式代码、执行制品、适用规则或本地参考，但只作为事实、约束或方案依据，不把实现现状自动转成用户需求。不得读取 `openspec/changes/archive/`、无关 change 或完整参考文件，只读取定位到的精确片段。
+读取当前命令输入、与讨论主题相关的聊天历史、当前 `draft.md`、用户指定笔记和 [`../rules/change-documents.md`](../rules/change-documents.md)。可以按讨论需要读取当前 draft、本轮输入或主题直接指向的精确正式代码、执行制品、适用规则或本地参考，但只作为事实、约束或方案依据，不把实现现状自动转成用户需求。不得读取 `openspec/changes/archive/`、无关 change、其他厂商模板、样例或完整参考文件，只读取定位到的精确片段。
 
 ## 输出
 

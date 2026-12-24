@@ -18,7 +18,7 @@
 
 定位当前 `draft.md` 和已有 `spec.md`、`design.md`、`tasks.md` 的相关条目。读取 [`../rules/change-documents.md`](../rules/change-documents.md)、[`../rules/specifications.md`](../rules/specifications.md)、[`../rules/designs.md`](../rules/designs.md)、[`../rules/tasks.md`](../rules/tasks.md)。
 
-按 [核对范围](../workflow.md#核对范围) 定位制品条目、相关版本控制差异、目标代码、直接依赖和适用规则。核对已勾选任务时可读取其当前证据。代码和参考资料只提供当前事实与技术约束，不得反向生成行为需求或验收。
+按 [核对范围](../workflow.md#核对范围) 定位制品条目、相关版本控制差异、当前 draft 或核对条目直接指向的目标代码与依赖精确路径，以及适用规则；不得读取其他 change、归档、样例或其他厂商/同 API 组模板。核对已勾选任务时可读取其当前证据。代码和参考资料只提供当前事实与技术约束，不得反向生成行为需求或验收。
 
 ## 创建与更新
 

@@ -8,7 +8,7 @@
 
 ## 上下文与门禁
 
-- 读取当前已有的 spec、design、tasks、相关代码边界、目标模板及必要依赖，按需读取 [模板规则](../rules/helm-templates.md) 和 [安全规则](../rules/security.md)。可用版本控制差异辅助定位，已提交的模板仍在验证范围内。
+- 读取当前已有的 spec、design、tasks、design 代码边界列出的目标模板与依赖契约 `source` 精确路径，按需读取 [模板规则](../rules/helm-templates.md) 和 [安全规则](../rules/security.md)。可用版本控制差异辅助定位，已提交的模板仍在验证范围内。不得读取其他 change、归档、样例或无关模板。
 - 根据模板 write boundary、行为契约及当前代码确定目标、输入与预期。没有可验证模板、目标无法确定、Helm 不可用或版本不符合基线、必要依赖无法构造时停止并报告确切缺口。
 - 依赖优先使用真实实现。仅 [依赖组合](../rules/designs.md#依赖组合) 中的 `unavailable + consume` 可按已锁定的最小契约提供同名 fixture。不得替代本次新增或修改的实现。
 

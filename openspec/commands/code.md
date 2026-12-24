@@ -23,7 +23,7 @@
 
 ## 上下文
 
-读取本轮输入、当前 draft、已有执行制品的相关条目、设计边界或本轮明确指定的精确文件、[变更文档规则](../rules/change-documents.md) 和对应工程规则。进度按 [任务规则](../rules/tasks.md) 判定。为保持实现一致，可只读查看同目录或同 API 组的直接相关模板及 [实现片段](../references/template-snippets.md)。其他实现只沿 design 或本轮输入明确列出的直接依赖读取。
+读取本轮输入、当前 draft、已有执行制品的相关条目、design 代码边界列出的文件、设计依赖契约声明的精确 `source`、[变更文档规则](../rules/change-documents.md) 和对应工程规则。进度按 [任务规则](../rules/tasks.md) 判定。需要实现模式时只读取 [实现片段](../references/template-snippets.md) 与 [核心模板能力调用契约](../references/core-capabilities.md) 的直接相关章节；不得读取其他 change、归档、样例或其他厂商/同 API 组模板作为范例。design 未锁定所需模式或能力边界不足时停止实施并报告 design 缺口。
 
 ## 重复执行
 

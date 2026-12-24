@@ -31,16 +31,16 @@
 
 ## 取值与渲染
 
-- 多层字段统一使用 `base.get`（同名 `<叶子>Alias` 自动识别并优先），字段统一使用 `base.field` 渲染；调用方必须选择真实存在且符合字段类型的渲染模板，不得臆造命名模板。入参、优先级、合并和返回值解析遵循 [`核心模板能力调用契约`](../references/core-capabilities.md)。
+- 多层字段统一使用 `base.get`（同名 `<叶子>Alias` 自动识别并优先），字段统一使用 `base.field` 渲染；调用方必须选择真实存在且符合字段类型的渲染模板，不得臆造命名模板。可用 `base.*` 能力以 [`核心模板能力调用契约`](../references/core-capabilities.md) 与 `templates/base/` 的 `define` 名称查重结果为准，禁止为寻找调用范例通读其他厂商模板、样例或归档。入参、优先级、合并和返回值解析遵循 [`核心模板能力调用契约`](../references/core-capabilities.md)。
 - map/list 子模板按核心能力契约处理；不得把结构子模板直接作为 `base.field` 第三个参数。调用模式见 [`template-snippets.md`](../references/template-snippets.md#核心能力调用模式)。
 - 失败消息统一为 `[模板名] 字段路径: 错误原因`。
-- 顶层资源模板必须在 `define` 块内最先渲染固定 `apiVersion`、`kind` 头部；其后逐字段按 Kubernetes 官方字段表顺序完成 `取值 → 处理 → 渲染` 闭环，源码中的字段顺序必须与输出顺序一致。
+- 顶层资源模板必须在 `define` 块内最先渲染固定 `apiVersion`、`kind` 头部；其后按字段顺序约定逐字段完成 `取值 → 处理 → 渲染` 闭环。Kubernetes 官方 API 资源及其官方结构的字段按官方字段顺序输出。CRD、云厂商 API 及其他非 Kubernetes 官方 API 的 map 或结构，其最终顺序以实际使用的 `toYamlPretty`、`toYaml`、`mustToYaml`、`toToml` 或 `mustToToml` 序列化结果为准，不另行规定 key 顺序；数组保持序列化输入的元素顺序。规格和 design 不得要求与实际渲染结果冲突的顺序。
 - 优先使用适配版本中真实存在的 Helm/Sprig `must*` 变体；函数清单见 [`template-snippets.md`](../references/template-snippets.md#取值与渲染实现)。
 - 规格未定义的输入字段静默忽略；禁止输出 `status` 字段及相关逻辑。
 - 必填字段缺失、为 `nil` 或按规格定义为空时立即失败，不得用默认值掩盖缺失；调用 `base.get` 时必须传入必填模式（`true`），可选字段使用默认 `false`，不得用 `false` 规避必填语义，也不得对可选字段传 `true`。字段层判空只用于补充仅空白字符串等边界。非法枚举必须失败并给出合法范围。
 - 枚举值以 Kubernetes 官方文档拼写为准；用户输入不强制大小写敏感，模板必须在最终渲染前通过 `base.string.enum` 归一化为官方值，再交给 `base.field` 的官方允许值列表做大小写敏感校验。
 - 类型不匹配时只允许规格明确的安全转换，无法转换必须失败；字段冲突或互斥按当前规格的优先级处理，未定义优先级时必须失败。
-- 整数字段统一接受 `int`/`int64` 与纯整数字符串；小数 `float64` 与其他类型由 `base.int` 中断，不做截断或取整，最终统一按 integer 输出。Helm 将 YAML 整数解码为无小数 `float64` 时按整数接受。
+- 整数字段统一接受 `int`/`int64` 与纯整数字符串；小数 `float64` 与其他类型由 `base.int` 中断，不做截断或取整，最终统一按 integer 输出。Helm 将 YAML 整数解码为无小数 `float64` 时按整数接受。可选整数字段缺失或为 `null` 时省略；显式空字符串按 `base.get` 的 `allowEmpty` 语义处理，仅空白字符串默认由 `base.scalar.int` 中断；规格要求空白省略时必须在字段层调用前按规格判空。
 - boolean 字段（含 Pod 安全字段）先判定必填性。缺失、`null`、空字符串与仅空白字符串均视为未设置，必填时失败，可选时省略，不得设置默认值或回退值。显式 `true`/`false`（原生 bool 或任意大小写字符串）经 `base.scalar.bool` 归一化为小写 `true`/`false` 后必须渲染，不得省略或改写；其他类型、非法字符串或非标量输入由 `base.bool`/`base.scalar` 中断。该规则适用于 map 字段、字符串简写捕获字段与模板间传递的布尔值。
 - boolean 字段输出守卫只能依据归一化结果非空判断，不得写成 `if <原始值>`、`if (get ...)` 或仅在 `true` 时输出；互斥、冲突与启用判断仅在归一化结果为 `true` 时触发，显式 `false` 不视为启用。
 - 空值和零值是否输出由调用方字段生效条件决定（boolean 字段按上述统一规则），不得交给只接收 key/value 的通用渲染器猜测；解析错误、最终门禁和多类型分支遵循核心能力契约。
@@ -54,4 +54,4 @@
 - API 类型必须按官方字段表原样记录；Schema 约束与 Helm/Sprig 运行时类型不得替代或拼接为 API 类型。典型映射见 [`API 类型表达`](../references/template-snippets.md#api-类型表达)。
 - 新增或修改直接 `include` 时，按 [设计规则](designs.md#依赖组合) 确认被调用模板的 `define` 名称、上下文与最小返回边界。不得为缺失依赖创建未经授权的实现或占位 `define`。
 - 库 Chart 命名模板首尾不得输出 `---`，不得通过 `range` 自行拼接多个独立资源。
-- 缩进、空行、变量命名、字段处理顺序和 define 写法遵循 [模板排版与变量命名](../references/template-snippets.md#模板排版与变量命名)。
+- 缩进、空行、变量命名和 define 写法遵循 [模板排版与变量命名](../references/template-snippets.md#模板排版与变量命名)。
