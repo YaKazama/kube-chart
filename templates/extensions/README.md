@@ -10,3 +10,11 @@
 ## MetalLB
 
 - [MetalLB API 参考](https://metallb.universe.tf/apis/)
+
+## Cilium
+
+- [Cilium CRD schema](https://github.com/cilium/cilium/tree/main/pkg/k8s/apis/cilium.io/client/crds)
+- [LB-IPAM](https://docs.cilium.io/en/stable/network/lb-ipam/)
+- [L2 Announcements](https://docs.cilium.io/en/stable/network/l2-announcements/)
+- [BGP Control Plane](https://docs.cilium.io/en/stable/network/bgp-control-plane/bgp-control-plane/)
+- [BGP Control Plane v2](https://docs.cilium.io/en/stable/network/bgp-control-plane/bgp-control-plane-v2/)

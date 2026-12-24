@@ -1,0 +1,134 @@
+# kube-chart / examples / CiliumBGPClusterConfig.yaml
+# `cilium.bgpClusterConfig` 的 values 结构参考。文件末尾有可复制的示例。
+# Cilium BGP Control Plane v2 CiliumBGPClusterConfig（cilium.io/v2）
+# https://docs.cilium.io/en/stable/network/bgp-control-plane/bgp-control-plane/
+#
+# 在父 Chart 中用局部上下文调用模板，保留 .Values、.Chart 和 .Release。
+#   {{- $ctx := omit . "Context" -}}
+#   {{- $_ := set $ctx "Context" .Values.CiliumBGPClusterConfig -}}
+#   {{- include "cilium.bgpClusterConfig" $ctx -}}
+#
+# 模板自动生成 apiVersion 和 kind。ObjectMeta 字段与 nodeSelector、bgpInstances 同层书写，
+# 不需要 metadata 或 spec 外层键；status 与未定义字段忽略。
+# CiliumBGPClusterConfig 为集群级资源，不输出 metadata.namespace；输入 namespace 被忽略。
+# bgpInstances 与 peers 数组元素均支持原生对象与抽象字符串简写，同一数组内可混写。
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+CiliumBGPClusterConfig:
+  # 通常填写 name。fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name。
+  # fullname: <string>
+  name: <string>
+  labels:                         # 可选，标签值必须为字符串
+    <string>: <string>
+  # helmLabels: <boolean>         # 可选，添加 Helm 标准标签
+  # justNameLabel: <boolean>      # 可选，仅输出 name 标签
+  annotations:                    # 可选，注解值必须为字符串；metadata.annotations 原样输出
+    <string>: <string>
+
+  # nodeSelector 可选，LabelSelector；缺失、null 或空对象时省略。
+  # nodeSelector:
+  #   matchLabels:
+  #     <string>: <string>
+  #   # matchExpressions:     # 可选，LabelSelectorRequirement 数组
+  #   #   - key: <string>      # 必填，标签键
+  #   #     operator: <string> # 必填，In | NotIn | Exists | DoesNotExist（忽略大小写）
+  #   #     values:            # In/NotIn 时必填且非空；Exists/DoesNotExist 时不得设置
+  #   #       - <string>
+
+  # bgpInstances 必填，CiliumBGPInstance 数组，1～16 项；每项可写为对象或字符串简写，二者可混写。
+  # 缺失、null、空数组、超过 16 项或元素非对象/字符串时中断。
+  # 字符串简写：<name>[:localPort][#localASN] peers (<peer>, ...)
+  #   name 必填；localPort 闭区间 1-65535；localASN 闭区间 1-4294967295；
+  #   peers 为固定小写关键字且其后段必填，小括号内至少一个 peer 条目，条目之间为逗号加至少一个空白字符；
+  #   不匹配、peers 为空、元素类型非法或数值越界时中断。
+  # 对象字段：
+  #   name 必填，1～255 字符；
+  #   localASN 可选，闭区间 1-4294967295；
+  #   localPort 可选，闭区间 1-65535；
+  #   peers 可选，CiliumBGPPeer 数组；元素可写为对象或字符串简写，二者可混写。
+  # peers 字符串简写：<name>[@peerConfigRef.name][#peerASN] -> <peerAddress|autoDiscovery 简写>
+  #   name 必填，1～255 字符；peerASN 闭区间 0-4294967295；
+  #   peerAddress 为 IPv4/IPv6 地址（允许 IPv6 zone）；
+  #   autoDiscovery 简写为 <mode>-<suffix>：mode 为 DefaultGateway 或 Unnumbered（忽略大小写），
+  #   DefaultGateway 的 suffix 为 ipv4 或 ipv6（忽略大小写），Unnumbered 的 suffix 为 1～255 字符接口名；
+  #   -> 为固定分隔符且前后允许任意数量空格；缺少 - 后缀、suffix 非法或接口名超长时中断。
+  # peers 对象字段：
+  #   name 必填，1～255 字符；peerASN 可选，闭区间 0-4294967295；
+  #   peerAddress 与 autoDiscovery 严格二选一，同时设置或同时缺失时中断；
+  #   peerAddress 为 IPv4/IPv6 地址（允许 IPv6 zone）；
+  #   peerConfigRef.name 必填且非空；
+  #   autoDiscovery.mode 必填，DefaultGateway | Unnumbered（忽略大小写归一化）；
+  #     mode 为 DefaultGateway 时必须且仅可设置 defaultGateway.addressFamily（ipv4 | ipv6，忽略大小写归一化）；
+  #     mode 为 Unnumbered 时必须且仅可设置 unnumbered.interface（1～255 字符）。
+  bgpInstances:
+    - name: <string>
+      # localASN: <integer>
+      # localPort: <integer>
+      # peers:
+      #   - name: <string>
+      #     # peerASN: <integer>
+      #     # peerAddress: <string>
+      #     # peerConfigRef:
+      #     #   name: <string>
+      #     # autoDiscovery:
+      #     #   mode: <string>              # DefaultGateway | Unnumbered
+      #     #   defaultGateway:
+      #     #     addressFamily: <string>   # ipv4 | ipv6
+      #     #   unnumbered:
+      #     #     interface: <string>
+
+# CiliumBGPClusterConfig 最小示例
+# 去掉行首的注释后放入 values.yaml。
+# CiliumBGPClusterConfig:
+#   name: example-bgp
+#   bgpInstances:
+#     - name: instance-0
+#       localASN: 64512
+#       peers:
+#         - name: peer-0
+#           peerAddress: 192.168.1.1
+#
+# CiliumBGPClusterConfig 完整原生对象示例
+# CiliumBGPClusterConfig:
+#   name: example-bgp
+#   labels:
+#     bgp: enabled
+#   nodeSelector:
+#     matchLabels:
+#       bgp: enabled
+#   bgpInstances:
+#     - name: instance-0
+#       localASN: 64512
+#       localPort: 179
+#       peers:
+#         - name: peer-gateway
+#           peerASN: 64513
+#           peerConfigRef:
+#             name: example-peer-config
+#           autoDiscovery:
+#             mode: DefaultGateway
+#             defaultGateway:
+#               addressFamily: ipv4
+#         - name: peer-unnumbered
+#           peerASN: 64514
+#           autoDiscovery:
+#             mode: Unnumbered
+#             unnumbered:
+#               interface: eth1
+#
+# CiliumBGPClusterConfig 字符串简写示例
+# CiliumBGPClusterConfig:
+#   name: example-bgp
+#   bgpInstances:
+#     - "instance-0:179#64512 peers (peer-gateway@example-peer-config#64513 -> DefaultGateway-ipv4, peer-unnumbered#64514 -> Unnumbered-eth1)"
+#
+# CiliumBGPClusterConfig 混写示例
+# CiliumBGPClusterConfig:
+#   name: example-bgp
+#   bgpInstances:
+#     - name: instance-0
+#       localASN: 64512
+#       peers:
+#         - name: peer-0
+#           peerAddress: 192.168.1.1
+#         - "peer-1@example-peer-config#64513 -> DefaultGateway-ipv6"
+#         - "peer-2#0 -> Unnumbered-eth-1.100"

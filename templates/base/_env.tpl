@@ -301,6 +301,26 @@ METALLB:
   BGP:
     # BGPPeer connectTime 整数秒 duration：捕获可选小时、分钟与秒数字段，拒绝毫秒、小数与其他单位。
     CONNECT_TIME: '^(?:([0-9]+)h)?(?:([0-9]+)m)?(?:([0-9]+)s)?$'
+CILIUM:
+  LB_IP_POOL:
+    # blocks 简写，依次捕获必填 cidr、可选 start 与可选 stop；分隔符为空格或逗号，允许首尾空白
+    BLOCK: '^\s*([^,\s]+)(?:[\s,]+([^,\s]+))?(?:[\s,]+([^,\s]+))?\s*$'
+  BGP:
+    # bgpInstances 简写，依次捕获 name、可选 localPort、可选 localASN 与小括号内 peers 原文
+    INSTANCE: '^([^:()\s#@,]+)(?::([0-9]+))?(?:#([0-9]+))?\s+peers\s+\(([^()]+)\)\s*$'
+    # peers 元素简写，依次捕获 -> 左侧身份段与右侧目标段；-> 两侧允许任意数量空白
+    PEER: '^(\S+)\s*->\s*(\S+)$'
+    # peer 身份段，依次捕获 name、可选 peerConfigRef.name 与可选 peerASN
+    PEER_ID: '^([^@#\s]+)(?:@([^#\s]+))?(?:#([0-9]+))?$'
+    # 行内 peers 条目分隔符：逗号后至少一个空白字符
+    PEER_SEPARATOR: ',\s+'
+    # autoDiscovery 简写，依次捕获大小写不敏感的 mode 与可选 - 后缀
+    AUTO_DISCOVERY: '^((?i:defaultgateway|unnumbered))(?:-(.*))?$'
+    COMMUNITY:
+      # large 社区，依次捕获三段无符号数字；段范围由调用方校验
+      LARGE: '^([0-9]+):([0-9]+):([0-9]+)$'
+      # standard 社区，捕获必填首段与可选第二段；段数判定与范围由调用方校验
+      STANDARD: '^([0-9]+)(?::([0-9]+))?$'
 API_GROUP:
   GROUP_VERSION_DISCOVERY: "^(\\S+\\/\\S+) +([a-z0-9][a-z0-9.]*)$"
   SERVER_ADDRESS_BY_CLIENT_CIDR: "^((?:[0-9]{1,3}\\.){3}[0-9]{1,3}(?:/\\d{1,2})?)\\s+(\\S+)$"

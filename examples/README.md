@@ -1393,3 +1393,123 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `communities` 可选且为 CommunityAlias 数组：缺失、`null`、空数组或清洗后为空时省略，非数组或含非对象项时中断。每项 `name` 与 `value` 均可选，空值省略，两项均为空的对象项会被丢弃，其余非空 string 值去除首尾空白输出。
 - `spec` 无有效字段时省略 `spec`；不校验 BGP community 值格式。
 - 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `cilium.loadBalancerIPPool`
+
+[`CiliumLoadBalancerIPPool.yaml`](CiliumLoadBalancerIPPool.yaml) 是 `cilium.loadBalancerIPPool` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.CiliumLoadBalancerIPPool`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.CiliumLoadBalancerIPPool -}}
+{{- include "cilium.loadBalancerIPPool" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `allowFirstLastIPs`、`blocks`、`disabled`、`serviceSelector` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `cilium.io/v2` 的 `CiliumLoadBalancerIPPool`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；CiliumLoadBalancerIPPool 为集群级资源，不输出 `namespace`，输入 `namespace` 被忽略；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- 至少提供一个有效 spec 字段，全部省略时中断渲染；不注入 API 默认值。`allowFirstLastIPs` 为枚举 `Yes`/`No`（忽略大小写归一化），`disabled` 为可选 boolean（显式 `false` 也输出，缺失、`null`、空字符串与仅空白字符串省略）。
+- `blocks` 为可选 `CiliumLoadBalancerIPPoolIPBlock` 数组，元素可写为对象或字符串简写且可混写，缺失、`null`、空数组与空对象元素省略，非数组或元素非对象/字符串时中断。对象字段 `cidr`、`start`、`stop` 均可选：`cidr` 按 CIDR 校验并归一化前缀（IPv6 不接受 zone），`start`/`stop` 必须为 IPv4/IPv6（允许 IPv6 zone）。字符串简写为 `[cidr] [start] [stop]`，分隔符为空格或逗号，`cidr` 必填；不匹配或 IP/CIDR 非法时中断。
+- `serviceSelector` 为可选 LabelSelector；`matchLabels` 必填且非空（值必须为字符串），`matchExpressions` 可选，支持字符串简写或原生对象，`operator` 为 `In`/`NotIn`/`Exists`/`DoesNotExist`（忽略大小写归一化），`In`/`NotIn` 必须提供非空 `values`，`Exists`/`DoesNotExist` 不得设置 `values`，非法选择器中断。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `cilium.l2AnnouncementPolicy`
+
+[`CiliumL2AnnouncementPolicy.yaml`](CiliumL2AnnouncementPolicy.yaml) 是 `cilium.l2AnnouncementPolicy` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.CiliumL2AnnouncementPolicy`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.CiliumL2AnnouncementPolicy -}}
+{{- include "cilium.l2AnnouncementPolicy" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `externalIPs`、`interfaces`、`loadBalancerIPs`、`nodeSelector`、`serviceSelector` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `cilium.io/v2alpha1` 的 `CiliumL2AnnouncementPolicy`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；CiliumL2AnnouncementPolicy 为集群级资源，不输出 `namespace`，输入 `namespace` 被忽略；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- 全部字段可选，`spec` 无有效字段时省略 `spec`，不注入 API 默认值。`externalIPs` 与 `loadBalancerIPs` 为可选 boolean（显式 `false` 也输出，缺失、`null`、空字符串与仅空白字符串省略）；`interfaces` 为可选 string 数组，缺失、`null` 或空数组省略，非数组或非字符串元素中断，不校验正则内容。
+- `nodeSelector`、`serviceSelector` 为可选 LabelSelector；`matchLabels` 必填且非空（值必须为字符串），`matchExpressions` 可选，支持字符串简写或原生对象，`operator` 为 `In`/`NotIn`/`Exists`/`DoesNotExist`（忽略大小写归一化），`In`/`NotIn` 必须提供非空 `values`，`Exists`/`DoesNotExist` 不得设置 `values`，非法选择器中断。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `cilium.bgpClusterConfig`
+
+[`CiliumBGPClusterConfig.yaml`](CiliumBGPClusterConfig.yaml) 是 `cilium.bgpClusterConfig` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.CiliumBGPClusterConfig`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.CiliumBGPClusterConfig -}}
+{{- include "cilium.bgpClusterConfig" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `nodeSelector`、`bgpInstances` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `cilium.io/v2` 的 `CiliumBGPClusterConfig`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；CiliumBGPClusterConfig 为集群级资源，不输出 `namespace`，输入 `namespace` 被忽略；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- `nodeSelector` 为可选 LabelSelector：`matchLabels` 必填且非空（值必须为字符串），`matchExpressions` 可选，支持字符串简写或原生对象，`operator` 为 `In`/`NotIn`/`Exists`/`DoesNotExist`（忽略大小写归一化），`In`/`NotIn` 必须提供非空 `values`，`Exists`/`DoesNotExist` 不得设置 `values`，非法选择器中断。
+- `bgpInstances` 必填且为 1～16 项数组，缺失、`null`、空数组、超过 16 项或元素非对象/字符串时中断；不注入 API 默认值。`bgpInstances` 与 `peers` 数组元素均支持原生对象与字符串简写且可混写。
+- 实例对象字段：`name` 必填（1～255 字符）；`localASN` 闭区间 1～4294967295；`localPort` 闭区间 1～65535；`peers` 为可选数组。实例字符串简写为 `<name>[:localPort][#localASN] peers (<peer>, ...)`，`peers` 为固定小写关键字且其后段必填，小括号内至少一个条目，条目之间为逗号加至少一个空白字符，数值范围与对象字段相同。
+- peer 对象字段：`name` 必填（1～255 字符）；`peerASN` 闭区间 0～4294967295；`peerAddress` 必须为 IPv4/IPv6（允许 IPv6 zone）；`peerConfigRef.name` 必填且非空；`autoDiscovery` 为可选对象。`peerAddress` 与 `autoDiscovery` 严格二选一，同时设置或同时缺失时中断。
+- `autoDiscovery` 对象：`mode` 必填（`DefaultGateway` | `Unnumbered`，忽略大小写归一化）；`mode` 为 `DefaultGateway` 时必须且仅可设置 `defaultGateway.addressFamily`（`ipv4` | `ipv6`，忽略大小写归一化）；`mode` 为 `Unnumbered` 时必须且仅可设置 `unnumbered.interface`（1～255 字符）；`defaultGateway` 与 `unnumbered` 严格互斥且恰设置其一。
+- peer 字符串简写为 `<name>[@peerConfigRef.name][#peerASN] -> <peerAddress|autoDiscovery 简写>`，`->` 前后允许任意数量空格；`autoDiscovery` 简写为 `<mode>-<suffix>`，`DefaultGateway` 的 suffix 为 `ipv4`/`ipv6`（忽略大小写），`Unnumbered` 的 suffix 为 1～255 字符接口名；缺少 `-` 后缀、suffix 非法或接口名超长时中断。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `cilium.bgpPeerConfig`
+
+[`CiliumBGPPeerConfig.yaml`](CiliumBGPPeerConfig.yaml) 是 `cilium.bgpPeerConfig` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.CiliumBGPPeerConfig`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.CiliumBGPPeerConfig -}}
+{{- include "cilium.bgpPeerConfig" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `authSecretRef`、`ebgpMultihop`、`families`、`gracefulRestart`、`timers`、`transport` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `cilium.io/v2` 的 `CiliumBGPPeerConfig`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；CiliumBGPPeerConfig 为集群级资源，不输出 `namespace`，输入 `namespace` 被忽略；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- 至少提供一个有效 spec 字段，全部省略时中断渲染；`authSecretRef` 为可选 string；`ebgpMultihop` 闭区间 1～255；不注入 API 默认值，缺失或 `null` 的整数字段省略，空字符串与仅空白字符串中断。
+- `families` 为可选对象数组（只接受对象元素），缺失、`null` 或空数组省略；`afi` 必填且为 `ipv4`/`ipv6`/`l2vpn`/`ls`/`opaque`，`safi` 必填且为 `unicast`/`multicast`/`mpls_label`/`encapsulation`/`vpls`/`evpn`/`ls`/`sr_policy`/`mup`/`mpls_vpn`/`mpls_vpn_multicast`/`route_target_constraints`/`flowspec_unicast`/`flowspec_vpn`/`key_value`（均忽略大小写归一化）；`advertisements` 可选 LabelSelector，`matchLabels` 必填且非空（值必须为字符串），`matchExpressions` 可选，支持字符串简写或原生对象，运算符与 `values` 约束同 `cilium.loadBalancerIPPool` 的 `serviceSelector`。
+- `gracefulRestart` 为可选对象（缺失、`null` 或空对象省略）：`enabled` 必填 boolean（显式 `false` 也输出）；`restartTimeSeconds` 闭区间 1～4095。
+- `timers` 为可选对象（缺失、`null` 或空对象省略）：`connectRetryTimeSeconds` 闭区间 1～2147483647，`holdTimeSeconds` 闭区间 3～65535，`keepAliveTimeSeconds` 闭区间 1～65535；未设置的 `holdTimeSeconds` 与 `keepAliveTimeSeconds` 按 API 默认值 `90`/`30` 参与 `keepAliveTimeSeconds <= holdTimeSeconds` 比较且不注入输出，违反时中断。
+- `transport` 为可选对象（无有效字段时省略）：`peerPort` 闭区间 1～65535；`sourceInterface` 可选 string。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `cilium.bgpAdvertisement`
+
+[`CiliumBGPAdvertisement.yaml`](CiliumBGPAdvertisement.yaml) 是 `cilium.bgpAdvertisement` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.CiliumBGPAdvertisement`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.CiliumBGPAdvertisement -}}
+{{- include "cilium.bgpAdvertisement" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `advertisements` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `cilium.io/v2` 的 `CiliumBGPAdvertisement`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；CiliumBGPAdvertisement 为集群级资源，不输出 `namespace`，输入 `namespace` 被忽略；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- `advertisements` 必填且为非空对象数组，缺失、`null`、空数组或元素非对象时中断；元素 `advertisementType` 必填（`PodCIDR` | `CiliumPodIPPool` | `Service` | `Interface`，忽略大小写归一化）。CEL 互斥：`Service` 必须且仅可设置 `service`，`Interface` 必须且仅可设置 `interface`，`PodCIDR` 不得设置 `selector`；`interface.name` 必填且非空。
+- `selector` 为可选 LabelSelector；`matchLabels` 必填且非空（值必须为字符串），`matchExpressions` 可选，支持字符串简写或原生对象，`operator` 为 `In`/`NotIn`/`Exists`/`DoesNotExist`（忽略大小写归一化），`In`/`NotIn` 必须提供非空 `values`，`Exists`/`DoesNotExist` 不得设置 `values`，非法选择器中断。
+- `service` 对象（仅 `Service` 类型可用且该类型必填）：`addresses` 必填且至少 1 项（`LoadBalancerIP` | `ClusterIP` | `ExternalIP`，忽略大小写归一化）；`aggregationLengthIPv4` 闭区间 0～31，`aggregationLengthIPv6` 闭区间 0～127。
+- `attributes` 为可选对象：`localPreference` 为可选 int64 整数，支持负数与带符号整数字符串；`communities.large` 每项为 `<a>:<b>:<c>`（每段 0～4294967295），`communities.standard` 每项为 `<value>`（0～4294967295）或 `<asn>:<local-admin>`（每段 0～65535），`communities.wellKnown` 为枚举 `internet`、`planned-shut`、`accept-own`、`route-filter-translated-v4`、`route-filter-v4`、`route-filter-translated-v6`、`route-filter-v6`、`llgr-stale`、`no-llgr`、`blackhole`、`no-export`、`no-advertise`、`no-export-subconfed`、`no-peer`（忽略大小写归一化）；数组元素必须为 string，空数组省略，格式非法或越界时中断。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
