@@ -297,6 +297,10 @@ GATEWAY:
     CORS_ORIGIN: '(^\*$)|(^(http(s)?):\/\/(((\*\.)?([a-zA-Z0-9\-]+\.)*[a-zA-Z0-9-]+|\*)(:([0-9]{1,5}))?)$)'
     # HTTPAuthConfig.path：RFC 3986 路径字符或百分号转义，长度由调用方校验。
     AUTH_PATH: '^(?:[-A-Za-z0-9/._~!$&''()*+,;=:@]|[%][0-9a-fA-F]{2})+$'
+METALLB:
+  BGP:
+    # BGPPeer connectTime 整数秒 duration：捕获可选小时、分钟与秒数字段，拒绝毫秒、小数与其他单位。
+    CONNECT_TIME: '^(?:([0-9]+)h)?(?:([0-9]+)m)?(?:([0-9]+)s)?$'
 API_GROUP:
   GROUP_VERSION_DISCOVERY: "^(\\S+\\/\\S+) +([a-z0-9][a-z0-9.]*)$"
   SERVER_ADDRESS_BY_CLIENT_CIDR: "^((?:[0-9]{1,3}\\.){3}[0-9]{1,3}(?:/\\d{1,2})?)\\s+(\\S+)$"

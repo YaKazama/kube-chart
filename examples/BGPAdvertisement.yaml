@@ -1,0 +1,91 @@
+# kube-chart / examples / BGPAdvertisement.yaml
+# `metallb.bgp.bgpAdvertisement` 的 values 结构参考。文件末尾有可复制的示例。
+# MetalLB BGPAdvertisement（metallb.io/v1beta1）
+#
+# 在父 Chart 中用局部上下文调用模板，保留 .Values、.Chart 和 .Release。
+#   {{- $ctx := omit . "Context" -}}
+#   {{- $_ := set $ctx "Context" .Values.BGPAdvertisement -}}
+#   {{- include "metallb.bgp.bgpAdvertisement" $ctx -}}
+#
+# 模板自动生成 apiVersion 和 kind。ObjectMeta 字段与 aggregationLength、communities 同层书写，
+# 不需要 metadata 或 spec 外层键；status 与未定义字段忽略。
+# BGPAdvertisement 只接受原生对象结构，不提供字符串简写。
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+BGPAdvertisement:
+  # 通常填写 name。fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name。
+  # fullname: <string>
+  name: <string>
+  namespace: <string>             # 可选，默认 default
+  labels:                         # 可选，标签值必须为字符串
+    <string>: <string>
+  # helmLabels: <boolean>         # 可选，添加 Helm 标准标签
+  # justNameLabel: <boolean>      # 可选，仅输出 name 标签
+  annotations:                    # 可选，注解值必须为字符串；metadata.annotations 原样输出
+    <string>: <string>
+
+  # 以下字段全部可选；整数字段缺失或 null 时省略，空字符串与仅空白时中断，显式 0 输出；
+  # 不注入默认值，默认值由 MetalLB API 生效。集合字段缺失、null 或空数组时省略，非数组时中断。
+  # aggregationLength 可选，integer，最小 1；IPv4 聚合长度，API 默认 32。
+  # aggregationLength: <integer>
+  # aggregationLengthV6 可选，integer，不设业务范围；IPv6 聚合长度，API 默认 128。
+  # aggregationLengthV6: <integer>
+  # localPref 可选，integer，int64 范围内不设业务范围；值越大越优先。
+  # localPref: <integer>
+  # asPathPrepend 可选，integer，闭区间 1-10；仅 frr-k8s 模式支持。
+  # asPathPrepend: <integer>
+  # communities 可选，string 数组；标准团体 1234:1234、大团体 large:1234:1234:1234 或 Community 别名。
+  # communities:
+  #   - <string>
+  # ipAddressPools 可选，string 数组；按名称选择要通告的 IPAddressPool。
+  # ipAddressPools:
+  #   - <string>
+  # ipAddressPoolSelectors 可选，LabelSelector 数组；每项为对象，matchLabels 必填且非空。
+  # ipAddressPoolSelectors:
+  #   - matchLabels:
+  #       <string>: <string>
+  #     # matchExpressions:     # 可选，LabelSelectorRequirement 数组
+  #     #   - key: <string>      # 必填，标签键
+  #     #     operator: <string> # 必填，In | NotIn | Exists | DoesNotExist（忽略大小写）
+  #     #     values:            # In/NotIn 时必填且非空；Exists/DoesNotExist 时不得设置
+  #     #       - <string>
+  # peers 可选，string 数组；为空时通告给全部 BGPPeer。
+  # peers:
+  #   - <string>
+  # nodeSelectors 可选，LabelSelector 数组；每项为对象，matchLabels 必填且非空。
+  # nodeSelectors:
+  #   - matchLabels:
+  #       <string>: <string>
+  # serviceSelectors 可选，LabelSelector 数组；非空时 aggregationLength 必须为 32 且
+  # aggregationLengthV6 必须为 128（显式非默认值或冲突时中断）。
+  # serviceSelectors:
+  #   - matchLabels:
+  #       <string>: <string>
+
+# BGPAdvertisement 最小示例
+# 去掉行首的注释后放入 values.yaml。
+# BGPAdvertisement:
+#   name: example-bgp-adv
+#   ipAddressPools:
+#     - example-pool
+#
+# BGPAdvertisement 完整示例
+# BGPAdvertisement:
+#   name: example-bgp-adv
+#   namespace: metallb-system
+#   aggregationLength: 24
+#   aggregationLengthV6: 120
+#   localPref: 100
+#   asPathPrepend: 1
+#   communities:
+#     - "1234:1234"
+#     - large:1234:1234:1234
+#   ipAddressPools:
+#     - example-pool
+#   ipAddressPoolSelectors:
+#     - matchLabels:
+#         example: label
+#   peers:
+#     - example-peer
+#   nodeSelectors:
+#     - matchLabels:
+#         kubernetes.io/hostname: node1

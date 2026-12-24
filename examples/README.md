@@ -1254,3 +1254,142 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `domains` 必填且为非空字符串数组，保持输入顺序；逐项去除首尾空白后每项必须为完整限定域名（FQDN），即由 `.` 连接的合法域名标签且至少包含一个 `.`；缺失、`null`、空字符串、非数组、空数组、含非字符串元素或非法域名时中断。
 - 在 Ingress 中通过 `metadata.annotations` 引用：`networking.gke.io/managed-certificates: <managed-certificate-name>`；需与 ManagedCertificate 处于同一命名空间。
 - 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `metallb.pools.ipAddressPool`
+
+[`IPAddressPool.yaml`](IPAddressPool.yaml) 是 `metallb.pools.ipAddressPool` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.IPAddressPool`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.IPAddressPool -}}
+{{- include "metallb.pools.ipAddressPool" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `addresses`、`autoAssign`、`avoidBuggyIPs`、`serviceAllocation` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `metallb.io/v1beta1` 的 `IPAddressPool`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；IPAddressPool 为命名空间级资源，`metadata` 输出 `namespace`（缺失时默认 `default`）；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- `addresses` 必填且为非空 string 数组，缺失、`null`、空数组或非数组时中断；元素转为字符串，不校验地址段文本格式。
+- `autoAssign`、`avoidBuggyIPs` 可选（显式 `false` 也输出）；缺失、`null`、空字符串与仅空白字符串视为未设置并省略，不注入默认值（API 默认分别为 `true`、`false`）。
+- `serviceAllocation` 可选且只接受原生对象：缺失、`null`、空字符串、仅空白或空对象 `{}` 时省略，非对象中断。`priority` 为可选 int64 整数（显式 `0` 输出，空字符串与仅空白中断，不设业务范围）；`namespaces` 为可选 string 数组（空数组省略，元素转为字符串）；`namespaceSelectors`、`serviceSelectors` 为可选 LabelSelector 数组，每项只接受对象，`matchLabels` 必填且非空（值必须为字符串），`matchExpressions` 可选，元素 `operator` 为 `In`/`NotIn`/`Exists`/`DoesNotExist`（忽略大小写归一化），`In`/`NotIn` 必须提供非空 `values`，`Exists`/`DoesNotExist` 不得设置 `values`，非法选择器中断。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `metallb.l2.l2Advertisement`
+
+[`L2Advertisement.yaml`](L2Advertisement.yaml) 是 `metallb.l2.l2Advertisement` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.L2Advertisement`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.L2Advertisement -}}
+{{- include "metallb.l2.l2Advertisement" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `ipAddressPools`、`ipAddressPoolSelectors`、`nodeSelectors`、`preferredNodeSelectors`、`interfaces`、`serviceSelectors` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `metallb.io/v1beta1` 的 `L2Advertisement`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；L2Advertisement 为命名空间级资源，`metadata` 输出 `namespace`（缺失时默认 `default`）；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- 全部字段可选，`spec` 无有效字段时省略 `spec`。`ipAddressPools` 与 `interfaces` 为 string 数组，缺失、`null` 或空数组时省略，非数组中断，元素转为字符串。
+- `ipAddressPoolSelectors`、`nodeSelectors`、`serviceSelectors` 为 LabelSelector 数组，每项只接受对象，`matchLabels` 必填且非空（值必须为字符串），`matchExpressions` 可选，元素 `operator` 为 `In`/`NotIn`/`Exists`/`DoesNotExist`（忽略大小写归一化），`In`/`NotIn` 必须提供非空 `values`，`Exists`/`DoesNotExist` 不得设置 `values`，非法选择器中断。
+- `preferredNodeSelectors` 为 PreferredNodeSelector 数组，每项只接受对象：`preference` 必填且为 LabelSelector 对象（`matchLabels` 必填且非空），`weight` 必填且为 1～100 的整数（缺失、越界、小数或非整数类型中断）。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `metallb.bgp.bgpAdvertisement`
+
+[`BGPAdvertisement.yaml`](BGPAdvertisement.yaml) 是 `metallb.bgp.bgpAdvertisement` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.BGPAdvertisement`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.BGPAdvertisement -}}
+{{- include "metallb.bgp.bgpAdvertisement" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `aggregationLength`、`communities`、`ipAddressPools`、`peers` 等同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `metallb.io/v1beta1` 的 `BGPAdvertisement`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；BGPAdvertisement 为命名空间级资源，`metadata` 输出 `namespace`（缺失时默认 `default`）；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- 全部字段可选，`spec` 无有效字段时省略 `spec`，不注入默认值。整数字段接受 int/int64、无小数 float64 或纯整数字符串，缺失或 `null` 时省略，空字符串与仅空白中断，显式 `0` 输出：`aggregationLength` 最小 1（API 默认 32）、`aggregationLengthV6` 不设业务范围（API 默认 128）、`localPref` 不设业务范围、`asPathPrepend` 为 1～10；越界或非法类型中断。
+- `communities`、`ipAddressPools`、`peers` 为 string 数组，缺失、`null` 或空数组时省略，非数组中断，元素转为字符串；不校验 community 值格式。`ipAddressPoolSelectors`、`nodeSelectors`、`serviceSelectors` 为 LabelSelector 数组，每项只接受对象，`matchLabels` 必填且非空（值必须为字符串），`matchExpressions` 可选，元素 `operator` 为 `In`/`NotIn`/`Exists`/`DoesNotExist`（忽略大小写归一化），`In`/`NotIn` 必须提供非空 `values`，`Exists`/`DoesNotExist` 不得设置 `values`，非法选择器中断。
+- `serviceSelectors` 非空时，显式 `aggregationLength` 必须为 `32` 且显式 `aggregationLengthV6` 必须为 `128`；提供其他值或 `serviceSelectors` 非空时设置非默认聚合长度会中断。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `metallb.bgp.bgpPeer`
+
+[`BGPPeer.yaml`](BGPPeer.yaml) 是 `metallb.bgp.bgpPeer` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.BGPPeer`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.BGPPeer -}}
+{{- include "metallb.bgp.bgpPeer" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `myASN`、`peerASN`、`peerAddress` 等同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `metallb.io/v1beta2` 的 `BGPPeer`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；BGPPeer 为命名空间级资源，`metadata` 输出 `namespace`（缺失时默认 `default`）；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- `myASN` 必填且为 0～4294967295 的整数，缺失或越界中断。`peerASN`（0～4294967295 的整数）与 `dynamicASN`（`internal` | `external`，忽略大小写归一化）互斥且恰好指定其一，同时指定或均缺失时中断。`localASN` 为 1～4294967295 的整数。整数字段缺失或 `null` 时省略（必填除外），空字符串与仅空白中断，显式 `0` 输出。
+- `peerAddress` 与 `interface` 互斥且恰好指定其一，同时指定或均缺失时中断。`sourceAddress`、`routerID`、`password`、`bfdProfile`、`vrf` 为可选 string，空值省略，非空时去除首尾空白输出。`peerPort` 为 1～16384 的整数（API 默认 179，不注入默认值）。
+- `holdTime`、`keepaliveTime` 接受 Go duration 字符串（如 `90s`、`1m30s`）或整数秒，经 `base.time` 归一化后输出；缺失或空值省略。`connectTime` 必须为整数秒形式（不接受毫秒与小数）且总时长在 1s～65535s 之间，越界或非整数秒中断。
+- `nodeSelectors` 为 LabelSelector 数组，每项只接受对象，`matchLabels` 必填且非空（值必须为字符串），`matchExpressions` 可选，元素 `operator` 为 `In`/`NotIn`/`Exists`/`DoesNotExist`（忽略大小写归一化），`In`/`NotIn` 必须提供非空 `values`，`Exists`/`DoesNotExist` 不得设置 `values`，非法选择器中断。
+- `passwordSecret` 可选且只接受原生对象：缺失、`null`、空字符串、仅空白或空对象 `{}` 时省略，非对象中断。`name` 必填并按 RFC1035 标签校验，`namespace` 可选并按 RFC1123 DNS Label 校验；引用的 Secret 类型须为 `kubernetes.io/basic-auth`，key 为 `password`，且与 MetalLB 同命名空间。
+- `enableGracefulRestart`、`ebgpMultiHop`、`disableMP`、`dualStackAddressFamily` 可选（显式 `false` 也输出）；缺失、`null`、空字符串与仅空白字符串视为未设置并省略。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `metallb.bgp.bfdProfile`
+
+[`BFDProfile.yaml`](BFDProfile.yaml) 是 `metallb.bgp.bfdProfile` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.BFDProfile`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.BFDProfile -}}
+{{- include "metallb.bgp.bfdProfile" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `receiveInterval`、`echoMode` 等同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `metallb.io/v1beta1` 的 `BFDProfile`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；BFDProfile 为命名空间级资源，`metadata` 输出 `namespace`（缺失时默认 `default`）；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- 全部字段可选，`spec` 无有效字段时省略 `spec`，不注入默认值（API 对间隔字段有默认值）。整数字段缺失或 `null` 时省略，空字符串与仅空白中断，显式 `0` 因越界中断：`receiveInterval`、`transmitInterval`、`echoInterval` 为 10～60000（毫秒），`detectMultiplier` 为 2～255，`minimumTtl` 为 1～254；越界或非法类型中断。
+- `echoMode`、`passiveMode` 可选（显式 `false` 也输出）；缺失、`null`、空字符串与仅空白字符串视为未设置并省略。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `metallb.bgp.community`
+
+[`Community.yaml`](Community.yaml) 是 `metallb.bgp.community` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.Community`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.Community -}}
+{{- include "metallb.bgp.community" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `communities` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `metallb.io/v1beta1` 的 `Community`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；Community 为命名空间级资源，`metadata` 输出 `namespace`（缺失时默认 `default`）；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- `communities` 可选且为 CommunityAlias 数组：缺失、`null`、空数组或清洗后为空时省略，非数组或含非对象项时中断。每项 `name` 与 `value` 均可选，空值省略，两项均为空的对象项会被丢弃，其余非空 string 值去除首尾空白输出。
+- `spec` 无有效字段时省略 `spec`；不校验 BGP community 值格式。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
