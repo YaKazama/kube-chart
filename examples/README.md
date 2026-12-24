@@ -1182,3 +1182,75 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `session` 的 `enable` 必填，`sessionExpireTime` 可选且为 30～3600 的整数。L7 `healthCheck` 的 `enable` 必填，`intervalTime` 同时提供时须大于 `timeout`，`httpCheckMethod` 为 `HEAD` | `GET`，`httpCode` 为 1～31，`sourceIpType` 为 `0` | `1`，`checkType` 为 `HTTP` | `HTTPS` | `TCP` | `GRPC`；`forwardType` 为 `HTTPS` 时 `checkType` 只能为 `TCP` 或 `HTTPS`，为 `GRPC` 时只能为 `TCP` 或 `GRPC`。
 - L4 `healthCheck` 的 `enable` 必填，`checkType` 为 `TCP` | `HTTP` | `CUSTOM`，`intervalTime` 为 5～300，`healthNum`/`unHealthNum` 为 2～10，`timeout` 为 2～60 且小于 `intervalTime`，`httpCode` 为 1～31，`httpCheckDomain` 提供时不能为空，`httpVersion` 为 `HTTP/1.0` | `HTTP/1.1` 且 `checkType` 为 `HTTP` 时必填；`proxyProtocol.enable` 可选，空对象不输出该字段。
 - 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 内为 `annotations → labels → name → namespace`；`spec` 内为 `loadBalancer`，其下按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `gcp.gke.frontendConfig.frontendConfig`
+
+[`FrontendConfig.yaml`](FrontendConfig.yaml) 是 `gcp.gke.frontendConfig.frontendConfig` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.FrontendConfig`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.FrontendConfig -}}
+{{- include "gcp.gke.frontendConfig.frontendConfig" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `sslPolicy`、`redirectToHttps` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `networking.gke.io/v1beta1` 的 `FrontendConfig`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；FrontendConfig 为命名空间级资源，`metadata` 输出 `namespace`（缺失时默认 `default`）；`annotations` 为可选字符串键值映射，值必须为字符串，示例中显式列出。
+- `sslPolicy` 可选且为 string：非空时去除首尾空白输出；缺失、`null`、空字符串或仅空白时省略。
+- `redirectToHttps` 可选且只接受原生对象：缺失、`null`、空字符串、仅空白或空对象 `{}` 时省略；配置时 `enabled` 必填（缺失、`null`、空字符串或仅空白时中断；显式 `true`/`false` 输出）；`responseCodeName` 可选，枚举 `MOVED_PERMANENTLY_DEFAULT`、`FOUND`、`SEE_OTHER`、`TEMPORARY_REDIRECT`、`PERMANENT_REDIRECT`（忽略大小写归一化为官方拼写），非法值中断。
+- 在 Ingress 中通过 `metadata.annotations` 引用：`networking.gke.io/v1beta1.FrontendConfig: <frontend-config-name>`；需与 FrontendConfig 处于同一命名空间。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；不输出 `status`。
+
+## `gcp.gke.backendConfig.backendConfig`
+
+[`BackendConfig.yaml`](BackendConfig.yaml) 是 `gcp.gke.backendConfig.backendConfig` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.BackendConfig`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.BackendConfig -}}
+{{- include "gcp.gke.backendConfig.backendConfig" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `timeoutSec`、`cdn`、`connectionDraining`、`healthCheck`、`securityPolicy`、`logging`、`iap`、`sessionAffinity`、`customRequestHeaders`、`customResponseHeaders` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `cloud.google.com/v1` 的 `BackendConfig`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；BackendConfig 为命名空间级资源，`metadata` 输出 `namespace`（缺失时默认 `default`）。
+- 可选对象字段（`cdn`、`connectionDraining`、`healthCheck`、`securityPolicy`、`logging`、`iap`、`sessionAffinity`、`customRequestHeaders`、`customResponseHeaders`）缺失、`null`、空字符串、仅空白或空对象 `{}` 时省略；非对象类型中断。子结构不输出字段时省略该键。
+- `timeoutSec` 与各嵌套 integer 字段接受 int/int64、无小数 float64 或纯整数字符串；缺失、`null`、空字符串或仅空白时省略，显式 `0` 输出；小数、布尔值与集合中断。
+- `cdn.enabled` 与 `iap.enabled` 同时为 `true` 时中断；`cdn.cacheMode` 枚举 `CACHE_ALL_STATIC`、`USE_ORIGIN_HEADERS`、`FORCE_CACHE_ALL`；`cachePolicy.queryStringBlacklist` 与 `queryStringWhitelist` 同时设置为非空数组时中断，空数组省略。
+- `connectionDraining.drainingTimeoutSec` 为 0～3600 的整数，越界或非法类型中断。`healthCheck.type` 必填（`HTTP`、`HTTP2`、`HTTPS`，忽略大小写归一化）；`healthCheck.timeoutSec` 不得大于生效的 `checkIntervalSec`（缺失时默认 5），违反时中断；`healthCheck.port` 为 1～65535。
+- `securityPolicy.name` 必填 string，显式空字符串渲染为 `""`（移除已配置策略），缺失、`null`、仅空白或非字符串中断。`logging.enable` 必填；`logging.sampleRate` 为 0.0～1.0 的原生数值，配置时必须同时设置 `enable: true`，否则中断；显式 `0` 输出。`iap.oauthclientCredentials.secretName` 必填。
+- `sessionAffinity.affinityType` 必填（`CLIENT_IP`、`GENERATED_COOKIE`，忽略大小写归一化）。`customRequestHeaders` / `customResponseHeaders` 的 `headers` 为非空字符串数组，逐项去除首尾空白后须匹配 `<header-name>:<header-value>` 且首个 `:` 前后均非空，数组保持输入顺序。
+- 在 Service 中通过 `metadata.annotations` 引用：`cloud.google.com/backend-config: '{"default": "<backend-config-name>"}'`；需与 BackendConfig 处于同一命名空间。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata`、`spec` 及嵌套对象字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `gcp.gke.managedCertificate.managedCertificate`
+
+[`ManagedCertificate.yaml`](ManagedCertificate.yaml) 是 `gcp.gke.managedCertificate.managedCertificate` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.ManagedCertificate`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.ManagedCertificate -}}
+{{- include "gcp.gke.managedCertificate.managedCertificate" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `domains` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `networking.gke.io/v1` 的 `ManagedCertificate`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；ManagedCertificate 为命名空间级资源，`metadata` 输出 `namespace`（缺失时默认 `default`）。
+- `domains` 必填且为非空字符串数组，保持输入顺序；逐项去除首尾空白后每项必须为完整限定域名（FQDN），即由 `.` 连接的合法域名标签且至少包含一个 `.`；缺失、`null`、空字符串、非数组、空数组、含非字符串元素或非法域名时中断。
+- 在 Ingress 中通过 `metadata.annotations` 引用：`networking.gke.io/managed-certificates: <managed-certificate-name>`；需与 ManagedCertificate 处于同一命名空间。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。

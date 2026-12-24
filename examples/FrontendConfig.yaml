@@ -1,0 +1,55 @@
+# kube-chart / examples / FrontendConfig.yaml
+# `gcp.gke.frontendConfig.frontendConfig` 的 values 结构参考。文件末尾有可复制的示例。
+# GCP GKE FrontendConfig（networking.gke.io/v1beta1）
+#
+# 在父 Chart 中用局部上下文调用模板，保留 .Values、.Chart 和 .Release。
+#   {{- $ctx := omit . "Context" -}}
+#   {{- $_ := set $ctx "Context" .Values.FrontendConfig -}}
+#   {{- include "gcp.gke.frontendConfig.frontendConfig" $ctx -}}
+#
+# 模板自动生成 apiVersion 和 kind。ObjectMeta 字段与 sslPolicy、redirectToHttps 同层书写，
+# 不需要 metadata 或 spec 外层键；status 与未定义字段忽略。
+# FrontendConfig 只接受原生对象结构，不提供字符串简写。
+# 在 Ingress 的 metadata.annotations 中引用：
+#   networking.gke.io/v1beta1.FrontendConfig: <frontend-config-name>
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+FrontendConfig:
+  # 通常填写 name。fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name。
+  # fullname: <string>
+  name: <string>
+  namespace: <string>             # 可选，默认 default
+  labels:                         # 可选，标签值必须为字符串
+    <string>: <string>
+  # helmLabels: <boolean>         # 可选，添加 Helm 标准标签
+  # justNameLabel: <boolean>      # 可选，仅输出 name 标签
+  annotations:                    # 可选，注解值必须为字符串；metadata.annotations 原样输出
+    <string>: <string>
+
+  # sslPolicy 可选，string；非空时去除首尾空白输出，缺失、null、空字符串或仅空白时省略。
+  # sslPolicy: <string>
+  # redirectToHttps 可选，只接受原生对象；缺失、null、空字符串、仅空白或空对象时省略。
+  # 配置 redirectToHttps 时 enabled 必填：缺失、null、空字符串或仅空白时中断；显式 true/false 输出。
+  # responseCodeName 可选：MOVED_PERMANENTLY_DEFAULT | FOUND | SEE_OTHER | TEMPORARY_REDIRECT | PERMANENT_REDIRECT
+  # （忽略大小写归一化为官方拼写）；缺失、null、空字符串或仅空白时省略，非法值中断。
+  # redirectToHttps:
+  #   enabled: <boolean>
+  #   responseCodeName: <string>
+
+# FrontendConfig 最小示例
+# 去掉行首的注释后放入 values.yaml。
+# FrontendConfig:
+#   name: my-frontend-config
+#   sslPolicy: gke-ingress-ssl-policy
+#
+# FrontendConfig 完整示例
+# FrontendConfig:
+#   name: my-frontend-config
+#   namespace: default
+#   labels:
+#     app: ingress
+#   annotations:
+#     example.com/owner: platform
+#   sslPolicy: gke-ingress-ssl-policy
+#   redirectToHttps:
+#     enabled: true
+#     responseCodeName: MOVED_PERMANENTLY_DEFAULT
