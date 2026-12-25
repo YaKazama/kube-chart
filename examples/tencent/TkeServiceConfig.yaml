@@ -1,0 +1,294 @@
+# kube-chart / examples / tencent/TkeServiceConfig.yaml
+# `tencent.tke.serviceConfig.tkeServiceConfig` 的 values 结构参考。文件末尾有可复制的示例。
+# 腾讯云 TKE TkeServiceConfig（cloud.tencent.com/v1alpha1）
+#
+# 在父 Chart 中用局部上下文调用模板，保留 .Values、.Chart 和 .Release。
+#   {{- $ctx := omit . "Context" -}}
+#   {{- $_ := set $ctx "Context" .Values.TkeServiceConfig -}}
+#   {{- include "tencent.tke.serviceConfig.tkeServiceConfig" $ctx -}}
+#
+# 模板自动生成 apiVersion 和 kind。ObjectMeta 字段与 l7Listeners、l4Listeners 同层书写，
+# 不需要 metadata、spec 或 loadBalancer 外层键；status 与未定义字段忽略。
+# TkeServiceConfig 只接受原生对象与数组结构，任何字段都不提供字符串简写。
+# 在 Ingress / Service 的 metadata.annotations 中显式列出引用注解（各自二选一，互斥）：
+#   ingress.cloud.tencent.com/tke-service-config: <config-name>
+#   ingress.cloud.tencent.com/tke-service-config-auto: "true"
+#   service.cloud.tencent.com/tke-service-config: <config-name>
+#   service.cloud.tencent.com/tke-service-config-auto: "true"
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+TkeServiceConfig:
+  # 通常填写 name。fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name。
+  # fullname: <string>
+  name: <string>
+  namespace: <string>             # 可选，默认 default
+  labels:                         # 可选，标签值必须为字符串
+    <string>: <string>
+  # helmLabels: <boolean>         # 可选，添加 Helm 标准标签
+  # justNameLabel: <boolean>      # 可选，仅输出 name 标签
+  annotations:                    # 可选，注解值必须为字符串；metadata.annotations 原样输出
+    <string>: <string>
+
+  # l7Listeners 与 l4Listeners 至少提供一个非空数组。
+  # 数组只接受原生对象数组，元素不能为字符串简写、null 或空对象，并保持输入顺序。
+  l7Listeners:
+    - protocol: <string>          # 必填，HTTP | HTTPS（忽略大小写归一化为官方值）
+      port: <integer>             # 必填，1～65535
+      listenerName: <string>      # 可选，非空时去除首尾空白输出
+      defaultServer: <string>     # 可选，默认域名，非空时去除首尾空白输出
+      keepaliveEnable: <integer>  # 可选，整数值；缺失或 null 时省略
+      # snatEnable 可选，显式 true/false 输出；缺失、null、空字符串或空白时省略；
+      # keepaliveEnable 为 1 时不能为 false。
+      snatEnable: <boolean>
+      # domains 必填，非空对象数组，保持输入顺序。
+      domains:
+        # domain 必填，string；显式 "" 表示使用 VIP 作为域名，必须输出 domain: ""；
+        # 非空值去除首尾空白后输出；缺失、null 或非字符串时中断。
+        - domain: <string>
+          http2: <boolean>        # 可选，显式 true/false 输出
+          # rules 必填，非空对象数组，保持输入顺序。
+          rules:
+            - url: <string>       # 必填，非空转发路径
+              forwardType: <string> # 可选，HTTP | HTTPS | GRPC（忽略大小写归一化为官方值）
+              # session 可选，只接受原生对象；enable 必填，sessionExpireTime 可选且为 30～3600 的整数。
+              session:
+                enable: <boolean> # 必填
+                sessionExpireTime: <integer> # 可选，30～3600
+              scheduler: <string> # 可选，WRR | LEAST_CONN | IP_HASH
+              # healthCheck 可选，只接受原生对象；forwardType 为 HTTPS 时 checkType 只能为 TCP 或 HTTPS，
+              # 为 GRPC 时只能为 TCP 或 GRPC。
+              healthCheck:
+                enable: <boolean> # 必填
+                intervalTime: <integer> # 可选；同时提供时须大于 timeout
+                timeout: <integer>      # 可选；同时提供时须小于 intervalTime
+                healthNum: <integer>    # 可选
+                unHealthNum: <integer>  # 可选
+                httpCheckPath: <string> # 可选，非空时输出
+                httpCheckDomain: <string> # 可选，非空时输出
+                httpCheckMethod: <string> # 可选，HEAD | GET
+                httpCode: <integer>       # 可选，1～31
+                sourceIpType: <integer>   # 可选，0 | 1
+                checkType: <string>       # 可选，HTTP | HTTPS | TCP | GRPC
+                checkPort: <integer>      # 可选
+
+  l4Listeners:
+    - protocol: <string>          # 必填，TCP | UDP | TCP_SSL | QUIC（忽略大小写归一化为官方值）
+      port: <integer>             # 必填，1～65535
+      listenerName: <string>      # 可选，非空时去除首尾空白输出
+      snatEnable: <boolean>       # 可选，显式 true/false 输出
+      deregisterTargetRst: <boolean> # 可选，显式 true/false 输出
+      session:                    # 可选，只接受原生对象
+        enable: <boolean>         # 必填
+        sessionExpireTime: <integer> # 可选，30～3600
+      # healthCheck 可选，只接受原生对象；checkType 为 HTTP 时必须提供 httpVersion。
+      healthCheck:
+        enable: <boolean>         # 必填
+        checkType: <string>       # 可选，TCP | HTTP | CUSTOM（忽略大小写归一化为官方值）
+        checkPort: <integer>      # 可选
+        intervalTime: <integer>   # 可选，5～300
+        healthNum: <integer>      # 可选，2～10
+        unHealthNum: <integer>    # 可选，2～10
+        timeout: <integer>        # 可选，2～60，且小于 intervalTime
+        httpCode: <integer>       # 可选，1～31
+        httpCheckPath: <string>   # 可选，非空时输出
+        httpCheckDomain: <string> # 可选，提供时不能为空字符串或空白
+        httpCheckMethod: <string> # 可选，HEAD | GET
+        httpVersion: <string>     # 条件必填，HTTP/1.0 | HTTP/1.1；checkType 为 HTTP 时必填
+        sourceIpType: <integer>   # 可选，0 | 1
+      scheduler: <string>         # 可选，WRR | LEAST_CONN
+      proxyProtocol:              # 可选，只接受原生对象；空对象不输出该字段
+        enable: <boolean>         # 可选，显式 true/false 输出
+      idleConnectTimeout: <integer> # 可选，10～1980，仅 TCP/UDP 可设置
+
+# TkeServiceConfig 示例
+# 去掉行首的注释后放入 values.yaml。
+# 假设 default 命名空间中的 example-config 为 example-ingress 使用的 TkeServiceConfig，
+# 在 Ingress 的 metadata.annotations 中显式配置引用注解：
+#   ingress.cloud.tencent.com/tke-service-config: example-config
+# 或使用自动创建注解（与上一注解互斥）：
+#   ingress.cloud.tencent.com/tke-service-config-auto: "true"
+#
+# TkeServiceConfig:
+#   name: example-config
+#   namespace: default
+#   annotations:
+#     example.com/owner: platform
+#   l7Listeners:
+#     - protocol: HTTP
+#       port: 80
+#       domains:
+#         - domain: ""
+#           rules:
+#             - url: /health
+#               forwardType: HTTP
+#               healthCheck:
+#                 enable: false
+#     - protocol: HTTPS
+#       port: 443
+#       domains:
+#         - domain: example.com
+#           rules:
+#             - url: /
+#               forwardType: HTTPS
+#               session:
+#                 enable: true
+#                 sessionExpireTime: 3600
+#               scheduler: WRR
+#               healthCheck:
+#                 enable: true
+#                 intervalTime: 10
+#                 timeout: 5
+#                 healthNum: 2
+#                 unHealthNum: 2
+#                 httpCheckPath: /checkHealth
+#                 httpCheckDomain: example.com
+#                 httpCheckMethod: HEAD
+#                 httpCode: 31
+#                 checkType: HTTPS
+#
+# L4 Listener 示例
+# TkeServiceConfig:
+#   name: example-config
+#   namespace: default
+#   annotations:
+#     example.com/owner: platform
+#   l4Listeners:
+#     - protocol: TCP
+#       port: 80
+#       listenerName: example-tcp
+#       snatEnable: false
+#       deregisterTargetRst: true
+#       session:
+#         enable: true
+#         sessionExpireTime: 100
+#       healthCheck:
+#         enable: true
+#         checkType: HTTP
+#         checkPort: 80
+#         intervalTime: 10
+#         healthNum: 2
+#         unHealthNum: 3
+#         timeout: 5
+#         httpCode: 31
+#         httpCheckPath: /
+#         httpCheckDomain: example.com
+#         httpCheckMethod: HEAD
+#         httpVersion: HTTP/1.1
+#         sourceIpType: 0
+#       scheduler: WRR
+#       proxyProtocol:
+#         enable: false
+#       idleConnectTimeout: 900
+#
+# Ingress 引用示例（原生 Ingress 资源，不是本模板的 values）：
+# 以下 annotations 为 TKE Ingress 注解参考，按场景启用；互斥注解不要同时启用。
+# apiVersion: networking.k8s.io/v1
+# kind: Ingress
+# metadata:
+#   name: example-ingress
+#   namespace: default
+#   annotations:
+#     # --- 控制器 ---
+#     kubernetes.io/ingress.class: 'qcloud' # 可选值 qcloud / nginx / traefik；未指定且 spec.ingressClassName 为空时默认 qcloud
+#     # --- CLB 创建参数（仅创建时生效，创建后修改无效） ---
+#     # kubernetes.io/ingress.existLbId: 'lb-xxxxxxxx' # 使用已有 CLB；复用场景需与 enable-group 同时指定
+#     # kubernetes.io/ingress.subnetId: 'subnet-xxxxxxxx' # 创建内网 CLB
+#     # kubernetes.io/ingress.internetChargeType: 'TRAFFIC_POSTPAID_BY_HOUR' # BANDWIDTH_POSTPAID_BY_HOUR | TRAFFIC_POSTPAID_BY_HOUR
+#     # kubernetes.io/ingress.internetMaxBandwidthOut: '10' # 1~2048 Mbps，仅公网 LB
+#     # kubernetes.io/ingress.extensiveParameters: '{"ZoneId":"ap-guangzhou-1"}' # 可含 AddressIPVersion / SlaType / ZoneId / InternetAccessible 等
+#     # ingress.cloud.tencent.com/cross-region-id: 'ap-guangzhou' # 跨地域/跨 VPC
+#     # ingress.cloud.tencent.com/cross-vpc-id: 'vpc-xxxxxxxx' # 跨 VPC 新建 CLB
+#     # --- 安全组与保护 ---
+#     # ingress.cloud.tencent.com/pass-to-target: 'true'
+#     # ingress.cloud.tencent.com/security-groups: 'sg-xxxxx,sg-yyyyy,sg-zzzzz' # 最多 5 个；空串解绑全部
+#     # ingress.cloud.tencent.com/modification-protection: 'true'
+#     # ingress.cloud.tencent.com/deletion-protection: 'true'
+#     # ingress.cloud.tencent.com/loadbalance-retain: 'true'
+#     # --- 监听、直连与优雅停机 ---
+#     # ingress.cloud.tencent.com/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}, {"HTTP": 8080}, {"HTTPS": 8443}]'
+#     # ingress.cloud.tencent.com/direct-access: 'true'
+#     # ingress.cloud.tencent.com/enable-grace-shutdown: 'true' # v2.2.0 起废弃，默认开启
+#     # ingress.cloud.tencent.com/enable-grace-shutdown-tkex: 'true' # v2.2.0 起废弃，默认开启
+#     # ingress.cloud.tencent.com/enable-grace-deletion: 'true'
+#     # --- 转发与重定向（互斥项按需选择） ---
+#     # kubernetes.io/ingress.rule-mix: 'true'
+#     # kubernetes.io/ingress.http-rules: '[{"host":"example.com","path":"/","backend":{"serviceName":"example","servicePort":"80"}}]'
+#     # kubernetes.io/ingress.https-rules: '[{"host":"example.com","path":"/","backend":{"serviceName":"example","servicePort":"80"}}]'
+#     # kubernetes.io/ingress.rule-mix-both: 'true' # 与 rule-mix / rewrite-support / auto-rewrite 互斥；必须配置 spec.tls
+#     # ingress.cloud.tencent.com/rewrite-support: 'true' # 关闭需显式设 "false"
+#     # ingress.cloud.tencent.com/auto-rewrite: 'true' # 关闭需显式设 "false"
+#     # ingress.cloud.tencent.com/auto-rewrite-code: '{"defaultRewriteCode": 302, "rewriteCodeInfos": [{"host": "example.com", "rewriteCode": 307}]}'
+#     # --- 证书（与 spec.tls 互斥） ---
+#     # ingress.cloud.tencent.com/certificate: '[{"hosts":["example.com"],"qcloud_cert_id":["certA"]}]'
+#     # --- 后端、同步与复用 ---
+#     # ingress.cloud.tencent.com/lb-rs-weight: '{"defaultWeight":10}'
+#     # ingress.cloud.tencent.com/mix-target-prefer: 'ipv4' # ipv4 | ipv6，默认 ipv6
+#     # ingress.cloud.tencent.com/mode: 'skip' # 仅 skip
+#     # ingress.cloud.tencent.com/enable-group: 'true' # 创建时与 existLbId 同时指定
+#     ingress.cloud.tencent.com/tke-service-config: 'example-config' # 与 tke-service-config-auto 互斥
+#     # ingress.cloud.tencent.com/tke-service-config-auto: 'true'
+# spec:
+#   rules:
+#     - http:
+#         paths:
+#           - path: /
+#             pathType: Prefix
+#             backend:
+#               service:
+#                 name: example
+#                 port:
+#                   number: 80
+#   # tls 对应同命名空间 Secret；qcloud_cert_id 为腾讯云证书 ID，qcloud_ca_cert_id 仅双向证书需要。
+#   tls:
+#     - hosts:
+#         - example.com
+#       secretName: example-cert
+#
+# Service 引用示例（原生 Service 资源，不是本模板的 values）：
+# 以下 annotations 为 TKE Service 注解参考，按场景启用；只读注解
+# service.kubernetes.io/loadbalance-id 由控制器写入，不在此列出。
+# apiVersion: v1
+# kind: Service
+# metadata:
+#   name: example
+#   namespace: default
+#   annotations:
+#     # --- 同步模式 ---
+#     # service.cloud.tencent.com/mode: 'skip' # 仅 skip；CLB 不能开启配置保护，不支持复用（非独占）CLB
+#     # --- CLB 创建参数（仅创建时生效，创建后修改无效） ---
+#     # service.kubernetes.io/tke-existed-lbid: 'lb-6swtxxxx' # 复用已有 CLB
+#     # service.kubernetes.io/qcloud-loadbalancer-internal-subnetid: 'subnet-xxx' # 创建内网 CLB
+#     # service.kubernetes.io/qcloud-loadbalancer-internet-charge-type: 'TRAFFIC_POSTPAID_BY_HOUR' # BANDWIDTH_POSTPAID_BY_HOUR | TRAFFIC_POSTPAID_BY_HOUR
+#     # service.kubernetes.io/qcloud-loadbalancer-internet-max-bandwidth-out: '10' # 1~2048 Mbps，仅公网 LB，需配合 internet-charge-type
+#     # service.kubernetes.io/service.extensiveParameters: '{"AddressIPVersion":"IPV4","SlaType":"clb.c2.medium"}' # 可含 AddressIPVersion / SlaType / InternetAccessible 等
+#     # service.kubernetes.io/service.listenerParameters: '{"Scheduler":"WRR"}' # 不支持 ListenerNames
+#     # --- 安全组与保护 ---
+#     # service.cloud.tencent.com/pass-to-target: 'true' # 安全组默认放通，通常配合 security-groups
+#     # service.cloud.tencent.com/security-groups: 'sg-xxxxx,sg-yyyyy,sg-zzzzz' # 最多 5 个；空串解绑全部
+#     # service.cloud.tencent.com/modification-protection: 'true'
+#     # service.cloud.tencent.com/deletion-protection: 'true'
+#     # service.cloud.tencent.com/loadbalance-retain: 'true' # 使用前需关闭 CLB 配置保护
+#     # --- 监听、直连与优雅停机 ---
+#     # service.cloud.tencent.com/direct-access: 'true' # 负载均衡绑定 Pod IP
+#     # service.cloud.tencent.com/prevent-loopback: 'false' # 开启后使用 100.64.0.0/10 作为健康探测源
+#     # service.cloud.tencent.com/readiness-gate-skip: 'true' # 健康检查跳过 readiness-gate
+#     # service.cloud.tencent.com/enable-grace-shutdown: 'true' # 仅直连模式，需配合 direct-access；v2.2.0 起废弃，默认开启
+#     # service.cloud.tencent.com/enable-grace-shutdown-tkex: 'true' # 仅直连模式，需配合 direct-access；v2.2.0 起废弃，默认开启
+#     # service.cloud.tencent.com/enable-grace-deletion: 'true' # 仅直连模式，需配合 direct-access
+#     # --- 拓展协议与后端 ---
+#     # service.cloud.tencent.com/specify-protocol: '{"80":{"protocol":["HTTPS"],"hosts":{"a.tencent.com":{"tls":"cert-secret-a"},"b.tencent.com":{"tls":"cert-secret-b"}}}}' # 指定监听端口协议
+#     # service.kubernetes.io/qcloud-loadbalancer-backends-label: 'group=access-layer' # 指定标签设置后端绑定的节点
+#     # service.cloud.tencent.com/lb-rs-weight: '{"defaultWeight":10}' # 自定义默认权重与有状态服务权重
+#     # service.cloud.tencent.com/target-groups: '[{"port": "80", "protocol": "TCP"}, {"port": "80", "protocol": "UDP", "name": "tg-name"}]' # 指定端口开启目标组
+#     # service.cloud.tencent.com/port-range: '[{"port": 80, "protocol": "TCP", "endPort": 180}, {"port": 80, "protocol": "UDP", "endPort": 180}]' # 仅支持创建和删除
+#     # --- 拓展配置 ---
+#     service.cloud.tencent.com/tke-service-config: 'example-config' # 与 tke-service-config-auto 互斥
+#     # service.cloud.tencent.com/tke-service-config-auto: 'true'
+# spec:
+#   type: LoadBalancer
+#   selector:
+#     app: example
+#   ports:
+#     - name: http
+#       port: 80
+#       protocol: TCP
+#       targetPort: 80

@@ -1,0 +1,56 @@
+# kube-chart / examples / loxilb/Egress.yaml
+# `loxilb.egress` 的 values 结构参考。文件末尾有可复制的示例。
+# kube-loxilb Egress（egress.loxilb.io/v1）
+# https://github.com/loxilb-io/kube-loxilb/tree/main/manifest/crds
+#
+# 在父 Chart 中用局部上下文调用模板，保留 .Values、.Chart 和 .Release。
+#   {{- $ctx := omit . "Context" -}}
+#   {{- $_ := set $ctx "Context" .Values.Egress -}}
+#   {{- include "loxilb.egress" $ctx -}}
+#
+# 模板自动生成 apiVersion 和 kind。ObjectMeta 字段与 addresses、vip、selector 同层书写，
+# 不需要 metadata 或 spec 外层键；status 与未定义字段忽略。
+# Egress 为命名空间级资源，metadata 输出 namespace（缺失时默认 default）。
+# Egress 只接受原生对象结构，不提供字符串简写。
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+Egress:
+  # 通常填写 name。fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name。
+  # fullname: <string>
+  name: <string>
+  namespace: <string>             # 可选，默认 default
+  labels:                         # 可选，标签值必须为字符串
+    <string>: <string>
+  # helmLabels: <boolean>         # 可选，添加 Helm 标准标签
+  # justNameLabel: <boolean>      # 可选，仅输出 name 标签
+  annotations:                    # 可选，注解值必须为字符串；metadata.annotations 原样输出
+    <string>: <string>
+
+  # 以下字段全部可选；缺失、null 或清洗后为空时省略；无有效字段时省略 spec。
+  # addresses 可选，string 数组，目标 Pod IP 列表；元素逐项校验为 string 并去除首尾空白，
+  # 非数组或含非 string 元素时中断；不校验 IP 格式，元素转为字符串处理。
+  # addresses:
+  #   - <string>
+  # vip 可选，string，SNAT VIP；去首尾空白后非空时输出。
+  # vip: <string>
+  # selector 可选，object（map<string,string>），标签选择器；值必须为 string，非对象中断；
+  # 空对象清洗后省略。
+  # selector:
+  #   <string>: <string>
+
+# Egress 最小示例（无有效 spec 字段时省略 spec）
+# 去掉行首的注释后放入 values.yaml。
+# Egress:
+#   name: test-egress
+#
+# Egress 完整示例
+# Egress:
+#   name: test-egress
+#   namespace: default
+#   labels:
+#     app: loxilb
+#   addresses:
+#     - 10.42.1.2
+#     - 10.42.0.5
+#   vip: 172.18.0.254
+#   selector:
+#     what: egress-test

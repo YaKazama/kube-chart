@@ -1,0 +1,80 @@
+# kube-chart / examples / metallb/IPAddressPool.yaml
+# `metallb.pools.ipAddressPool` 的 values 结构参考。文件末尾有可复制的示例。
+# MetalLB IPAddressPool（metallb.io/v1beta1）
+#
+# 在父 Chart 中用局部上下文调用模板，保留 .Values、.Chart 和 .Release。
+#   {{- $ctx := omit . "Context" -}}
+#   {{- $_ := set $ctx "Context" .Values.IPAddressPool -}}
+#   {{- include "metallb.pools.ipAddressPool" $ctx -}}
+#
+# 模板自动生成 apiVersion 和 kind。ObjectMeta 字段与 addresses、autoAssign 同层书写，
+# 不需要 metadata 或 spec 外层键；status 与未定义字段忽略。
+# IPAddressPool 只接受原生对象结构，不提供字符串简写。
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+IPAddressPool:
+  # 通常填写 name。fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name。
+  # fullname: <string>
+  name: <string>
+  namespace: <string>             # 可选，默认 default
+  labels:                         # 可选，标签值必须为字符串
+    <string>: <string>
+  # helmLabels: <boolean>         # 可选，添加 Helm 标准标签
+  # justNameLabel: <boolean>      # 可选，仅输出 name 标签
+  annotations:                    # 可选，注解值必须为字符串；metadata.annotations 原样输出
+    <string>: <string>
+
+  # addresses 必填，非空 string 数组；每个元素为 CIDR 前缀或 start-end 地址范围，元素转为字符串。
+  # 缺失、null、空数组或非数组时中断。
+  addresses:
+    - <string>                    # 例：192.168.2.0/24 或 192.168.1.240-192.168.1.250
+  # autoAssign 可选，boolean；缺失、null、空字符串或仅空白时省略，显式 false 也输出；API 默认 true。
+  # autoAssign: <boolean>
+  # avoidBuggyIPs 可选，boolean；缺失、null、空字符串或仅空白时省略，显式 false 也输出；API 默认 false。
+  # avoidBuggyIPs: <boolean>
+  # serviceAllocation 可选，只接受原生对象；缺失、null、空字符串、仅空白或空对象时省略。
+  # serviceAllocation:
+  #   priority: <integer>         # 可选，int64 范围内整数，不设业务范围
+  #   namespaces:                 # 可选，string 数组；缺失、null 或空数组时省略
+  #     - <string>
+  #   namespaceSelectors:         # 可选，LabelSelector 数组；每项为对象，matchLabels 必填且非空
+  #     - matchLabels:
+  #         <string>: <string>
+  #       # matchExpressions:     # 可选，LabelSelectorRequirement 数组
+  #       #   - key: <string>      # 必填，标签键
+  #       #     operator: <string> # 必填，In | NotIn | Exists | DoesNotExist（忽略大小写）
+  #       #     values:            # In/NotIn 时必填且非空；Exists/DoesNotExist 时不得设置
+  #       #       - <string>
+  #   serviceSelectors:           # 可选，LabelSelector 数组；结构同 namespaceSelectors
+  #     - matchLabels:
+  #         <string>: <string>
+
+# IPAddressPool 最小示例
+# 去掉行首的注释后放入 values.yaml。
+# IPAddressPool:
+#   name: example-pool
+#   addresses:
+#     - 192.168.2.0/24
+#
+# IPAddressPool 完整示例
+# IPAddressPool:
+#   name: example-pool
+#   namespace: metallb-system
+#   labels:
+#     app: ingress
+#   annotations:
+#     example.com/owner: platform
+#   addresses:
+#     - 192.168.1.240-192.168.1.250
+#     - 192.168.2.0/24
+#   autoAssign: true
+#   avoidBuggyIPs: false
+#   serviceAllocation:
+#     priority: 0
+#     namespaces:
+#       - default
+#     namespaceSelectors:
+#       - matchLabels:
+#           kubernetes.io/metadata.name: default
+#     serviceSelectors:
+#       - matchLabels:
+#           app: ingress

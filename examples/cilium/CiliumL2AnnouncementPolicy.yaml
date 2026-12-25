@@ -1,0 +1,71 @@
+# kube-chart / examples / cilium/CiliumL2AnnouncementPolicy.yaml
+# `cilium.l2AnnouncementPolicy` 的 values 结构参考。文件末尾有可复制的示例。
+# Cilium L2 Announcements CiliumL2AnnouncementPolicy（cilium.io/v2alpha1）
+# https://docs.cilium.io/en/stable/network/l2-announcements/
+#
+# 在父 Chart 中用局部上下文调用模板，保留 .Values、.Chart 和 .Release。
+#   {{- $ctx := omit . "Context" -}}
+#   {{- $_ := set $ctx "Context" .Values.CiliumL2AnnouncementPolicy -}}
+#   {{- include "cilium.l2AnnouncementPolicy" $ctx -}}
+#
+# 模板自动生成 apiVersion 和 kind。ObjectMeta 字段与 externalIPs、interfaces、loadBalancerIPs、
+# nodeSelector、serviceSelector 同层书写，不需要 metadata 或 spec 外层键；status 与未定义字段忽略。
+# CiliumL2AnnouncementPolicy 为集群级资源，不输出 metadata.namespace；输入 namespace 被忽略。
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+CiliumL2AnnouncementPolicy:
+  # 通常填写 name。fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name。
+  # fullname: <string>
+  name: <string>
+  labels:                         # 可选，标签值必须为字符串
+    <string>: <string>
+  # helmLabels: <boolean>         # 可选，添加 Helm 标准标签
+  # justNameLabel: <boolean>      # 可选，仅输出 name 标签
+  annotations:                    # 可选，注解值必须为字符串；metadata.annotations 原样输出
+    <string>: <string>
+
+  # 以下字段全部可选；无有效字段时省略 spec，不注入 API 默认值。
+  # externalIPs 可选，boolean；显式 false 也输出；缺失、null、空字符串与仅空白字符串省略。
+  # externalIPs: <boolean>
+  # interfaces 可选，string 数组；每项为正则表达式字符串，模板不校验正则内容；缺失、null 或空数组省略。
+  # interfaces:
+  #   - <string>
+  # loadBalancerIPs 可选，boolean；显式 false 也输出；缺失、null、空字符串与仅空白字符串省略。
+  # loadBalancerIPs: <boolean>
+  # nodeSelector 可选，LabelSelector；缺失、null 或空对象时省略。
+  # nodeSelector:
+  #   matchLabels:
+  #     <string>: <string>
+  #   # matchExpressions:     # 可选，LabelSelectorRequirement 数组
+  #   #   - key: <string>      # 必填，标签键
+  #   #     operator: <string> # 必填，In | NotIn | Exists | DoesNotExist（忽略大小写）
+  #   #     values:            # In/NotIn 时必填且非空；Exists/DoesNotExist 时不得设置
+  #   #       - <string>
+  # serviceSelector 可选，LabelSelector；缺失、null 或空对象时省略。
+  # serviceSelector:
+  #   matchLabels:
+  #     <string>: <string>
+  #   # matchExpressions:     # 可选，LabelSelectorRequirement 数组
+  #   #   - key: <string>      # 必填，标签键
+  #   #     operator: <string> # 必填，In | NotIn | Exists | DoesNotExist（忽略大小写）
+  #   #     values:            # In/NotIn 时必填且非空；Exists/DoesNotExist 时不得设置
+  #   #       - <string>
+
+# CiliumL2AnnouncementPolicy 最小示例
+# 去掉行首的注释后放入 values.yaml。
+# CiliumL2AnnouncementPolicy:
+#   name: example-l2-policy
+#   loadBalancerIPs: true
+#
+# CiliumL2AnnouncementPolicy 完整示例
+# CiliumL2AnnouncementPolicy:
+#   name: example-l2-policy
+#   externalIPs: false
+#   loadBalancerIPs: true
+#   interfaces:
+#     - ^eth[0-9]+$
+#   nodeSelector:
+#     matchLabels:
+#       kubernetes.io/os: linux
+#   serviceSelector:
+#     matchLabels:
+#       app: ingress

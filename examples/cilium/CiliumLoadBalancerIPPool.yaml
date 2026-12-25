@@ -1,0 +1,87 @@
+# kube-chart / examples / cilium/CiliumLoadBalancerIPPool.yaml
+# `cilium.loadBalancerIPPool` 的 values 结构参考。文件末尾有可复制的示例。
+# Cilium LB-IPAM CiliumLoadBalancerIPPool（cilium.io/v2）
+# https://docs.cilium.io/en/stable/network/lb-ipam/
+#
+# 在父 Chart 中用局部上下文调用模板，保留 .Values、.Chart 和 .Release。
+#   {{- $ctx := omit . "Context" -}}
+#   {{- $_ := set $ctx "Context" .Values.CiliumLoadBalancerIPPool -}}
+#   {{- include "cilium.loadBalancerIPPool" $ctx -}}
+#
+# 模板自动生成 apiVersion 和 kind。ObjectMeta 字段与 allowFirstLastIPs、blocks、disabled、serviceSelector 同层书写，
+# 不需要 metadata 或 spec 外层键；status 与未定义字段忽略。
+# CiliumLoadBalancerIPPool 为集群级资源，不输出 metadata.namespace；输入 namespace 被忽略。
+# blocks 元素支持原生对象与抽象字符串简写，同一数组内可混用。
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+CiliumLoadBalancerIPPool:
+  # 通常填写 name。fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name。
+  # fullname: <string>
+  name: <string>
+  labels:                         # 可选，标签值必须为字符串
+    <string>: <string>
+  # helmLabels: <boolean>         # 可选，添加 Helm 标准标签
+  # justNameLabel: <boolean>      # 可选，仅输出 name 标签
+  annotations:                    # 可选，注解值必须为字符串；metadata.annotations 原样输出
+    <string>: <string>
+
+  # 至少提供一个有效字段；spec 无有效字段时中断，不注入 API 默认值。
+  # allowFirstLastIPs 可选，枚举 Yes | No（忽略大小写，输出官方拼写）；未设置时省略。
+  # allowFirstLastIPs: <string>
+  # blocks 可选，CiliumLoadBalancerIPPoolIPBlock 数组；元素可写为对象或字符串简写，二者可混写。
+  # 缺失、null、空数组或空对象元素省略；非数组或元素非对象/字符串时中断。
+  # 对象字段均可选：cidr 为 IPv4/IPv6 CIDR（前缀分别 0～32 / 0～128，IPv6 不接受 zone）；
+  # start 与 stop 为 IPv4/IPv6 地址（允许 IPv6 zone）；缺失或 null 的字段省略。
+  # 字符串简写：[cidr] [start] [stop]，分隔符为空格或逗号，cidr 必填；不匹配或 IP/CIDR 非法时中断。
+  # blocks:
+  #   - cidr: <string>
+  #     start: <string>
+  #     stop: <string>
+  # disabled 可选，boolean；显式 false 也输出；缺失、null、空字符串与仅空白字符串省略。
+  # disabled: <boolean>
+  # serviceSelector 可选，LabelSelector；缺失、null 或空对象时省略。
+  # serviceSelector:
+  #   matchLabels:
+  #     <string>: <string>
+  #   # matchExpressions:     # 可选，LabelSelectorRequirement 数组
+  #   #   - key: <string>      # 必填，标签键
+  #   #     operator: <string> # 必填，In | NotIn | Exists | DoesNotExist（忽略大小写）
+  #   #     values:            # In/NotIn 时必填且非空；Exists/DoesNotExist 时不得设置
+  #   #       - <string>
+
+# CiliumLoadBalancerIPPool 最小示例
+# 去掉行首的注释后放入 values.yaml。
+# CiliumLoadBalancerIPPool:
+#   name: example-pool
+#   blocks:
+#     - cidr: 192.168.2.0/24
+#
+# CiliumLoadBalancerIPPool 完整示例
+# CiliumLoadBalancerIPPool:
+#   name: example-pool
+#   labels:
+#     app: ingress
+#   annotations:
+#     example.com/owner: platform
+#   allowFirstLastIPs: "No"
+#   blocks:
+#     - cidr: 192.168.2.0/24
+#     - cidr: 192.168.3.0/24
+#       start: 192.168.3.10
+#       stop: 192.168.3.20
+#   disabled: false
+#   serviceSelector:
+#     matchLabels:
+#       app: ingress
+#     matchExpressions:
+#       - key: environment
+#         operator: In
+#         values:
+#           - prod
+#
+# blocks 字符串简写示例（可与原生对象混写）
+# CiliumLoadBalancerIPPool:
+#   name: example-pool
+#   blocks:
+#     - "192.168.3.0/24 192.168.3.10 192.168.3.20"
+#     - "192.168.4.0/24, 192.168.4.10"
+#     - "192.168.5.0/24"

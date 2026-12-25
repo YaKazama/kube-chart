@@ -1,0 +1,161 @@
+# kube-chart / examples / loxilb/BGPPolicyDefinitionService.yaml
+# `loxilb.bgpPolicyDefinitionService` 的 values 结构参考。文件末尾有可复制的示例。
+# kube-loxilb BGPPolicyDefinitionService（bgppolicydefinition.loxilb.io/v1）
+# https://github.com/loxilb-io/kube-loxilb/tree/main/manifest/crds
+#
+# 在父 Chart 中用局部上下文调用模板，保留 .Values、.Chart 和 .Release。
+#   {{- $ctx := omit . "Context" -}}
+#   {{- $_ := set $ctx "Context" .Values.BGPPolicyDefinitionService -}}
+#   {{- include "loxilb.bgpPolicyDefinitionService" $ctx -}}
+#
+# 模板自动生成 apiVersion 和 kind。ObjectMeta 字段与 name、statements 同层书写，
+# 不需要 metadata 或 spec 外层键；status 与未定义字段忽略。
+# BGPPolicyDefinitionService 为集群级资源，不输出 metadata.namespace；输入 namespace 被忽略。
+# BGPPolicyDefinitionService 只接受原生对象结构，不提供字符串简写。
+# 注意：spec.name 与 metadata.name 都读取同层 name；如需两者不同，请用 fullname 指定 metadata.name。
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+BGPPolicyDefinitionService:
+  # 通常填写 name。fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name。
+  # fullname: <string>
+  name: <string>
+  labels:                         # 可选，标签值必须为字符串
+    <string>: <string>
+  # helmLabels: <boolean>         # 可选，添加 Helm 标准标签
+  # justNameLabel: <boolean>      # 可选，仅输出 name 标签
+  annotations:                    # 可选，注解值必须为字符串；metadata.annotations 原样输出
+    <string>: <string>
+
+  # 以下字段全部可选；缺失、null 或清洗后为空时省略，不注入默认值。
+  # name 可选，string，策略名称。
+  # name: <string>
+  # statements 可选，Statement 数组；元素只接受对象，空对象项清洗后省略，空数组省略，
+  # 非数组或含非对象元素时中断。
+  # statements:
+  #   - name: <string>           # 可选，string，语句名称
+  #     # conditions 可选，StatementConditions 对象
+  #     # match 字段名区分单复数：
+  #     #   bgpConditions 下的 matchAsPathSet/matchCommunitySet/matchExtCommunitySet/matchLargeCommunitySet
+  #     #   使用复数 matchSetOptions；
+  #     #   matchNeighborSet 与 matchPrefixSet 使用单数 matchSetOption。
+  #     conditions:
+  #       # bgpConditions 可选，BGPConditions 对象
+  #       bgpConditions:
+  #         afiSafiIn:            # 可选，string 数组
+  #           - <string>
+  #         # asPathLength 可选，ASPathLength 对象
+  #         #   operator: <string> # 可选，string
+  #         #   value: <integer>   # 可选，integer
+  #         # matchAsPathSet 可选，MatchAsPathSet 对象
+  #         #   asPathSet: <string>
+  #         #   matchSetOptions: <string>   # 复数
+  #         # matchCommunitySet 可选，MatchCommunitySet 对象
+  #         #   communitySet: <string>
+  #         #   matchSetOptions: <string>   # 复数
+  #         # matchExtCommunitySet 可选，MatchExtCommunitySet 对象
+  #         #   communitySet: <string>
+  #         #   matchSetOptions: <string>   # 复数
+  #         # matchLargeCommunitySet 可选，MatchLargeCommunitySet 对象
+  #         #   communitySet: <string>
+  #         #   matchSetOptions: <string>   # 复数
+  #         # nextHopInList 可选，string 数组
+  #         # nextHopInList:
+  #         #   - <string>
+  #         # rpki: <string>     # 可选，string
+  #         # routeType: <string> # 可选，string
+  #       # matchNeighborSet 可选，MatchNeighborSet 对象
+  #       #   matchSetOption: <string> # 单数
+  #       #   neighborSet: <string>
+  #       # matchPrefixSet 可选，MatchPrefixSet 对象
+  #       #   matchSetOption: <string> # 单数
+  #       #   prefixSet: <string>
+  #     # actions 可选，StatementActions 对象
+  #     actions:
+  #       # routeDisposition 可选，string
+  #       # routeDisposition: <string>
+  #       bgpActions:
+  #         # setMed: <string>     # 可选，string（CRD 中为 string，不是 integer）
+  #         # setNextHop: <string> # 可选，string
+  #         # setLocalPref: <integer> # 可选，integer
+  #         # setCommunity/setExtCommunity/setLargeCommunity 可选，三者结构相同：
+  #         #   options: <string>           # 可选，string
+  #         #   setCommunityMethod:         # 可选，string 数组
+  #         #     - <string>
+  #         setCommunity:
+  #           options: <string>
+  #           setCommunityMethod:
+  #             - <string>
+  #         # setExtCommunity:
+  #         #   options: <string>
+  #         #   setCommunityMethod:
+  #         #     - <string>
+  #         # setLargeCommunity:
+  #         #   options: <string>
+  #         #   setCommunityMethod:
+  #         #     - <string>
+  #         # setAsPathPrepend 可选，SetAsPathPrepend 对象
+  #         #   as: <string>       # 可选，string
+  #         #   repeatN: <integer> # 可选，integer
+
+# BGPPolicyDefinitionService 最小示例
+# 去掉行首的注释后放入 values.yaml。
+# BGPPolicyDefinitionService:
+#   name: poltest
+#
+# BGPPolicyDefinitionService 完整示例
+# BGPPolicyDefinitionService:
+#   fullname: my-custom-resource
+#   labels:
+#     app: loxilb
+#   name: poltest
+#   statements:
+#     - name: statement
+#       conditions:
+#         bgpConditions:
+#           afiSafiIn:
+#             - ipv4-unicast
+#           asPathLength:
+#             operator: ge
+#             value: 2
+#           matchAsPathSet:
+#             asPathSet: as1
+#             matchSetOptions: any
+#           matchCommunitySet:
+#             communitySet: cs1
+#             matchSetOptions: all
+#           matchExtCommunitySet:
+#             communitySet: ecs1
+#             matchSetOptions: any
+#           matchLargeCommunitySet:
+#             communitySet: lcs1
+#             matchSetOptions: any
+#           nextHopInList:
+#             - 10.0.0.1
+#           rpki: valid
+#           routeType: internal
+#         matchNeighborSet:
+#           matchSetOption: any
+#           neighborSet: ns2
+#         matchPrefixSet:
+#           matchSetOption: any
+#           prefixSet: ps1
+#       actions:
+#         routeDisposition: accept-route
+#         bgpActions:
+#           setMed: "100"
+#           setNextHop: 10.0.0.1
+#           setLocalPref: 200
+#           setCommunity:
+#             options: additive
+#             setCommunityMethod:
+#               - "1234:1234"
+#           setExtCommunity:
+#             options: additive
+#             setCommunityMethod:
+#               - "rt:65000:100"
+#           setLargeCommunity:
+#             options: additive
+#             setCommunityMethod:
+#               - "64512:100:1"
+#           setAsPathPrepend:
+#             as: "65123"
+#             repeatN: 3

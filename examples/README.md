@@ -30,7 +30,7 @@
 
 ## `apps.deployment`
 
-[`Deployment.yaml`](Deployment.yaml) 是 `apps.deployment` 的 values 数据结构参考，按上述约定只声明类型。
+[`Deployment.yaml`](k8s/Deployment.yaml) 是 `apps.deployment` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -49,7 +49,7 @@
 
 ## `apps.daemonSet`
 
-[`DaemonSet.yaml`](DaemonSet.yaml) 是 `apps.daemonSet` 的 values 数据结构参考，按上述约定只声明类型。
+[`DaemonSet.yaml`](k8s/DaemonSet.yaml) 是 `apps.daemonSet` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -69,7 +69,7 @@
 
 ## `apps.replicaSet`
 
-[`ReplicaSet.yaml`](ReplicaSet.yaml) 是 `apps.replicaSet` 的 values 数据结构参考，按上述约定只声明类型。
+[`ReplicaSet.yaml`](k8s/ReplicaSet.yaml) 是 `apps.replicaSet` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -88,7 +88,7 @@
 
 ## `apps.statefulSet`
 
-[`StatefulSet.yaml`](StatefulSet.yaml) 是 `apps.statefulSet` 的 values 数据结构参考，按上述约定只声明类型。
+[`StatefulSet.yaml`](k8s/StatefulSet.yaml) 是 `apps.statefulSet` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -109,7 +109,7 @@
 
 ## `apiregistration.apiService`
 
-[`APIService.yaml`](APIService.yaml) 是 `apiregistration.apiService` 的 values 数据结构参考，按上述约定只声明类型。
+[`APIService.yaml`](k8s/APIService.yaml) 是 `apiregistration.apiService` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -130,7 +130,7 @@
 
 ## `autoscaling.horizontalPodAutoscaler`
 
-[`HorizontalPodAutoscaler.yaml`](HorizontalPodAutoscaler.yaml) 是 `autoscaling.horizontalPodAutoscaler` 的 values 数据结构参考，按上述约定只声明类型。
+[`HorizontalPodAutoscaler.yaml`](k8s/HorizontalPodAutoscaler.yaml) 是 `autoscaling.horizontalPodAutoscaler` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -154,7 +154,7 @@
 
 ## `certificates.certificateSigningRequest`
 
-[`CertificateSigningRequest.yaml`](CertificateSigningRequest.yaml) 是 `certificates.certificateSigningRequest` 的 values 数据结构参考，按上述约定只声明类型。
+[`CertificateSigningRequest.yaml`](k8s/CertificateSigningRequest.yaml) 是 `certificates.certificateSigningRequest` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -175,7 +175,7 @@
 
 ## `certificates.clusterTrustBundle`
 
-[`ClusterTrustBundle.yaml`](ClusterTrustBundle.yaml) 是 `certificates.clusterTrustBundle` 的 values 数据结构参考，按上述约定只声明类型。
+[`ClusterTrustBundle.yaml`](k8s/ClusterTrustBundle.yaml) 是 `certificates.clusterTrustBundle` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -196,7 +196,7 @@
 
 ## `certificates.podCertificateRequest`
 
-[`PodCertificateRequest.yaml`](PodCertificateRequest.yaml) 是 `certificates.podCertificateRequest` 的 values 数据结构参考，按上述约定只声明类型。
+[`PodCertificateRequest.yaml`](k8s/PodCertificateRequest.yaml) 是 `certificates.podCertificateRequest` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -218,7 +218,7 @@
 
 ## `core.configMap`
 
-[`ConfigMap.yaml`](ConfigMap.yaml) 是 `core.configMap` 的 values 数据结构参考，按上述约定只声明类型。
+[`ConfigMap.yaml`](k8s/ConfigMap.yaml) 是 `core.configMap` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -239,7 +239,7 @@
 
 ## `core.endpoints`
 
-[`Endpoints.yaml`](Endpoints.yaml) 是 `core.endpoints` 的 values 数据结构参考，按上述约定只声明类型。
+[`Endpoints.yaml`](k8s/Endpoints.yaml) 是 `core.endpoints` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -260,7 +260,7 @@
 
 ## `core.limitRange`
 
-[`LimitRange.yaml`](LimitRange.yaml) 是 `core.limitRange` 的 values 数据结构参考，按上述约定只声明类型。
+[`LimitRange.yaml`](k8s/LimitRange.yaml) 是 `core.limitRange` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -283,7 +283,7 @@
 
 ## `core.namespace`
 
-[`Namespace.yaml`](Namespace.yaml) 是 `core.namespace` 的 values 数据结构参考，按上述约定只声明类型。
+[`Namespace.yaml`](k8s/Namespace.yaml) 是 `core.namespace` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -305,7 +305,7 @@
 
 ## `core.node`
 
-[`Node.yaml`](Node.yaml) 是 `core.node` 的 values 数据结构参考，按上述约定只声明类型。
+[`Node.yaml`](k8s/Node.yaml) 是 `core.node` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -328,7 +328,7 @@
 
 ## `core.persistentVolume`
 
-[`PersistentVolume.yaml`](PersistentVolume.yaml) 是 `core.persistentVolume` 的 values 数据结构参考，按上述约定只声明类型。
+[`PersistentVolume.yaml`](k8s/PersistentVolume.yaml) 是 `core.persistentVolume` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -352,7 +352,7 @@
 
 ## `core.persistentVolumeClaim`
 
-[`PersistentVolumeClaim.yaml`](PersistentVolumeClaim.yaml) 是 `core.persistentVolumeClaim` 的 values 数据结构参考，按上述约定只声明类型。
+[`PersistentVolumeClaim.yaml`](k8s/PersistentVolumeClaim.yaml) 是 `core.persistentVolumeClaim` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -378,7 +378,7 @@
 
 ## `core.secret`
 
-[`Secret.yaml`](Secret.yaml) 是 `core.secret` 的 values 数据结构参考，按上述约定只声明类型。
+[`Secret.yaml`](k8s/Secret.yaml) 是 `core.secret` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -401,7 +401,7 @@
 
 ## `core.service`
 
-[`Service.yaml`](Service.yaml) 是 `core.service` 的 values 数据结构参考，按上述约定只声明类型。
+[`Service.yaml`](k8s/Service.yaml) 是 `core.service` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -425,7 +425,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `core.serviceAccount`
 
-[`ServiceAccount.yaml`](ServiceAccount.yaml) 是 `core.serviceAccount` 的 values 数据结构参考，按上述约定只声明类型。
+[`ServiceAccount.yaml`](k8s/ServiceAccount.yaml) 是 `core.serviceAccount` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -447,7 +447,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `discovery.endpointSlice`
 
-[`EndpointSlice.yaml`](EndpointSlice.yaml) 是 `discovery.endpointSlice` 的 values 数据结构参考，按上述约定只声明类型。
+[`EndpointSlice.yaml`](k8s/EndpointSlice.yaml) 是 `discovery.endpointSlice` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -469,7 +469,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `gateway-api.infrastructure.gateway`
 
-[`Gateway.yaml`](Gateway.yaml) 是 `gateway-api.infrastructure.gateway` 的 values 数据结构参考，按上述约定只声明类型。
+[`Gateway.yaml`](gateway-api/Gateway.yaml) 是 `gateway-api.infrastructure.gateway` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -506,7 +506,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `gateway-api.infrastructure.gatewayClass`
 
-[`GatewayClass.yaml`](GatewayClass.yaml) 是 `gateway-api.infrastructure.gatewayClass` 的 values 数据结构参考，按上述约定只声明类型。
+[`GatewayClass.yaml`](gateway-api/GatewayClass.yaml) 是 `gateway-api.infrastructure.gatewayClass` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -532,7 +532,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `gateway-api.infrastructure.listenerSet`
 
-[`ListenerSet.yaml`](ListenerSet.yaml) 是 `gateway-api.infrastructure.listenerSet` 的 values 数据结构参考，按上述约定只声明类型。
+[`ListenerSet.yaml`](gateway-api/ListenerSet.yaml) 是 `gateway-api.infrastructure.listenerSet` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -557,7 +557,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `gateway-api.policySecurity.backendTLSPolicy`
 
-[`BackendTLSPolicy.yaml`](BackendTLSPolicy.yaml) 是 `gateway-api.policySecurity.backendTLSPolicy` 的 values 数据结构参考，按上述约定只声明类型。
+[`BackendTLSPolicy.yaml`](gateway-api/BackendTLSPolicy.yaml) 是 `gateway-api.policySecurity.backendTLSPolicy` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -584,7 +584,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `gateway-api.policySecurity.referenceGrant`
 
-[`ReferenceGrant.yaml`](ReferenceGrant.yaml) 是 `gateway-api.policySecurity.referenceGrant` 的 values 数据结构参考，按上述约定只声明类型。
+[`ReferenceGrant.yaml`](gateway-api/ReferenceGrant.yaml) 是 `gateway-api.policySecurity.referenceGrant` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -608,7 +608,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `gateway-api.routing.grpcRoute`
 
-[`GRPCRoute.yaml`](GRPCRoute.yaml) 是 `gateway-api.routing.grpcRoute` 的 values 数据结构参考，按上述约定只声明类型。
+[`GRPCRoute.yaml`](gateway-api/GRPCRoute.yaml) 是 `gateway-api.routing.grpcRoute` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -642,7 +642,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `gateway-api.routing.httpRoute`
 
-[`HTTPRoute.yaml`](HTTPRoute.yaml) 是 `gateway-api.routing.httpRoute` 的 values 数据结构参考，按上述约定只声明类型。
+[`HTTPRoute.yaml`](gateway-api/HTTPRoute.yaml) 是 `gateway-api.routing.httpRoute` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -682,7 +682,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `gateway-api.routing.tcpRoute`
 
-[`TCPRoute.yaml`](TCPRoute.yaml) 是 `gateway-api.routing.tcpRoute` 的 values 数据结构参考，按上述约定只声明类型。
+[`TCPRoute.yaml`](gateway-api/TCPRoute.yaml) 是 `gateway-api.routing.tcpRoute` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -707,7 +707,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `gateway-api.routing.udpRoute`
 
-[`UDPRoute.yaml`](UDPRoute.yaml) 是 `gateway-api.routing.udpRoute` 的 values 数据结构参考，按上述约定只声明类型。
+[`UDPRoute.yaml`](gateway-api/UDPRoute.yaml) 是 `gateway-api.routing.udpRoute` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -732,7 +732,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `gateway-api.routing.tlsRoute`
 
-[`TLSRoute.yaml`](TLSRoute.yaml) 是 `gateway-api.routing.tlsRoute` 的 values 数据结构参考，按上述约定只声明类型。
+[`TLSRoute.yaml`](gateway-api/TLSRoute.yaml) 是 `gateway-api.routing.tlsRoute` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -758,7 +758,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `networking.ingress`
 
-[`Ingress.yaml`](Ingress.yaml) 是 `networking.ingress` 的 values 数据结构参考，按上述约定只声明类型。
+[`Ingress.yaml`](k8s/Ingress.yaml) 是 `networking.ingress` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -793,7 +793,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `networking.ingressClass`
 
-[`IngressClass.yaml`](IngressClass.yaml) 是 `networking.ingressClass` 的 values 数据结构参考，按上述约定只声明类型。
+[`IngressClass.yaml`](k8s/IngressClass.yaml) 是 `networking.ingressClass` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -821,7 +821,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `networking.ipAddress`
 
-[`IPAddress.yaml`](IPAddress.yaml) 是 `networking.ipAddress` 的 values 数据结构参考，按上述约定只声明类型。
+[`IPAddress.yaml`](k8s/IPAddress.yaml) 是 `networking.ipAddress` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -845,7 +845,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `networking.networkPolicy`
 
-[`NetworkPolicy.yaml`](NetworkPolicy.yaml) 是 `networking.networkPolicy` 的 values 数据结构参考，按上述约定只声明类型。
+[`NetworkPolicy.yaml`](k8s/NetworkPolicy.yaml) 是 `networking.networkPolicy` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -873,7 +873,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `networking.serviceCIDR`
 
-[`ServiceCIDR.yaml`](ServiceCIDR.yaml) 是 `networking.serviceCIDR` 的 values 数据结构参考，按上述约定只声明类型。
+[`ServiceCIDR.yaml`](k8s/ServiceCIDR.yaml) 是 `networking.serviceCIDR` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -898,7 +898,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `policy.podDisruptionBudget`
 
-[`PodDisruptionBudget.yaml`](PodDisruptionBudget.yaml) 是 `policy.podDisruptionBudget` 的 values 数据结构参考，按上述约定只声明类型。
+[`PodDisruptionBudget.yaml`](k8s/PodDisruptionBudget.yaml) 是 `policy.podDisruptionBudget` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -922,7 +922,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `rbac.clusterRole`
 
-[`ClusterRole.yaml`](ClusterRole.yaml) 是 `rbac.clusterRole` 的 values 数据结构参考，按上述约定只声明类型。
+[`ClusterRole.yaml`](k8s/ClusterRole.yaml) 是 `rbac.clusterRole` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -946,7 +946,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `rbac.clusterRoleBinding`
 
-[`ClusterRoleBinding.yaml`](ClusterRoleBinding.yaml) 是 `rbac.clusterRoleBinding` 的 values 数据结构参考，按上述约定只声明类型。
+[`ClusterRoleBinding.yaml`](k8s/ClusterRoleBinding.yaml) 是 `rbac.clusterRoleBinding` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -968,7 +968,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `rbac.rbacCluster`
 
-[`RbacCluster.yaml`](RbacCluster.yaml) 是 `rbac.rbacCluster` 的 values 数据结构参考，按上述约定只声明类型。
+[`RbacCluster.yaml`](k8s/RbacCluster.yaml) 是 `rbac.rbacCluster` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -993,7 +993,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `rbac.rbacNsd`
 
-[`RbacNsd.yaml`](RbacNsd.yaml) 是 `rbac.rbacNsd` 的 values 数据结构参考，按上述约定只声明类型。
+[`RbacNsd.yaml`](k8s/RbacNsd.yaml) 是 `rbac.rbacNsd` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1018,7 +1018,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `rbac.role`
 
-[`Role.yaml`](Role.yaml) 是 `rbac.role` 的 values 数据结构参考，按上述约定只声明类型。
+[`Role.yaml`](k8s/Role.yaml) 是 `rbac.role` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1039,7 +1039,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `rbac.roleBinding`
 
-[`RoleBinding.yaml`](RoleBinding.yaml) 是 `rbac.roleBinding` 的 values 数据结构参考，按上述约定只声明类型。
+[`RoleBinding.yaml`](k8s/RoleBinding.yaml) 是 `rbac.roleBinding` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1060,7 +1060,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `scheduling.priorityClass`
 
-[`PriorityClass.yaml`](PriorityClass.yaml) 是 `scheduling.priorityClass` 的 values 数据结构参考，按上述约定只声明类型。
+[`PriorityClass.yaml`](k8s/PriorityClass.yaml) 是 `scheduling.priorityClass` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1084,7 +1084,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `storage.storageClass`
 
-[`StorageClass.yaml`](StorageClass.yaml) 是 `storage.storageClass` 的 values 数据结构参考，按上述约定只声明类型。
+[`StorageClass.yaml`](k8s/StorageClass.yaml) 是 `storage.storageClass` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1111,7 +1111,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `storage.volumeAttributesClass`
 
-[`VolumeAttributesClass.yaml`](VolumeAttributesClass.yaml) 是 `storage.volumeAttributesClass` 的 values 数据结构参考，按上述约定只声明类型。
+[`VolumeAttributesClass.yaml`](k8s/VolumeAttributesClass.yaml) 是 `storage.volumeAttributesClass` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1133,7 +1133,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `storagemigration.storageVersionMigration`
 
-[`StorageVersionMigration.yaml`](StorageVersionMigration.yaml) 是 `storagemigration.storageVersionMigration` 的 values 数据结构参考，按上述约定只声明类型。
+[`StorageVersionMigration.yaml`](k8s/StorageVersionMigration.yaml) 是 `storagemigration.storageVersionMigration` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1158,7 +1158,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `tencent.tke.serviceConfig.tkeServiceConfig`
 
-[`TkeServiceConfig.yaml`](TkeServiceConfig.yaml) 是 `tencent.tke.serviceConfig.tkeServiceConfig` 的 values 数据结构参考，按上述约定只声明类型。
+[`TkeServiceConfig.yaml`](tencent/TkeServiceConfig.yaml) 是 `tencent.tke.serviceConfig.tkeServiceConfig` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1185,7 +1185,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `gcp.gke.frontendConfig.frontendConfig`
 
-[`FrontendConfig.yaml`](FrontendConfig.yaml) 是 `gcp.gke.frontendConfig.frontendConfig` 的 values 数据结构参考，按上述约定只声明类型。
+[`FrontendConfig.yaml`](gcp/FrontendConfig.yaml) 是 `gcp.gke.frontendConfig.frontendConfig` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1208,7 +1208,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `gcp.gke.backendConfig.backendConfig`
 
-[`BackendConfig.yaml`](BackendConfig.yaml) 是 `gcp.gke.backendConfig.backendConfig` 的 values 数据结构参考，按上述约定只声明类型。
+[`BackendConfig.yaml`](gcp/BackendConfig.yaml) 是 `gcp.gke.backendConfig.backendConfig` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1235,7 +1235,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `gcp.gke.managedCertificate.managedCertificate`
 
-[`ManagedCertificate.yaml`](ManagedCertificate.yaml) 是 `gcp.gke.managedCertificate.managedCertificate` 的 values 数据结构参考，按上述约定只声明类型。
+[`ManagedCertificate.yaml`](gcp/ManagedCertificate.yaml) 是 `gcp.gke.managedCertificate.managedCertificate` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1257,7 +1257,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `metallb.pools.ipAddressPool`
 
-[`IPAddressPool.yaml`](IPAddressPool.yaml) 是 `metallb.pools.ipAddressPool` 的 values 数据结构参考，按上述约定只声明类型。
+[`IPAddressPool.yaml`](metallb/IPAddressPool.yaml) 是 `metallb.pools.ipAddressPool` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1280,7 +1280,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `metallb.l2.l2Advertisement`
 
-[`L2Advertisement.yaml`](L2Advertisement.yaml) 是 `metallb.l2.l2Advertisement` 的 values 数据结构参考，按上述约定只声明类型。
+[`L2Advertisement.yaml`](metallb/L2Advertisement.yaml) 是 `metallb.l2.l2Advertisement` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1303,7 +1303,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `metallb.bgp.bgpAdvertisement`
 
-[`BGPAdvertisement.yaml`](BGPAdvertisement.yaml) 是 `metallb.bgp.bgpAdvertisement` 的 values 数据结构参考，按上述约定只声明类型。
+[`BGPAdvertisement.yaml`](metallb/BGPAdvertisement.yaml) 是 `metallb.bgp.bgpAdvertisement` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1326,7 +1326,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `metallb.bgp.bgpPeer`
 
-[`BGPPeer.yaml`](BGPPeer.yaml) 是 `metallb.bgp.bgpPeer` 的 values 数据结构参考，按上述约定只声明类型。
+[`BGPPeer.yaml`](metallb/BGPPeer.yaml) 是 `metallb.bgp.bgpPeer` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1352,7 +1352,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `metallb.bgp.bfdProfile`
 
-[`BFDProfile.yaml`](BFDProfile.yaml) 是 `metallb.bgp.bfdProfile` 的 values 数据结构参考，按上述约定只声明类型。
+[`BFDProfile.yaml`](metallb/BFDProfile.yaml) 是 `metallb.bgp.bfdProfile` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1374,7 +1374,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `metallb.bgp.community`
 
-[`Community.yaml`](Community.yaml) 是 `metallb.bgp.community` 的 values 数据结构参考，按上述约定只声明类型。
+[`Community.yaml`](metallb/Community.yaml) 是 `metallb.bgp.community` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1396,7 +1396,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `cilium.loadBalancerIPPool`
 
-[`CiliumLoadBalancerIPPool.yaml`](CiliumLoadBalancerIPPool.yaml) 是 `cilium.loadBalancerIPPool` 的 values 数据结构参考，按上述约定只声明类型。
+[`CiliumLoadBalancerIPPool.yaml`](cilium/CiliumLoadBalancerIPPool.yaml) 是 `cilium.loadBalancerIPPool` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1419,7 +1419,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `cilium.l2AnnouncementPolicy`
 
-[`CiliumL2AnnouncementPolicy.yaml`](CiliumL2AnnouncementPolicy.yaml) 是 `cilium.l2AnnouncementPolicy` 的 values 数据结构参考，按上述约定只声明类型。
+[`CiliumL2AnnouncementPolicy.yaml`](cilium/CiliumL2AnnouncementPolicy.yaml) 是 `cilium.l2AnnouncementPolicy` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1441,7 +1441,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `cilium.bgpClusterConfig`
 
-[`CiliumBGPClusterConfig.yaml`](CiliumBGPClusterConfig.yaml) 是 `cilium.bgpClusterConfig` 的 values 数据结构参考，按上述约定只声明类型。
+[`CiliumBGPClusterConfig.yaml`](cilium/CiliumBGPClusterConfig.yaml) 是 `cilium.bgpClusterConfig` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1467,7 +1467,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `cilium.bgpPeerConfig`
 
-[`CiliumBGPPeerConfig.yaml`](CiliumBGPPeerConfig.yaml) 是 `cilium.bgpPeerConfig` 的 values 数据结构参考，按上述约定只声明类型。
+[`CiliumBGPPeerConfig.yaml`](cilium/CiliumBGPPeerConfig.yaml) 是 `cilium.bgpPeerConfig` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1492,7 +1492,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `cilium.bgpAdvertisement`
 
-[`CiliumBGPAdvertisement.yaml`](CiliumBGPAdvertisement.yaml) 是 `cilium.bgpAdvertisement` 的 values 数据结构参考，按上述约定只声明类型。
+[`CiliumBGPAdvertisement.yaml`](cilium/CiliumBGPAdvertisement.yaml) 是 `cilium.bgpAdvertisement` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1516,7 +1516,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `loxilb.bgpPeerService`
 
-[`BGPPeerService.yaml`](BGPPeerService.yaml) 是 `loxilb.bgpPeerService` 的 values 数据结构参考，按上述约定只声明类型。
+[`BGPPeerService.yaml`](loxilb/BGPPeerService.yaml) 是 `loxilb.bgpPeerService` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1538,7 +1538,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `loxilb.bgpPolicyApplyService`
 
-[`BGPPolicyApplyService.yaml`](BGPPolicyApplyService.yaml) 是 `loxilb.bgpPolicyApplyService` 的 values 数据结构参考，按上述约定只声明类型。
+[`BGPPolicyApplyService.yaml`](loxilb/BGPPolicyApplyService.yaml) 是 `loxilb.bgpPolicyApplyService` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1560,7 +1560,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `loxilb.bgpPolicyDefinedSetsService`
 
-[`BGPPolicyDefinedSetsService.yaml`](BGPPolicyDefinedSetsService.yaml) 是 `loxilb.bgpPolicyDefinedSetsService` 的 values 数据结构参考，按上述约定只声明类型。
+[`BGPPolicyDefinedSetsService.yaml`](loxilb/BGPPolicyDefinedSetsService.yaml) 是 `loxilb.bgpPolicyDefinedSetsService` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1583,7 +1583,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `loxilb.bgpPolicyDefinitionService`
 
-[`BGPPolicyDefinitionService.yaml`](BGPPolicyDefinitionService.yaml) 是 `loxilb.bgpPolicyDefinitionService` 的 values 数据结构参考，按上述约定只声明类型。
+[`BGPPolicyDefinitionService.yaml`](loxilb/BGPPolicyDefinitionService.yaml) 是 `loxilb.bgpPolicyDefinitionService` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1607,7 +1607,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `loxilb.egress`
 
-[`Egress.yaml`](Egress.yaml) 是 `loxilb.egress` 的 values 数据结构参考，按上述约定只声明类型。
+[`Egress.yaml`](loxilb/Egress.yaml) 是 `loxilb.egress` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1629,7 +1629,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `loxilb.jwtAuthProfile`
 
-[`JWTAuthProfile.yaml`](JWTAuthProfile.yaml) 是 `loxilb.jwtAuthProfile` 的 values 数据结构参考，按上述约定只声明类型。
+[`JWTAuthProfile.yaml`](loxilb/JWTAuthProfile.yaml) 是 `loxilb.jwtAuthProfile` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 
@@ -1654,7 +1654,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 ## `loxilb.loxiURL`
 
-[`LoxiURL.yaml`](LoxiURL.yaml) 是 `loxilb.loxiURL` 的 values 数据结构参考，按上述约定只声明类型。
+[`LoxiURL.yaml`](loxilb/LoxiURL.yaml) 是 `loxilb.loxiURL` 的 values 数据结构参考，按上述约定只声明类型。
 
 ### 调用方式
 

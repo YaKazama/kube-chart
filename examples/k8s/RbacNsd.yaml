@@ -1,0 +1,329 @@
+# kube-chart / examples / k8s/RbacNsd.yaml
+# `rbac.rbacNsd` values 数据结构示例（抽象格式，类型声明）。
+#
+# 推荐调用方式：本组字段放 `.Values.RbacNsd`，通过 `Context` 注入。
+#   {{- $_ := set . "Context" .Values.RbacNsd -}}
+#   {{- include "rbac.rbacNsd" . -}}
+#
+# 取值顺序由 base.get 统一维护：上下文自身 > .Context > .Values > .Values.global；
+# 同一数据源内：非空 `<key>Alias` > `<key>`，空别名回退规范键，别名不跨数据源。
+#
+# 本文件把字段集中在 `.Values.RbacNsd`；顶层通用元数据与三个子 map 都可以原样
+# 上提到 `.Values` 或 `.Values.global`（见下方两节），优先级更低。
+#
+# 本文件不使用原生 Kubernetes 资源 map：顶层由 ObjectMeta 通用字段与 serviceAccount、
+# role、roleBinding 三个子 map 组成，不需要 apiVersion、kind、metadata 等外层包装；
+# 子 map 内字段同样采用扁平输入，不支持 `metadata` 或 `spec` 嵌套写法：嵌套字段
+# 不会被读取。仅支持原生 map、array 与 string 结构，不提供抽象字符串简写。
+# 本文件只声明每个键的可用类型，不写具体取值，因此不能直接作为 values 渲染；
+# 渲染验证使用等价具体值。
+#
+# 注释约定：
+#   类型     写在值位置，如 <string>、<boolean>、<object>、<array<object>>；
+#   写法     抽象字符串或数组用 `<占位> [可选占位] (<子项>, ...)` 描述；
+#   分隔符   明确写出可用的分隔符；
+#   枚举     列出全部合法取值；
+#   校验     只写结论（如 RFC1035、RBAC 名称规则、≤ 63），不写正则表达式。
+#   布尔     接受原生 boolean 或任意大小写字符串 true / false，归一化为小写；显式 false 也输出；缺失、null、空字符串与仅空白字符串省略。
+#
+# 官方字段定义：Kubernetes API v1.36
+#   https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/
+# 完整子项：
+#   本组依次输出 ServiceAccount（`#serviceaccount-v1-core`）、
+#   Role（`#role-v1-rbac-authorization-k8s-io`）、
+#   RoleBinding（`#rolebinding-v1-rbac-authorization-k8s-io`）；
+#   meta 组形如 `#objectmeta-v1-meta`，
+#   引用形如 `#roleref-v1-rbac-authorization-k8s-io`，
+#   主体形如 `#subject-v1-rbac-authorization-k8s-io`，
+#   规则形如 `#policyrule-v1-rbac-authorization-k8s-io`。
+# 标注「完整子项」只说明去哪里查官方字段；模板实际支持范围仍以本文件列出的键为准。
+
+# ---------------------------------------------------------------------------
+# .Values.global：跨子 Chart 全局默认值（仅说明，字段统一写在 RbacNsd 下）
+# ---------------------------------------------------------------------------
+# 顶层通用元数据与 `serviceAccount`、`role`、`roleBinding` 都可以原样提级到这里：
+# 优先级最低，可被本 Chart 与所有子 Chart 复用；同一字段在多个层级出现时按优先级取值。
+
+# ---------------------------------------------------------------------------
+# .Values：本 Chart 共享默认值（仅说明，字段统一写在 RbacNsd 下）
+# ---------------------------------------------------------------------------
+# 顶层通用元数据与三个子 map 同样可以原样提级到这里，优先级高于 `.Values.global`、
+# 低于 `.Context`。
+
+# ---------------------------------------------------------------------------
+# .Values.RbacNsd：资源组字段（通过 Context 注入）
+# ---------------------------------------------------------------------------
+RbacNsd:
+  # -------------------------------------------------------------------------
+  # 顶层通用元数据
+  # -------------------------------------------------------------------------
+  # 完整子项：`#objectmeta-v1-meta`。
+  # 顶层通用元数据作为 serviceAccount、role、roleBinding 三个子 map 的继承默认值；
+  # 子 map 显式字段优先；对象类字段（labels、annotations）按子 map 键覆盖同名键、
+  # 其余键与顶层继承值合并。
+
+  # 名称候选按 fullname > name 取值；同级 fullnameAlias > fullname、nameAlias > name。
+  # 顶层名称用于推导默认 ServiceAccount 名称（追加 `-ns` 后缀）与缺省 Role / Binding 名称；
+  #   当 serviceAccount 与 role 均显式提供名称时可省略。
+  # 默认推导 ServiceAccount 名称时按 RFC1035 标签校验（转小写、去空白，追加 `-ns` 后仍 ≤ 63）；
+  #   角色名称按 RBAC 名称规则校验（去空白并保留大小写，≤ 253）。
+
+  # fullname（string，可选）：顶层默认全名，优先级高于 name。
+  # 优先级：同级 fullnameAlias > fullname。
+  # 校验：按使用位置分别遵循 ServiceAccount 的 RFC1035 标签或角色 RBAC 名称规则。
+  # fullname: <string>
+
+  # name（string，可选；serviceAccount 或 role 未显式提供名称时由顶层名称推导，此时必填）：
+  #   顶层默认名称。缺失且无法推导时按名称缺失中断。
+  # 优先级：同级 nameAlias > name。
+  # 校验：按使用位置分别遵循 ServiceAccount 的 RFC1035 标签或角色 RBAC 名称规则。
+  name: <string>
+
+  # namespace（string，可选）：顶层继承命名空间；缺失或为空时回退 default，取值统一转小写并去空白。
+  # 统一 namespace 来源优先级：serviceAccount.namespace > 顶层 namespace > default；
+  #   三个资源均使用同一有效 namespace。同级 namespaceAlias > namespace。
+  # 校验：RFC1123 标签，≤ 63。
+  namespace: <string>
+
+  # generateName（string，可选）：作为三个子 map 的继承默认值下发，但组合入口始终为
+  #   三个资源解析出 name，因此不校验、不输出 generateName；缺少可用名称时仍按名称缺失中断。
+  # 同级 generateNameAlias > generateName。
+  # generateName: <string>
+
+  # labels（object<string,string>，可选）：顶层通用标签，作为三个资源的最低优先级默认标签；
+  #   子 map 显式 labels 的同名键覆盖顶层键，其余顶层键保留合并；为空且未启用 helmLabels 时
+  #   各资源回退为派生的 name 标签。值必须为 string，非 string 中断。
+  # 优先级：同级 labelsAlias > labels；子 map 显式 labels > 顶层 labels。
+  labels:
+    <string>: <string>
+
+  # helmLabels（boolean，可选）：为三个资源输出 Helm 标准标签；同名键由 labels 覆盖。
+  # 子 map 显式 helmLabels 覆盖顶层默认值。枚举：true | false。
+  # helmLabels: <boolean>
+
+  # justNameLabel（boolean，可选）：三个资源仅输出 name 标签，忽略 labels 与 helmLabels。
+  # 子 map 显式 justNameLabel 覆盖顶层默认值。优先级：justNameLabel > labels > helmLabels。
+  # 枚举：true | false。
+  # justNameLabel: <boolean>
+
+  # annotations（object<string,string>，可选）：顶层通用注解，作为三个资源的最低优先级默认注解；
+  #   子 map 显式 annotations 的同名键覆盖顶层键，其余顶层键保留合并。值必须为 string，非 string 中断。
+  # 优先级：同级 annotationsAlias > annotations；子 map 显式 annotations > 顶层 annotations。
+  annotations:
+    <string>: <string>
+
+  # -------------------------------------------------------------------------
+  # serviceAccount（core.serviceAccount）
+  # -------------------------------------------------------------------------
+  # serviceAccount（object，可选）：ServiceAccount 字段 map；缺失、null 或空对象 `{}`
+  #   按空 map 处理，非 object 类型时中断并指出 serviceAccount。
+  # 委托 core.serviceAccount 渲染；完整字段与约束见 `examples/k8s/ServiceAccount.yaml`，
+  #   下列列出组合入口参与的跨资源语义与覆盖关系。
+  serviceAccount:
+    # 名称候选按 fullname > name 取值；同级 fullnameAlias > fullname、nameAlias > name。
+    # 显式提供任一候选时不追加 `-ns` 后缀；两者均缺失时由顶层名称推导并追加后缀。
+    # 校验：RFC1035 标签，≤ 63；追加后缀后仍须符合。
+
+    # fullname（string，可选）：显式 ServiceAccount 全名，优先级高于 name。
+    # 优先级：同级 fullnameAlias > fullname。
+    # 校验：RFC1035 标签，≤ 63。
+    # fullname: <string>
+
+    # name（string，可选）：显式 ServiceAccount 名称。
+    # 优先级：同级 nameAlias > name。
+    # 校验：RFC1035 标签，≤ 63。
+    # name: <string>
+
+    # namespace（string，可选）：统一 namespace 的最高优先级来源；
+    #   缺失时回退顶层 namespace，再缺失回退 default。同级 namespaceAlias > namespace。
+    # 校验：RFC1123 标签，≤ 63。
+    # namespace: <string>
+
+    # automountServiceAccountToken（boolean，可选）：是否自动挂载 ServiceAccount 令牌。
+    # 接受原生 boolean 或任意大小写字符串 true / false，归一化为小写布尔值；显式 false 也输出；
+    #   缺失、null、空字符串与仅空白字符串时省略。
+    # 优先级：同级 automountServiceAccountTokenAlias > automountServiceAccountToken。
+    # automountServiceAccountToken: <boolean>
+
+    # imagePullSecrets（array<string | object>，可选）：镜像拉取凭据引用；
+    #   字符串项归一化为只含 name 的引用，与对象项等价；空结果丢弃，渲染后按整体去重。
+    # 完整子项：`#localobjectreference-v1-core`。
+    imagePullSecrets:
+      - <string>
+      - name: <string>
+
+    # labels（object<string,string>，可选）：子 map 标签；与顶层继承 labels 合并，同名键由本层覆盖。
+    labels:
+      <string>: <string>
+
+    # helmLabels（boolean，可选）：输出 Helm 标准标签；覆盖顶层默认值。枚举：true | false。
+    # helmLabels: <boolean>
+
+    # justNameLabel（boolean，可选）：仅输出 name 标签；覆盖顶层默认值。枚举：true | false。
+    # justNameLabel: <boolean>
+
+    # annotations（object<string,string>，可选）：子 map 注解；与顶层继承 annotations 合并，同名键由本层覆盖。
+    annotations:
+      <string>: <string>
+
+    # generateName 不校验、不输出（组合入口始终解析出 name）；apiVersion、kind 由 core.serviceAccount 固定，
+    #   输入被忽略；已弃用的 secrets 静默忽略。
+
+  # -------------------------------------------------------------------------
+  # role（rbac.role）
+  # -------------------------------------------------------------------------
+  # role（object，可选）：Role 字段 map；缺失、null 或空对象 `{}` 按空 map 处理，
+  #   非 object 类型时中断并指出 role。
+  # 委托 rbac.role 渲染；完整字段与 rules 规则见 `examples/k8s/Role.yaml`。
+  role:
+    # 名称候选按 fullname > name 取值；显式提供任一候选时覆盖顶层默认名称，
+    #   两者均缺失时由顶层名称推导。同级 fullnameAlias > fullname、nameAlias > name。
+    # 校验：RBAC 名称规则（去空白并保留大小写，≤ 253）。
+
+    # fullname（string，可选）：显式 Role 全名，优先级高于 name。
+    # 优先级：同级 fullnameAlias > fullname。
+    # 校验：RBAC 名称规则，≤ 253。
+    # fullname: <string>
+
+    # name（string，可选）：显式 Role 名称。
+    # 优先级：同级 nameAlias > name。
+    # 校验：RBAC 名称规则，≤ 253。
+    # name: <string>
+
+    # namespace（string，可选）：子 map 显式命名空间；与统一 namespace 标准化后不一致时中断。
+    # 同级 namespaceAlias > namespace。校验：RFC1123 标签，≤ 63。
+    # namespace: <string>
+
+    # labels（object<string,string>，可选）：子 map 标签；与顶层继承 labels 合并，同名键由本层覆盖。
+    labels:
+      <string>: <string>
+
+    # helmLabels（boolean，可选）：输出 Helm 标准标签；覆盖顶层默认值。枚举：true | false。
+    # helmLabels: <boolean>
+
+    # justNameLabel（boolean，可选）：仅输出 name 标签；覆盖顶层默认值。枚举：true | false。
+    # justNameLabel: <boolean>
+
+    # annotations（object<string,string>，可选）：子 map 注解；与顶层继承 annotations 合并，同名键由本层覆盖。
+    annotations:
+      <string>: <string>
+
+    # rules（array<object>，可选）：Role 的权限规则集合；缺失、null 或为空数组时不输出。
+    #   逐项委托 definitions.policyRule，空结果丢弃，按渲染结果完全相等去重并保留首次出现顺序。
+    #   字段 apiGroups、nonResourceURLs、resourceNames、resources、verbs 均为 array<string>；
+    #   apiGroups 保留显式空字符串 `""`（core API group）；`*` 仅允许作为完整最后一段；
+    #   nonResourceURLs 与 apiGroups、resourceNames、resources 互斥。
+    # 完整子项：`#policyrule-v1-rbac-authorization-k8s-io`。
+    rules:
+      # 同时列出 nonResourceURLs 与资源类字段仅示意字段与类型；两者互斥。
+      - apiGroups:
+          - <string>
+        nonResourceURLs:
+          - <string>
+        resourceNames:
+          - <string>
+        resources:
+          - <string>
+        verbs:
+          - <string>
+
+    # generateName 不校验、不输出；apiVersion、kind 由 rbac.role 固定，输入被忽略。
+
+  # -------------------------------------------------------------------------
+  # roleBinding（rbac.roleBinding）
+  # -------------------------------------------------------------------------
+  # roleBinding（object，可选）：RoleBinding 字段 map；缺失、null 或空对象 `{}` 按空 map 处理，
+  #   非 object 类型时中断并指出 roleBinding。
+  # 委托 rbac.roleBinding 渲染；完整字段见 `examples/k8s/RoleBinding.yaml`。
+  roleBinding:
+    # 名称候选按 fullname > name 取值；显式提供任一候选时覆盖缺省名称，
+    #   两者均缺失时默认与解析后的 Role 名称一致（$roleName），即使顶层 name 与 $roleName 不同。
+    # 同级 fullnameAlias > fullname、nameAlias > name。
+    # 校验：RBAC 名称规则（去空白并保留大小写，≤ 253）。
+
+    # fullname（string，可选）：显式 RoleBinding 全名，优先级高于 name。
+    # 优先级：同级 fullnameAlias > fullname。
+    # 校验：RBAC 名称规则，≤ 253。
+    # fullname: <string>
+
+    # name（string，可选）：显式 RoleBinding 名称。
+    # 优先级：同级 nameAlias > name。
+    # 校验：RBAC 名称规则，≤ 253。
+    # name: <string>
+
+    # namespace（string，可选）：子 map 显式命名空间；与统一 namespace 标准化后不一致时中断。
+    # 同级 namespaceAlias > namespace。校验：RFC1123 标签，≤ 63。
+    # namespace: <string>
+
+    # labels（object<string,string>，可选）：子 map 标签；与顶层继承 labels 合并，同名键由本层覆盖。
+    labels:
+      <string>: <string>
+
+    # helmLabels（boolean，可选）：输出 Helm 标准标签；覆盖顶层默认值。枚举：true | false。
+    # helmLabels: <boolean>
+
+    # justNameLabel（boolean，可选）：仅输出 name 标签；覆盖顶层默认值。枚举：true | false。
+    # justNameLabel: <boolean>
+
+    # annotations（object<string,string>，可选）：子 map 注解；与顶层继承 annotations 合并，同名键由本层覆盖。
+    annotations:
+      <string>: <string>
+
+    # roleRef（object，可选）：引用的 Role 或 ClusterRole；缺失、null 或空对象 `{}` 时全部取默认值；
+    #   非 object 类型时中断。显式字段优先并接受 definitions.roleRef 校验。
+    # 完整子项：`#roleref-v1-rbac-authorization-k8s-io`。
+    roleRef:
+      # apiGroup（string，可选）：缺省补齐 `rbac.authorization.k8s.io`；显式非空值必须等于该值，
+      #   否则由 definitions.roleRef 中断；空白视为未提供。同级 apiGroupAlias > apiGroup。
+      apiGroup: <string>
+
+      # kind（string，可选）：缺省为 Role；命名空间级允许显式覆盖为 ClusterRole（跨级绑定），
+      #   仅接受 Role / ClusterRole（大小写不敏感，输出官方拼写），其他值中断；空白视为未提供。
+      # 同级 kindAlias > kind。枚举：Role | ClusterRole。
+      kind: <string>
+
+      # name（string，可选）：缺省为 $roleName；显式非空值优先，空白视为未提供。
+      # 同级 nameAlias > name。
+      name: <string>
+
+    # subjects（array<object>，可选）：权限适用的主体集合。
+    #   缺失、null 或为空数组时自动生成单个 ServiceAccount subject
+    #   （kind: ServiceAccount、name: $saName、namespace: 统一 namespace，不输出 apiGroup）；
+    #   显式提供时保留全部条目，仅对 kind 为 ServiceAccount（大小写不敏感）且缺失 name 或
+    #   namespace 的条目补齐为 $saName / 统一 namespace，显式值优先；User / Group 条目原样保留。
+    #   非 array 或元素非 object 时中断；按渲染结果完全相等去重并保留首次出现顺序。
+    # 完整子项：`#subject-v1-rbac-authorization-k8s-io`。
+    subjects:
+      # 每个元素为 Subject，字段顺序固定为 apiGroup、kind、name、namespace。
+      - # apiGroup（string，可选）：User / Group 必须为 `rbac.authorization.k8s.io`；
+          #   ServiceAccount 必须为空或不输出；任何含 `*` 的值中断。
+          # 同级 apiGroupAlias > apiGroup。
+          # apiGroup: <string>
+
+        # kind（string，必填）：User | Group | ServiceAccount（大小写不敏感，输出官方拼写）。
+        # 同级 kindAlias > kind。
+        kind: <string>
+
+        # name（string，必填）：被引用主体名称；缺失的 ServiceAccount 条目由组合入口补齐 $saName。
+        # 同级 nameAlias > name。
+        name: <string>
+
+        # namespace（string，可选）：ServiceAccount 必填且非空（组合入口可补齐统一 namespace）；
+        #   User / Group 必须为空或不提供。同级 namespaceAlias > namespace。
+        # namespace: <string>
+
+    # generateName 不校验、不输出；apiVersion、kind 由 rbac.roleBinding 固定，输入被忽略。
+
+  # -------------------------------------------------------------------------
+  # 输出与跨资源关联
+  # -------------------------------------------------------------------------
+  # 输出顺序固定为 ServiceAccount、Role、RoleBinding，三个 YAML 文档之间以 `---` 分隔，
+  #   首尾不输出 `---`；各资源 apiVersion 与 kind 由底层模板固定，输入不可覆盖，不输出 status。
+  # metadata 内固定为 annotations、generateName、labels、name、namespace；
+  #   roleRef 内固定为 apiGroup、kind、name；subjects 元素内固定为 apiGroup、kind、name、namespace。
+  # ServiceAccount 名称默认追加 `-ns` 后缀，并同时写入 ServiceAccount.metadata.name 与 subjects；
+  #   显式 name / fullname 不追加后缀；后缀不作用于 Role 名称与缺省 RoleBinding 名称。
+  # $roleName 同时用于 Role.metadata.name、缺省 RoleBinding.metadata.name 与缺省 roleRef.name；
+  #   角色显式名称优先于顶层名称。
+  # 三个资源共享同一统一 namespace，均输出 metadata.namespace；role 或 roleBinding 显式 namespace
+  #   与统一值冲突时中断。渲染过程不修改调用方传入上下文。
