@@ -1513,3 +1513,163 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `service` 对象（仅 `Service` 类型可用且该类型必填）：`addresses` 必填且至少 1 项（`LoadBalancerIP` | `ClusterIP` | `ExternalIP`，忽略大小写归一化）；`aggregationLengthIPv4` 闭区间 0～31，`aggregationLengthIPv6` 闭区间 0～127。
 - `attributes` 为可选对象：`localPreference` 为可选 int64 整数，支持负数与带符号整数字符串；`communities.large` 每项为 `<a>:<b>:<c>`（每段 0～4294967295），`communities.standard` 每项为 `<value>`（0～4294967295）或 `<asn>:<local-admin>`（每段 0～65535），`communities.wellKnown` 为枚举 `internet`、`planned-shut`、`accept-own`、`route-filter-translated-v4`、`route-filter-v4`、`route-filter-translated-v6`、`route-filter-v6`、`llgr-stale`、`no-llgr`、`blackhole`、`no-export`、`no-advertise`、`no-export-subconfed`、`no-peer`（忽略大小写归一化）；数组元素必须为 string，空数组省略，格式非法或越界时中断。
 - 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `loxilb.bgpPeerService`
+
+[`BGPPeerService.yaml`](BGPPeerService.yaml) 是 `loxilb.bgpPeerService` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.BGPPeerService`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.BGPPeerService -}}
+{{- include "loxilb.bgpPeerService" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `ipAddress`、`remoteAs`、`remotePort`、`setMultiHop` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `bgppeer.loxilb.io/v1` 的 `BGPPeerService`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；BGPPeerService 为集群级资源，不输出 `namespace`，输入 `namespace` 被忽略；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- `ipAddress` 与 `remoteAs` 必填：`ipAddress` 为 string，缺失、`null`、空字符串或仅空白字符串时中断；`remoteAs` 为 integer，接受整数或无符号整数字符串，缺失、非法类型或小数时中断。
+- `remotePort` 为可选 integer，缺失、`null` 或空字符串时省略；`setMultiHop` 为可选 boolean（显式 `false` 也输出，缺失、`null`、空字符串与仅空白字符串省略）。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；不输出 `status`。
+
+## `loxilb.bgpPolicyApplyService`
+
+[`BGPPolicyApplyService.yaml`](BGPPolicyApplyService.yaml) 是 `loxilb.bgpPolicyApplyService` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.BGPPolicyApplyService`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.BGPPolicyApplyService -}}
+{{- include "loxilb.bgpPolicyApplyService" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `ipAddress`、`policyType`、`policies`、`routeAction` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `bgppolicyapply.loxilb.io/v1` 的 `BGPPolicyApplyService`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；BGPPolicyApplyService 为集群级资源，不输出 `namespace`，输入 `namespace` 被忽略；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- 全部字段可选，`spec` 无有效字段时省略 `spec`。`ipAddress`、`policyType`、`routeAction` 为可选 string，空值省略，非空时去除首尾空白输出；不校验 IP 格式或枚举（示例取值不代表模板约束）。
+- `policies` 为可选 string 数组，缺失、`null` 或空数组时省略，非数组或含非 string 元素时中断；元素去除首尾空白后为空则省略该元素。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `loxilb.bgpPolicyDefinedSetsService`
+
+[`BGPPolicyDefinedSetsService.yaml`](BGPPolicyDefinedSetsService.yaml) 是 `loxilb.bgpPolicyDefinedSetsService` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.BGPPolicyDefinedSetsService`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.BGPPolicyDefinedSetsService -}}
+{{- include "loxilb.bgpPolicyDefinedSetsService" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `name`、`definedType`、`List`、`prefixList` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `bgppolicydefinedsets.loxilb.io/v1` 的 `BGPPolicyDefinedSetsService`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；BGPPolicyDefinedSetsService 为集群级资源，不输出 `namespace`，输入 `namespace` 被忽略；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- `spec.name` 与 `metadata.name` 都读取同层 `name`；如需两者不同，请用 `fullname` 指定 `metadata.name`。
+- `spec` 全部可选：若 `name` 与其他可选字段清洗后均为空，则省略 `spec`；当存在其他有效 spec 字段而 `name` 缺失或为空时中断。`definedType` 为可选 string，非空时输出。
+- `List` 为可选 string 数组，字段名首字母大写；`prefixList` 为可选对象数组，元素 `ipPrefix`、`masklengthRange` 均为可选 string；空对象项与空数组省略，非数组或元素类型非法时中断。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `loxilb.bgpPolicyDefinitionService`
+
+[`BGPPolicyDefinitionService.yaml`](BGPPolicyDefinitionService.yaml) 是 `loxilb.bgpPolicyDefinitionService` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.BGPPolicyDefinitionService`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.BGPPolicyDefinitionService -}}
+{{- include "loxilb.bgpPolicyDefinitionService" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `name`、`statements` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `bgppolicydefinition.loxilb.io/v1` 的 `BGPPolicyDefinitionService`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；BGPPolicyDefinitionService 为集群级资源，不输出 `namespace`，输入 `namespace` 被忽略；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- `spec.name` 与 `metadata.name` 都读取同层 `name`；如需两者不同，请用 `fullname` 指定 `metadata.name`。
+- 全部字段可选，`spec` 无有效字段时省略 `spec`。`statements` 为可选对象数组，元素只接受原生对象，空对象项清洗后省略，非数组或元素非对象时中断。
+- Statement 含可选 `name`、`conditions`、`actions`：`conditions` 含 `bgpConditions`（`afiSafiIn`、`asPathLength`、`matchAsPathSet`、`matchCommunitySet`、`matchExtCommunitySet`、`matchLargeCommunitySet`、`nextHopInList`、`rpki`、`routeType`）、`matchNeighborSet`、`matchPrefixSet`；`actions` 含 `routeDisposition` 与 `bgpActions`（`setMed` 为 string，`setNextHop` 为 string，`setLocalPref` 为 integer，`setCommunity`/`setExtCommunity`/`setLargeCommunity` 共用相同结构，`setAsPathPrepend` 含 `as` 与 `repeatN`）。
+- 集合匹配字段名区分单复数：`bgpConditions` 下的集合匹配使用复数 `matchSetOptions`，`matchNeighborSet` 与 `matchPrefixSet` 使用单数 `matchSetOption`；使用错误字段名时按未知字段忽略，不会输出。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `loxilb.egress`
+
+[`Egress.yaml`](Egress.yaml) 是 `loxilb.egress` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.Egress`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.Egress -}}
+{{- include "loxilb.egress" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `addresses`、`vip`、`selector` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `egress.loxilb.io/v1` 的 `Egress`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；Egress 为命名空间级资源，`metadata` 输出 `namespace`（缺失时默认 `default`）；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- 全部字段可选，`spec` 无有效字段时省略 `spec`。`addresses` 为可选 string 数组，元素逐项校验为 string 并去除首尾空白，空数组或清洗后为空时省略，非数组或非 string 元素中断；不校验 IP 格式。
+- `vip` 为可选 string，非空时输出；`selector` 为可选 `object<string,string>`（map），值必须为 string，非对象或值非 string 时中断，空对象省略。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `loxilb.jwtAuthProfile`
+
+[`JWTAuthProfile.yaml`](JWTAuthProfile.yaml) 是 `loxilb.jwtAuthProfile` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.JWTAuthProfile`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.JWTAuthProfile -}}
+{{- include "loxilb.jwtAuthProfile" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `issuer`、`jwksUrl`、`audiences` 等同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `jwtauthprofile.loxilb.io/v1` 的 `JWTAuthProfile`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；JWTAuthProfile 为集群级资源，不输出 `namespace`，输入 `namespace` 被忽略；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。`metadata.name` 最多 63 字符（CRD 校验）。
+- `issuer` 必填，string，去除首尾空白后必须以 `http://` 或 `https://` 开头，否则中断；`jwksUrl` 为可选 string，非空时输出。
+- `audiences`、`algs` 为可选 string 数组，元素逐项校验为 string 并去除首尾空白，空数组或清洗后为空时省略；`leewaySec`、`refreshSec` 为可选 integer 且最小 0，缺失或 `null` 时省略，负数或小数中断。
+- 身份 claim 字段 `tenantClaim`、`defaultTenant`、`userClaim`、`usernameClaim`、`modelsClaim`、`rolesClaim`、`modelRolePrefix` 均为可选 string，非空时输出。
+- `modelAuthz` 为可选非空枚举 `claims-required` | `allow-all`（忽略大小写归一化），`priorityClass` 为可选非空枚举 `standard` | `critical` | `sheddable`（忽略大小写归一化）；空字符串、`null` 或空白时省略，非法值中断。
+- `forwardIdentity`、`authorizationPassthrough` 为可选 boolean，显式 `false` 也输出；缺失、`null`、空字符串与仅空白字符串省略。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `loxilb.loxiURL`
+
+[`LoxiURL.yaml`](LoxiURL.yaml) 是 `loxilb.loxiURL` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.LoxiURL`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.LoxiURL -}}
+{{- include "loxilb.loxiURL" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `loxiURL`、`type`、`zone` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `loxiurl.loxilb.io/v1` 的 `LoxiURL`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；LoxiURL 为集群级资源，不输出 `namespace`，输入 `namespace` 被忽略；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- `loxiURL` 必填，string，缺失、`null`、空字符串或仅空白字符串时中断；不校验 URL/CIDR 格式。
+- `type` 为可选非空枚举 `cidrpool` | `hostcidr`（忽略大小写归一化），空字符串、`null` 或空白时省略，非法值中断；`zone` 为可选 string，非空时输出。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；不输出 `status`。

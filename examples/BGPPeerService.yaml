@@ -1,0 +1,53 @@
+# kube-chart / examples / BGPPeerService.yaml
+# `loxilb.bgpPeerService` 的 values 结构参考。文件末尾有可复制的示例。
+# kube-loxilb BGPPeerService（bgppeer.loxilb.io/v1）
+# https://github.com/loxilb-io/kube-loxilb/tree/main/manifest/crds
+#
+# 在父 Chart 中用局部上下文调用模板，保留 .Values、.Chart 和 .Release。
+#   {{- $ctx := omit . "Context" -}}
+#   {{- $_ := set $ctx "Context" .Values.BGPPeerService -}}
+#   {{- include "loxilb.bgpPeerService" $ctx -}}
+#
+# 模板自动生成 apiVersion 和 kind。ObjectMeta 字段与 ipAddress、remoteAs 同层书写，
+# 不需要 metadata 或 spec 外层键；status 与未定义字段忽略。
+# BGPPeerService 为集群级资源，不输出 metadata.namespace；输入 namespace 被忽略。
+# BGPPeerService 只接受原生对象结构，不提供字符串简写。
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+BGPPeerService:
+  # 通常填写 name。fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name。
+  # fullname: <string>
+  name: <string>
+  labels:                         # 可选，标签值必须为字符串
+    <string>: <string>
+  # helmLabels: <boolean>         # 可选，添加 Helm 标准标签
+  # justNameLabel: <boolean>      # 可选，仅输出 name 标签
+  annotations:                    # 可选，注解值必须为字符串；metadata.annotations 原样输出
+    <string>: <string>
+
+  # ipAddress 必填，string，BGP Peer IP 地址；缺失、null、空字符串或仅空白时中断。
+  ipAddress: <string>
+  # remoteAs 必填，integer，BGP Peer Remote AS 号；接受整数或无符号整数字符串，缺失、null、非法类型或小数时中断。
+  remoteAs: <integer>
+  # remotePort 可选，integer，对端端口；缺失、null、空字符串或仅空白时省略，不注入默认值。
+  # remotePort: <integer>
+  # setMultiHop 可选，boolean；显式 false 也输出；缺失、null、空字符串与仅空白字符串省略。
+  # setMultiHop: <boolean>
+
+# BGPPeerService 最小示例
+# 去掉行首的注释后放入 values.yaml。
+# BGPPeerService:
+#   name: bgp-peer-test
+#   ipAddress: 123.123.123.2
+#   remoteAs: 65123
+#
+# BGPPeerService 完整示例
+# BGPPeerService:
+#   name: bgp-peer-test
+#   labels:
+#     app: loxilb
+#   annotations:
+#     example.com/owner: platform
+#   ipAddress: 123.123.123.2
+#   remoteAs: 65123
+#   remotePort: 179
+#   setMultiHop: false
