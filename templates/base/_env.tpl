@@ -321,6 +321,10 @@ CILIUM:
       LARGE: '^([0-9]+):([0-9]+):([0-9]+)$'
       # standard 社区，捕获必填首段与可选第二段；段数判定与范围由调用方校验
       STANDARD: '^([0-9]+)(?::([0-9]+))?$'
+LOXILB:
+  JWT_AUTH_PROFILE:
+    # JWTAuthProfile issuer：必须以 http:// 或 https:// 开头
+    ISSUER: '^https?://'
 API_GROUP:
   GROUP_VERSION_DISCOVERY: "^(\\S+\\/\\S+) +([a-z0-9][a-z0-9.]*)$"
   SERVER_ADDRESS_BY_CLIENT_CIDR: "^((?:[0-9]{1,3}\\.){3}[0-9]{1,3}(?:/\\d{1,2})?)\\s+(\\S+)$"

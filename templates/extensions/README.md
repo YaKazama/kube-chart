@@ -18,3 +18,8 @@
 - [L2 Announcements](https://docs.cilium.io/en/stable/network/l2-announcements/)
 - [BGP Control Plane](https://docs.cilium.io/en/stable/network/bgp-control-plane/bgp-control-plane/)
 - [BGP Control Plane v2](https://docs.cilium.io/en/stable/network/bgp-control-plane/bgp-control-plane-v2/)
+
+## loxilb
+
+- [kube-loxilb CRD schema](https://github.com/loxilb-io/kube-loxilb/tree/main/manifest/crds)
+- [loxilb 文档](https://docs.loxilb.io/)
