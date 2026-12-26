@@ -8,7 +8,7 @@
     - peers (CiliumBGPPeer array, 可选): 元素可为原生对象或抽象 string，逐元素委托 cilium.definitions.bgpPeer。
 
   边界:
-    - 入参可为原生对象或 bgpInstances 抽象 string；抽象 string 按 <name>[:localPort][#localASN] peers (<peer>, ...) 解析为实例对象后再按字段顺序渲染。
+    - 入参可为原生对象或 bgpInstances 抽象 string；抽象 string 按 <name>[:localPort][#localASN] peers (<peer>, ...) 解析为实例对象后再按字段顺序渲染；括号内条目以空格或逗号分隔，-> 两侧允许任意数量空格。
     - 只输出实例字段片段，不输出数组外层结构；未知字段忽略；空集合按未设置省略。
     - 抽象 string 不匹配、peers 为空、元素类型非法或数值越界时中断渲染。
     - 本模板失败消息使用 [cilium.definitions.bgpInstance] 前缀；委托 base.*、base.env 与 cilium.* 时保留其自身前缀。
@@ -44,12 +44,13 @@
       {{- fail "[cilium.definitions.bgpInstance] peers: required field is missing or empty" }}
     {{- end }}
     {{- $_peers := list }}
-    {{- range $_entry := mustRegexSplit $const.CILIUM.BGP.PEER_SEPARATOR $_peersContent -1 }}
-      {{- $_entryTrimmed := trim $_entry }}
-      {{- if not $_entryTrimmed }}
-        {{- fail (printf "[cilium.definitions.bgpInstance] peers: empty entry in '%s'" $_peersContent) }}
-      {{- end }}
-      {{- $_peers = mustAppend $_peers $_entryTrimmed }}
+    {{- range $_entry := mustRegexFindAll $const.CILIUM.BGP.PEER_ITEM $_peersContent -1 }}
+      {{- $_peers = mustAppend $_peers (trim $_entry) }}
+    {{- end }}
+    {{- $_remainder := mustRegexReplaceAll $const.CILIUM.BGP.PEER_ITEM $_peersContent "" }}
+    {{- $_remainder = trim (mustRegexReplaceAll $const.SPLIT.SPACE_COMMA $_remainder "") }}
+    {{- if or (not $_peers) $_remainder }}
+      {{- fail (printf "[cilium.definitions.bgpInstance] peers: entries must be separated by space or comma in '%s'" $_peersContent) }}
     {{- end }}
     {{- $_ := set $instance "peers" $_peers }}
 

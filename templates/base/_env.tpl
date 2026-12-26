@@ -312,8 +312,8 @@ CILIUM:
     PEER: '^(\S+)\s*->\s*(\S+)$'
     # peer 身份段，依次捕获 name、可选 peerConfigRef.name 与可选 peerASN
     PEER_ID: '^([^@#\s]+)(?:@([^#\s]+))?(?:#([0-9]+))?$'
-    # 行内 peers 条目分隔符：逗号后至少一个空白字符
-    PEER_SEPARATOR: ',\s+'
+    # 行内完整 peer 条目：身份段与目标段不含空白与逗号，-> 两侧允许任意数量空白
+    PEER_ITEM: '[^\s,]+\s*->\s*[^\s,]+'
     # autoDiscovery 简写，依次捕获大小写不敏感的 mode 与可选 - 后缀
     AUTO_DISCOVERY: '^((?i:defaultgateway|unnumbered))(?:-(.*))?$'
     COMMUNITY:

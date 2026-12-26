@@ -38,8 +38,8 @@ CiliumBGPClusterConfig:
   # 缺失、null、空数组、超过 16 项或元素非对象/字符串时中断。
   # 字符串简写：<name>[:localPort][#localASN] peers (<peer>, ...)
   #   name 必填；localPort 闭区间 1-65535；localASN 闭区间 1-4294967295；
-  #   peers 为固定小写关键字且其后段必填，小括号内至少一个 peer 条目，条目之间为逗号加至少一个空白字符；
-  #   不匹配、peers 为空、元素类型非法或数值越界时中断。
+  #   peers 为固定小写关键字且其后段必填，小括号内至少一个 peer 条目，条目之间以空格或逗号分隔（可混用，连续分隔符折叠）；
+  #   -> 前后允许任意数量空格；不匹配、peers 为空、元素类型非法或数值越界时中断。
   # 对象字段：
   #   name 必填，1～255 字符；
   #   localASN 可选，闭区间 1-4294967295；
@@ -120,6 +120,7 @@ CiliumBGPClusterConfig:
 #   name: example-bgp
 #   bgpInstances:
 #     - "instance-0:179#64512 peers (peer-gateway@example-peer-config#64513 -> DefaultGateway-ipv4, peer-unnumbered#64514 -> Unnumbered-eth1)"
+#     - "instance-1#64512 peers (peer-gateway@example-peer-config#64513 -> DefaultGateway-ipv4 peer-unnumbered#64514 -> Unnumbered-eth1)"
 #
 # CiliumBGPClusterConfig 混写示例
 # CiliumBGPClusterConfig:
