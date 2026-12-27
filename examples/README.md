@@ -1901,3 +1901,42 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；IngressRouteUDP 为命名空间级资源，`metadata` 输出 `namespace`（缺失时默认 `default`）；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
 - `routes` 必填且只接受对象数组；元素只含可选的 `services`（object 数组），`services[].name` 与 `services[].port`（IntOrString）必填，`services[].weight` 最小值 0。
 - 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `nginx-config.config`
+
+[`ConfigMap.yaml`](nginx-config/ConfigMap.yaml) 包含 `nginx-config.config` 的 values 结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+`nginx-config.config` 接收一个配置上下文（`main`、`events`、`http`、`stream`、`mail`），通常由 `nginx-config.configMap` 在 `files` 中逐项调用；也可单独渲染配置片段：
+
+```gotemplate
+{{- include "nginx-config.config" (index .Values.NginxConfig.files "nginx.conf") -}}
+```
+
+### 注意事项
+
+- 顶层段按 `main` → `events` → `http` → `stream` → `mail` 输出；仅渲染输入中存在的段，缺失段不输出，不注入 nginx 默认值。
+- 字段存在即渲染，不使用 `enabled` 开关；`main`、`events`、`http` 及其 `upstream`、`server`、`location`、`map`，`stream` 及其 `upstream`、`server`，`mail` 及其 `server` 均支持 `custom` 字符串数组，元素原样追加，需自带分号或花括号。
+- `http.listen` 项中的 `http2: true` 由 `nginx-config.http.server` 输出 server 级 `http2 on;`；`redirectToHttps: true` 额外生成 301 跳转 `server` 块；`location` 的 `proxyPass` 与 `grpcPass` 互斥。
+- `server.headers` 与 `location.headers` 合并后输出，`server.proxyDefaults` 与 `location.proxy` 按字段合并、`proxy.headers` 按同名键合并，避免 nginx 子级整体屏蔽父级指令。
+- 只接受原生标量、数组和 map，不提供字符串简写；枚举、范围与格式校验以 nginx 官方文档为准，非法输入中断；未定义字段忽略。
+
+## `nginx-config.configMap`
+
+[`ConfigMap.yaml`](nginx-config/ConfigMap.yaml) 是 `nginx-config.configMap` 的 values 结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把 ConfigMap 字段放在 `.Values.NginxConfig` 后调用：
+
+```gotemplate
+{{- include "nginx-config.configMap" .Values.NginxConfig -}}
+```
+
+### 注意事项
+
+- 输出单个 `core/v1` ConfigMap；`name` 必填，`fullname` 优先于 `name`，`namespace` 默认 `default`；`labels`、`annotations` 为字符串键值映射；`immutable` 为可选布尔值，显式 `false` 也输出。
+- `files` 必填非空 map；键作为 ConfigMap 数据键（对应挂载的 nginx 文件名，如 `nginx.conf`、`default.conf`），值为传给 `nginx-config.config` 的配置上下文；键需符合 ConfigMap 数据键规则且不含 `/`，`conf.d` 等目录位置由 Volume 挂载决定。
+- 每个 `files` 条目渲染后写入 `data`，值为对应上下文生成的完整 nginx 配置文本；模板固定输出 `apiVersion: v1` 与 `kind: ConfigMap`，不输出文档分隔符或 `enabled` 字段。
+- `custom` 按所在作用域原样追加；未定义字段忽略，必填缺失或类型/枚举/格式非法时中断渲染。

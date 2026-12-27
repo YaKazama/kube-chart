@@ -23,3 +23,34 @@
 
 - [kube-loxilb CRD schema](https://github.com/loxilb-io/kube-loxilb/tree/main/manifest/crds)
 - [loxilb 文档](https://docs.loxilb.io/)
+
+## Traefik
+
+- 版本：3.8（Kubernetes CRD `traefik.io/v1alpha1`）
+- [Traefik 文档](https://doc.traefik.io/traefik/v3.8/)
+- [Kubernetes CRD 路由配置](https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/kubernetes/crd/)
+- [HTTP IngressRoute](https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/kubernetes/crd/http/ingressroute/)
+- [HTTP Middleware](https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/kubernetes/crd/http/middleware/)
+- [HTTP ServersTransport](https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/kubernetes/crd/http/serverstransport/)
+- [HTTP TraefikService](https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/kubernetes/crd/http/traefikservice/)
+- [TCP IngressRouteTCP](https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/kubernetes/crd/tcp/ingressroutetcp/)
+- [TCP MiddlewareTCP](https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/kubernetes/crd/tcp/middlewaretcp/)
+- [TCP ServersTransportTCP](https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/kubernetes/crd/tcp/serverstransporttcp/)
+- [TLS TLSOption](https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/kubernetes/crd/tls/tlsoption/)
+- [TLS TLSStore](https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/kubernetes/crd/tls/tlsstore/)
+- [UDP IngressRouteUDP](https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/kubernetes/crd/udp/ingressrouteudp/)
+- 结构参考与示例：[`examples/traefik/`](../../examples/traefik/)
+
+## nginx-config
+
+- 开源 Nginx 配置生成，非 Kubernetes CRD API。
+- [Nginx 官方文档](https://nginx.org/en/docs/)
+- [指令索引](https://nginx.org/en/docs/dirindex.html)
+- [core / events 模块](https://nginx.org/en/docs/ngx_core_module.html)
+- [http core 模块](https://nginx.org/en/docs/http/ngx_http_core_module.html)
+- [http proxy 模块](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)
+- [http upstream 模块](https://nginx.org/en/docs/http/ngx_http_upstream_module.html)
+- [stream core 模块](https://nginx.org/en/docs/stream/ngx_stream_core_module.html)
+- [stream proxy 模块](https://nginx.org/en/docs/stream/ngx_stream_proxy_module.html)
+- 模板：`nginx-config.config`、`nginx-config.configMap`、`nginx-config.main`、`nginx-config.events`、`nginx-config.http`、`nginx-config.stream`、`nginx-config.mail` 及 `nginx-config.definitions.*`
+- 结构参考与示例：[`examples/nginx-config/ConfigMap.yaml`](../../examples/nginx-config/ConfigMap.yaml)

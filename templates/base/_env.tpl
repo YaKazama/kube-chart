@@ -332,6 +332,27 @@ TRAEFIK:
   DURATION_PART: '([0-9]+)(ns|us|µs|ms|s|m|h)?'
   # Traefik CRD 状态码数组元素 pattern：三位状态码，可用逗号或连字符分隔组合
   STATUS: '^([1-5][0-9]{2}[,-]?)+$'
+NGINX:
+  # nginx 时间值：数字+单位组合，支持 ms/s/m/h/d/w/M/y
+  TIME: '^([0-9]+(ms|s|m|h|d|w|M|y))+$'
+  # nginx 空间大小：数字+可选 k/K/m/M/g/G
+  SIZE: '^[0-9]+[kKmMgG]?$'
+  # limit_req_zone rate：<n>r/s 或 <n>r/m
+  RATE: '^[0-9]+r/(s|m)$'
+  # 共享内存 zone：<name>:<size>
+  ZONE: '^[A-Za-z_][A-Za-z0-9_]*:[0-9]+[kKmMgG]?$'
+  # nginx 变量：$name 或 ${name}
+  VARIABLE: '^\$([A-Za-z_][A-Za-z0-9_]*|\{[A-Za-z_][A-Za-z0-9_]*\})$'
+  # HTTP 头名：token 字符集合
+  HEADER_NAME: '^[A-Za-z0-9!#$%&''*+-.^_`|~]+$'
+  # nginx 标识符：字母或下划线开头
+  IDENT: '^[A-Za-z_][A-Za-z0-9_]*$'
+  # nginx 对象名：字母、数字、点、下划线、连字符
+  NAME: '^[A-Za-z0-9._-]+$'
+  # 路径或地址等无需空白的简单配置值
+  TOKEN: '^[^\s;{}]+$'
+  # proxy_cache_path levels：1 至 3 段数字，以冒号分隔
+  LEVELS: '^[0-9]+(:[0-9]+){1,2}$'
 API_GROUP:
   GROUP_VERSION_DISCOVERY: "^(\\S+\\/\\S+) +([a-z0-9][a-z0-9.]*)$"
   SERVER_ADDRESS_BY_CLIENT_CIDR: "^((?:[0-9]{1,3}\\.){3}[0-9]{1,3}(?:/\\d{1,2})?)\\s+(\\S+)$"

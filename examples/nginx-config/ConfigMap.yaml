@@ -1,0 +1,609 @@
+# kube-chart / examples / nginx-config/ConfigMap.yaml
+# `nginx-config.configMap` 与 `nginx-config.config` 的 values 结构参考。文件末尾有可复制的示例。
+# Nginx 配置生成（开源 Nginx / Helm / ConfigMap）
+# https://nginx.org/en/docs/dirindex.html
+#
+# 在父 Chart 中调用模板：
+#   {{- include "nginx-config.configMap" .Values.NginxConfig -}}
+#
+# 模板输出单个 core/v1 ConfigMap。`files` 的键为 ConfigMap 数据键，值为传给
+# `nginx-config.config` 的配置上下文；每个数据键生成对应 nginx 配置文本。
+# 不使用 enabled 等开关字段：块或字段存在即渲染，缺省即不渲染；未定义字段忽略，
+# 不注入 nginx 默认值；非法输入中断渲染。
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+NginxConfig:
+  # 通常填写 name。fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name。
+  # fullname: <string>
+  name: <string>
+  namespace: <string>             # 可选，默认 default
+  labels:                         # 可选，标签值必须为字符串
+    <string>: <string>
+  annotations:                    # 可选，注解值必须为字符串
+    <string>: <string>
+  # immutable: <boolean>          # 可选，显式 false 也输出
+  files:                          # 必填非空 map；键为 ConfigMap 数据键（如 nginx.conf、default.conf）
+    nginx.conf:                   # 值对应 nginx-config.config 的配置上下文
+      # 顶层段按 main / events / http / stream / mail 顺序渲染；段存在即渲染，缺省不输出。
+
+      # ---------------------------------------------------------------------
+      # main（全局上下文；仅在生成完整 nginx.conf 时需要，均为可选）
+      # ---------------------------------------------------------------------
+      main:
+        workerProcesses: <string | integer>   # "auto" 或 >=1 的整数
+        workerRlimitNofile: <integer>         # >=0
+        loadModules:                          # string 数组
+          - <string>
+        custom:                               # string 数组；原样追加，需自带分号
+          - <string>
+
+      # ---------------------------------------------------------------------
+      # events（事件上下文；均为可选）
+      # ---------------------------------------------------------------------
+      events:
+        workerConnections: <integer>          # >=1
+        use: <string>                         # /dev/poll | epoll | eventport | kqueue | poll | select
+        multiAccept: <boolean>
+        custom:
+          - <string>
+
+      # ---------------------------------------------------------------------
+      # http 上下文
+      # ---------------------------------------------------------------------
+      http:
+        # ---------- 日志 ----------
+        logFormats:                           # 格式名 -> 格式串
+          <string>: <string>
+        accessLog:
+          path: <string>                      # 必填，路径或 off
+          format: <string>                    # 可选，格式名
+        errorLog:
+          path: <string>                      # 必填，路径或 stderr
+          level: <string>                     # debug | info | notice | warn | error | crit | alert | emerg
+
+        # ---------- 请求处理 ----------
+        includes:
+          - <string>                          # include 文件路径
+        defaultType: <string>
+        sendfile: <boolean>
+        tcpNopush: <boolean>
+        tcpNodelay: <boolean>
+        serverTokens: <boolean>
+        keepaliveTimeout: <string>            # 时长，如 65s
+        keepaliveRequests: <integer>          # >=0
+        clientMaxBodySize: <string>           # 大小，如 100m
+        clientBodyTimeout: <string>
+        clientHeaderTimeout: <string>
+        sendTimeout: <string>
+        serverNamesHashBucketSize: <integer>  # >=1
+        typesHashMaxSize: <integer>           # >=1
+        tempPaths:
+          clientBody: <string>
+          proxy: <string>
+        realIp:
+          trusted:                            # IP 或 CIDR
+            - <string>
+          header: <string>                    # X-Real-IP | X-Forwarded-For | proxy_protocol
+          recursive: <boolean>
+        openFileCache:
+          max: <integer>                      # 必填，>=0
+          inactive: <string>
+          valid: <string>
+          minUses: <integer>                  # >=1
+          errors: <boolean>
+        gzip:
+          minLength: <integer>                # >=0
+          compLevel: <integer>                # 1-9
+          vary: <boolean>
+          proxied: <string>                   # 空格分隔：off expired no-cache no-store private no_last_modified no_etag auth any
+          types: <string>
+
+        # ---------- 限流 ----------
+        limitReqZones:
+          - name: <string>                    # 必填，标识符
+            key: <string>                     # 必填，变量，如 $binary_remote_addr
+            size: <string>                    # 必填，如 10m
+            rate: <string>                    # 必填，<n>r/s 或 <n>r/m
+        limitConnZones:
+          - name: <string>                    # 必填，标识符
+            key: <string>                     # 必填，变量
+            size: <string>                    # 必填，如 10m
+        limitReqStatus: <integer>             # 400-599
+        limitConnStatus: <integer>            # 400-599
+        limitReqLogLevel: <string>            # 同 errorLog.level 枚举
+
+        # ---------- SSL 公共参数 ----------
+        ssl:
+          protocols: <string>                 # 空格分隔：SSLv2 SSLv3 TLSv1 TLSv1.1 TLSv1.2 TLSv1.3
+          ciphers: <string>
+          preferServerCiphers: <boolean>
+          sessionTimeout: <string>
+          sessionCache: <string>
+          sessionTickets: <boolean>
+          ocspStapling: <boolean>
+          ocspVerify: <boolean>
+          trustedCertificate: <string>
+          dhparam: <string>
+
+        # ---------- DNS 解析 ----------
+        resolver: <string>
+        resolverValid: <string>               # 时长
+        resolverTimeout: <string>             # 时长
+
+        # ---------- map ----------
+        maps:
+          - name: <string>                    # 必填，目标变量，如 $connection_upgrade
+            source: <string>                  # 必填，源变量，如 $http_upgrade
+            entries:                          # 必填非空 map；键为匹配值，值为映射结果
+              <string>: <string>
+            custom:
+              - <string>
+
+        # ---------- 响应缓存路径 ----------
+        proxyCachePaths:
+          - path: <string>                    # 必填，容器内可写路径
+            name: <string>                    # 可选，标识名
+            levels: <string>                  # 如 1:2
+            keysZone: <string>                # 必填，<zone 名>:<大小>
+            inactive: <string>
+            maxSize: <string>
+            useTempPath: <boolean>
+
+        # ---------- HTTP upstream ----------
+        upstreams:
+          - name: <string>                    # 必填，upstream 名称
+            strategy: <string>                # 默认轮询；ip_hash | least_conn | random | hash
+            hashKey: <string>                 # strategy=hash 时必填
+            hashConsistent: <boolean>
+            keepalive: <integer>              # >=1
+            servers:                          # 必填非空数组
+              - address: <string>             # 必填，host:port 或 unix:path
+                weight: <integer>             # >=1
+                maxFails: <integer>           # >=0
+                failTimeout: <string>         # 时长
+                backup: <boolean>
+                down: <boolean>
+            custom:
+              - <string>
+
+        # ---------- HTTP server ----------
+        servers:
+          - listen:                           # 必填非空数组
+              - port: <integer>               # 必填，1-65535
+                ipv6: <boolean>               # true 时监听 [::]:port
+                defaultServer: <boolean>
+                ssl: <boolean>
+                proxyProtocol: <boolean>
+                reuseport: <boolean>
+                http2: <boolean>              # server 级 http2 on
+                redirectToHttps: <boolean>    # 为该端口生成 301 跳转 server 块
+            serverName: <string | string array>  # 字符串或字符串数组
+            charset: <string>
+            root: <string>
+            clientMaxBodySize: <string>
+            ssl:
+              certificate: <string>           # 必填
+              certificateKey: <string>        # 必填
+              clientCertificate: <string>
+              verifyClient: <string>          # on | off | optional | optional_no_ca
+              verifyDepth: <integer>          # >=1
+            errorPages:
+              - codes:                        # 必填，400-599
+                  - <integer>
+                uri: <string>                 # 必填，错误页 URI
+            headers:                          # 头名 -> 头值；输出 add_header ... always
+              <string>: <string>
+            allow:                            # all、IP 或 CIDR
+              - <string>
+            deny:
+              - <string>
+            return: <string>                  # 直接返回，如 "444"
+            limitReq:
+              zone: <string>                  # 必填，标识符
+              burst: <integer>                # >=0
+              nodelay: <boolean>
+            limitConn:
+              zone: <string>                  # 必填，标识符
+              limit: <integer>                # 必填，>=1
+            accessLog:
+              path: <string>
+              format: <string>
+            errorLog:
+              path: <string>
+              level: <string>
+            proxyDefaults:                    # 代理默认值；location.proxy 按字段覆盖
+              httpVersion: <string>           # 1.0 | 1.1
+              redirect: <boolean>             # true -> default，false -> off
+              headers:                        # proxy_set_header
+                <string>: <string>
+              connectTimeout: <string>        # 时长
+              readTimeout: <string>           # 时长
+              sendTimeout: <string>           # 时长
+              nextUpstream: <string>          # 空格分隔的 proxy_next_upstream 值
+              buffering: <boolean>
+              interceptErrors: <boolean>
+              ssl:
+                serverName: <boolean>
+                verify: <boolean>
+                trustedCertificate: <string>
+                name: <string>
+                verifyDepth: <integer>        # >=1
+            locations:
+              - path: <string>                # 必填
+                modifier: <string>            # = | ~ | ~* | ^~
+                root: <string>
+                alias: <string>
+                index: <string>
+                tryFiles: <string>
+                expires: <string>             # off | max | epoch | @时间 或时长
+                return: <string>
+                internal: <boolean>
+                rewrite:                      # string 数组
+                  - <string>
+                authBasic:
+                  realm: <string>             # 必填
+                  userFile: <string>          # 必填
+                authRequest:
+                  uri: <string>               # 必填
+                  set:                        # 变量名 -> 值
+                    <string>: <string>
+                proxyCache:
+                  zone: <string>              # 必填，标识符
+                  valid:                      # string 数组
+                    - <string>
+                  key: <string>
+                  bypass: <string>
+                  noCache: <string>
+                proxyPass: <string>           # 与 grpcPass 互斥
+                grpcPass: <string>            # 与 proxyPass 互斥
+                proxy: <object>               # 与 server.proxyDefaults 同结构，按字段覆盖
+                headers:
+                  <string>: <string>
+                allow:
+                  - <string>
+                deny:
+                  - <string>
+                limitReq:
+                  zone: <string>
+                  burst: <integer>
+                  nodelay: <boolean>
+                limitConn:
+                  zone: <string>
+                  limit: <integer>
+                stubStatus: <boolean>
+                custom:
+                  - <string>
+            custom:
+              - <string>
+        custom:
+          - <string>
+
+      # ---------------------------------------------------------------------
+      # stream 上下文（TCP / UDP 四层代理）
+      # ---------------------------------------------------------------------
+      stream:
+        logFormats:
+          <string>: <string>
+        accessLog:
+          path: <string>
+          format: <string>
+        errorLog:
+          path: <string>
+          level: <string>
+        proxyConnectTimeout: <string>         # proxy_connect_timeout，时长
+        proxyTimeout: <string>                # proxy_timeout，时长
+        proxyProtocol: <boolean>              # proxy_protocol on
+        tcpNodelay: <boolean>
+        resolver: <string>
+        resolverTimeout: <string>
+        limitConnZones:
+          - name: <string>                    # 必填，标识符
+            key: <string>                     # 必填，变量
+            size: <string>                    # 必填
+        maps:
+          - name: <string>                    # 必填，目标变量
+            source: <string>                  # 必填，源变量
+            entries:
+              <string>: <string>
+            custom:
+              - <string>
+        upstreams:
+          - name: <string>                    # 必填
+            strategy: <string>                # least_conn | random | hash
+            hashKey: <string>                 # strategy=hash 时必填
+            hashConsistent: <boolean>
+            servers:                          # 必填非空数组
+              - address: <string>             # 必填
+                weight: <integer>             # >=1
+                maxFails: <integer>           # >=0
+                failTimeout: <string>         # 时长
+                backup: <boolean>
+                down: <boolean>
+            custom:
+              - <string>
+        servers:
+          - listen:                           # 必填非空数组
+              - port: <integer>               # 必填，1-65535
+                ipv6: <boolean>               # true 时监听 [::]:port
+                udp: <boolean>                # listen ... udp
+                ssl: <boolean>                # listen ... ssl
+                proxyProtocol: <boolean>      # listen ... proxy_protocol
+            proxyPass: <string>               # 必填，upstream 名或 host:port
+            proxyTimeout: <string>            # 时长
+            proxyResponses: <integer>         # >=0，0 表示不限
+            proxyProtocol: <boolean>          # 向上游发送 proxy_protocol
+            sslPreread: <boolean>             # 按 SNI 分流
+            tcpNodelay: <boolean>
+            ssl:
+              certificate: <string>           # 必填
+              certificateKey: <string>        # 必填
+              clientCertificate: <string>
+              verifyClient: <string>          # on | off | optional | optional_no_ca
+              verifyDepth: <integer>          # >=1
+            allow:
+              - <string>
+            deny:
+              - <string>
+            limitConn:
+              zone: <string>                  # 必填，标识符
+              limit: <integer>                # 必填，>=1
+            custom:
+              - <string>
+        custom:
+          - <string>
+
+      # ---------------------------------------------------------------------
+      # mail 上下文（默认不启用，需 nginx --with-mail）
+      # ---------------------------------------------------------------------
+      mail:
+        authHttp: <string>
+        servers:
+          - listen:                           # 必填非空数组
+              - port: <integer>               # 必填，1-65535
+                ssl: <boolean>
+            proxyPass: <string>               # 必填
+            custom:
+              - <string>
+        custom:
+          - <string>
+
+# NginxConfig 最小示例
+# 去掉行首的注释后放入 values.yaml。
+# 调用：
+#   {{- include "nginx-config.configMap" .Values.NginxConfig -}}
+# NginxConfig:
+#   name: nginx-config
+#   files:
+#     nginx.conf:
+#       http:
+#         servers:
+#           - listen:
+#               - port: 80
+#             locations:
+#               - path: /
+#                 return: "200 'ok'"
+#
+# NginxConfig 完整示例
+# 调用：
+#   {{- include "nginx-config.configMap" .Values.NginxConfig -}}
+# NginxConfig:
+#   name: nginx-config
+#   namespace: web
+#   labels:
+#     app: nginx
+#   annotations:
+#     example.com/owner: platform
+#   files:
+#     nginx.conf:
+#       main:
+#         workerProcesses: "auto"
+#         workerRlimitNofile: 65535
+#         loadModules:
+#           - "/usr/lib/nginx/modules/ngx_stream_module.so"
+#         custom:
+#           - "pid /var/run/nginx.pid;"
+#       events:
+#         workerConnections: 4096
+#         use: epoll
+#         multiAccept: true
+#       http:
+#         logFormats:
+#           main: '$remote_addr - $status'
+#         accessLog:
+#           path: /var/log/nginx/access.log
+#           format: main
+#         errorLog:
+#           path: /var/log/nginx/error.log
+#           level: warn
+#         includes:
+#           - /etc/nginx/mime.types
+#         defaultType: application/octet-stream
+#         sendfile: true
+#         tcpNopush: true
+#         tcpNodelay: true
+#         serverTokens: false
+#         keepaliveTimeout: 65s
+#         keepaliveRequests: 1000
+#         clientMaxBodySize: 100m
+#         clientBodyTimeout: 60s
+#         clientHeaderTimeout: 60s
+#         sendTimeout: 60s
+#         serverNamesHashBucketSize: 64
+#         typesHashMaxSize: 2048
+#         tempPaths:
+#           clientBody: /var/cache/nginx/client_temp
+#           proxy: /var/cache/nginx/proxy_temp
+#         realIp:
+#           trusted:
+#             - 10.0.0.0/8
+#           header: X-Forwarded-For
+#           recursive: true
+#         openFileCache:
+#           max: 10000
+#           inactive: 20s
+#           valid: 60s
+#           minUses: 2
+#           errors: true
+#         gzip:
+#           minLength: 1024
+#           compLevel: 5
+#           vary: true
+#           proxied: any
+#           types: text/plain text/css application/json application/javascript
+#         limitReqZones:
+#           - name: api
+#             key: $binary_remote_addr
+#             size: 10m
+#             rate: 10r/s
+#         limitConnZones:
+#           - name: perip
+#             key: $binary_remote_addr
+#             size: 10m
+#         limitReqStatus: 429
+#         limitConnStatus: 429
+#         limitReqLogLevel: warn
+#         ssl:
+#           protocols: TLSv1.2 TLSv1.3
+#           ciphers: ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256
+#           preferServerCiphers: true
+#           sessionTimeout: 1d
+#           sessionCache: shared:SSL:10m
+#           sessionTickets: false
+#           ocspStapling: true
+#           ocspVerify: true
+#           trustedCertificate: /etc/nginx/ssl/ca.crt
+#         resolver: kube-dns.kube-system.svc.cluster.local
+#         resolverValid: 30s
+#         resolverTimeout: 5s
+#         maps:
+#           - name: $connection_upgrade
+#             source: $http_upgrade
+#             entries:
+#               default: upgrade
+#               "''": close
+#         proxyCachePaths:
+#           - name: static
+#             path: /var/cache/nginx/static
+#             levels: 1:2
+#             keysZone: static_cache:10m
+#             inactive: 60m
+#             maxSize: 1g
+#             useTempPath: false
+#         upstreams:
+#           - name: backend_server
+#             strategy: least_conn
+#             keepalive: 32
+#             servers:
+#               - address: app1:8080
+#                 weight: 1
+#                 maxFails: 3
+#                 failTimeout: 30s
+#               - address: app2:8080
+#                 weight: 1
+#                 maxFails: 3
+#                 failTimeout: 30s
+#         servers:
+#           - serverName:
+#               - example.com
+#               - www.example.com
+#             charset: utf-8
+#             root: /usr/share/nginx/html
+#             listen:
+#               - port: 80
+#                 redirectToHttps: true
+#               - port: 443
+#                 ssl: true
+#                 http2: true
+#             ssl:
+#               certificate: /etc/nginx/ssl/tls.crt
+#               certificateKey: /etc/nginx/ssl/tls.key
+#             errorPages:
+#               - codes: [404]
+#                 uri: /404.html
+#               - codes: [500, 502, 503, 504]
+#                 uri: /50x.html
+#             headers:
+#               Strict-Transport-Security: "max-age=31536000; includeSubDomains"
+#               X-Frame-Options: DENY
+#               X-Content-Type-Options: nosniff
+#             allow: ["10.0.0.0/8"]
+#             deny: ["all"]
+#             proxyDefaults:
+#               httpVersion: "1.1"
+#               headers:
+#                 Host: $host
+#                 X-Real-IP: $remote_addr
+#                 X-Forwarded-For: $proxy_add_x_forwarded_for
+#                 X-Forwarded-Proto: $scheme
+#               connectTimeout: 5s
+#               readTimeout: 60s
+#               sendTimeout: 60s
+#               nextUpstream: error timeout http_500 http_502 http_503 http_504
+#               buffering: true
+#               interceptErrors: true
+#             locations:
+#               - path: /
+#                 index: index.html
+#                 tryFiles: $uri $uri/ =404
+#               - path: /api
+#                 proxyPass: http://backend_server
+#                 proxy:
+#                   readTimeout: 120s
+#                 limitReq:
+#                   zone: api
+#                   burst: 20
+#                   nodelay: true
+#                 custom:
+#                   - "proxy_buffering off;"
+#               - modifier: "~*"
+#                 path: '\.(jpg|jpeg|png|gif|ico|css|js)$'
+#                 expires: 30d
+#               - modifier: "="
+#                 path: /healthz
+#                 return: "200 'ok'"
+#       stream:
+#         logFormats:
+#           stream_main: '$remote_addr [$time_local] $protocol $status $bytes_sent $bytes_received $session_time $upstream_addr'
+#         accessLog:
+#           path: /var/log/nginx/stream.log
+#           format: stream_main
+#         errorLog:
+#           path: /var/log/nginx/stream-error.log
+#           level: warn
+#         proxyConnectTimeout: 5s
+#         proxyTimeout: 60s
+#         tcpNodelay: true
+#         limitConnZones:
+#           - name: stream_perip
+#             key: $binary_remote_addr
+#             size: 10m
+#         upstreams:
+#           - name: mysql_backend
+#             strategy: least_conn
+#             servers:
+#               - address: mysql-0:3306
+#                 maxFails: 3
+#                 failTimeout: 30s
+#           - name: dns_backend
+#             servers:
+#               - address: coredns:53
+#         servers:
+#           - listen:
+#               - port: 3306
+#             proxyPass: mysql_backend
+#             proxyTimeout: 10m
+#             allow: ["10.0.0.0/8"]
+#             deny: ["all"]
+#           - listen:
+#               - port: 53
+#                 udp: true
+#             proxyPass: dns_backend
+#             proxyTimeout: 10s
+#             proxyResponses: 1
+#       mail:
+#         authHttp: http://auth_service/validate
+#         servers:
+#           - listen:
+#               - port: 143
+#             proxyPass: imap_backend
+#         custom:
+#           - "max_errors 5;"
