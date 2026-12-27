@@ -76,8 +76,8 @@ K8S:
   QUANTITY_CPU: "^(\\d+)(m)?$"
   # 内存 Quantity：非负整数 + binarySI/decimalSI 单位，依次捕获整数与单位
   QUANTITY_MEMORY: "^(\\d+)((?:K|M|G|T|P|E)i|[kMGTPE])$"
-  # 通用 Kubernetes Quantity：可选符号、整数或最多 3 位小数、可选 binarySI/decimalSI 单位或十进制指数
-  QUANTITY_GENERIC: "^[+-]?(?:\\d+(?:\\.\\d{0,3})?|\\.\\d{1,3})(?:(?:Ki|Mi|Gi|Ti|Pi|Ei)|[mkMGTPE]|[eE][+-]?\\d+)?$"
+  # 通用 Kubernetes Quantity：按官方语法 `<signedNumber><suffix>`，可选符号、任意小数位数值与可选 binarySI/decimalSI 单位或有符号十进制指数
+  QUANTITY_GENERIC: "^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:(?:Ki|Mi|Gi|Ti|Pi|Ei)|[mkMGTPE]|[eE][+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))?$"
   # IANA_SVC_NAME 的字符、首尾与连续连字符约束；长度与字母要求由调用方校验
   IANA_SVC_NAME: "^[a-z0-9]+(-[a-z0-9]+)*$"
   # IANA_SVC_NAME 至少包含一个字母
@@ -121,7 +121,10 @@ K8S:
   RESOURCE:
     # 资源简写中的括注，只匹配一对不含嵌套括号的分组
     HUGE_PAGES_PAIR: "\\([^()]*\\)"
-  TIME: "^([-+]?(\\d+(\\.\\d+)?(ns|us|µs|μs|ms|s|m|h))+|[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9]))$"
+  # Kubernetes Time（RFC3339 时间戳），支持可选小数秒与 UTC/偏移时区
+  TIME: "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"
+  # Kubernetes Duration（Go duration 语法），可选符号、小数数值与 ns/us/µs/μs/ms/s/m/h 单位序列
+  DURATION: "^[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:ns|us|µs|μs|ms|s|m|h)(?:(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:ns|us|µs|μs|ms|s|m|h))*$"
   FIELDS_V1: "^(\\.|f\\:[^\\:]+|i\\:\\d+|v\\:.+|k\\:.+)$"
   # VolumeDevice 字符串简写，依次捕获 name 与 devicePath；分隔符为空白或逗号，允许首尾与连续分隔符，最多两个非空段
   VOLUME_DEVICE: "^[,\\s]*([^,\\s]*)(?:[,\\s]+([^,\\s]*))?[,\\s]*$"

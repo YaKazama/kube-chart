@@ -470,8 +470,8 @@
   按类别校验并归一化 Quantity。
 
   行为:
-    - 入参必须为 `list [value, category]`；category 为 cpu、memory、storage 或 extended。
-    - cpu 委托 base.quantity.cpu；memory 委托 base.quantity.memory；storage 委托 base.quantity.storage；extended 委托 base.quantity.extended。
+    - 入参必须为 `list [value, category]`；category 为 cpu、memory、storage、extended 或 generic。
+    - cpu 委托 base.quantity.cpu；memory 委托 base.quantity.memory；storage 委托 base.quantity.storage；extended 委托 base.quantity.extended；generic 委托 base.quantity.generic。
     - 参数不是长度 2 的 list、category 不是 string 或不在允许集合时中断渲染。
 
   边界: 只做类别分派；值格式、单位与范围由子能力负责。
@@ -483,6 +483,7 @@
     {{- include "base.quantity" (list "1Gi" "memory") }}   // 1Gi
     {{- include "base.quantity" (list "1Gi" "storage") }}  // 1Gi
     {{- include "base.quantity" (list 1 "extended") }}     // 1
+    {{- include "base.quantity" (list "1e3" "generic") }}  // 1e3
 */ -}}
 {{- define "base.quantity" -}}
   {{- if or (not (kindIs "slice" .)) (ne (len .) 2) }}
@@ -501,8 +502,10 @@
     {{- include "base.quantity.storage" $value }}
   {{- else if eq $category "extended" }}
     {{- include "base.quantity.extended" $value }}
+  {{- else if eq $category "generic" }}
+    {{- include "base.quantity.generic" $value }}
   {{- else }}
-    {{- fail (printf "[base.quantity] category: must be one of cpu, memory, storage, extended, got '%s'" $category) }}
+    {{- fail (printf "[base.quantity] category: must be one of cpu, memory, storage, extended, generic, got '%s'" $category) }}
   {{- end }}
 {{- end }}
 
@@ -650,6 +653,44 @@
 
 
 {{- /*
+  校验通用 Kubernetes Quantity 并保留原文本。
+
+  行为: 接受 YAML 标量文本 string，经 base.scalar 分类并去除首尾空白，要求匹配 K8S.QUANTITY_GENERIC。
+
+  边界: 非 string、invalid、bool、空文本或不匹配时中断；不做 canonical form、单位换算或前导零折叠。
+
+  入参: YAML 标量文本 string。
+
+  返回值: 去除首尾空白后的 Quantity 原文本。
+
+  示例:
+    {{- include "base.quantity.generic" "500m" }} // 500m
+*/ -}}
+{{- define "base.quantity.generic" -}}
+  {{- $const := include "base.env" "" | fromYaml }}
+  {{- if not (kindIs "string" .) }}
+    {{- fail (printf "[base.quantity.generic] value: must be string type, got '%v' (kind: %s)" . (kindOf .)) }}
+  {{- end }}
+  {{- $_scalar := include "base.scalar" . | fromYaml }}
+  {{- if eq $_scalar.kind "invalid" }}
+    {{- fail (printf "[base.quantity.generic] value: '%s' is not a valid quantity" .) }}
+  {{- end }}
+  {{- if eq $_scalar.kind "bool" }}
+    {{- fail (printf "[base.quantity.generic] value: '%s' must not be boolean" .) }}
+  {{- end }}
+  {{- $text := . }}
+  {{- if eq $_scalar.kind "string" }}
+    {{- $text = $_scalar.value }}
+  {{- end }}
+  {{- $text = trim $text }}
+  {{- if or (eq $text "") (not (mustRegexMatch $const.K8S.QUANTITY_GENERIC $text)) }}
+    {{- fail (printf "[base.quantity.generic] value: '%s' is not a valid quantity" .) }}
+  {{- end }}
+  {{- $text }}
+{{- end }}
+
+
+{{- /*
   比较两个存储类 Quantity 的数值大小。
 
   行为:
@@ -717,13 +758,14 @@
     - 数字类型（int/int64/float64）：视为秒数且必须为整数，通过 duration 转换为 Go duration 字符串；非整数 float64 立即失败。
     - 字符串类型：
       - 匹配 TYPES.INT 正则：视为秒数字符串，转换后通过 duration 输出。
-      - 匹配 K8S.TIME 正则：直接返回原值；匹配 Go duration（如 "300ms"、"1h30m"）或 RFC3339 时间戳（如 "2026-12-07T18:57:08Z"）。
+      - 匹配 K8S.DURATION 正则：直接返回原值（Go duration，如 "300ms"、"1h30m"）。
+      - 匹配 K8S.TIME 正则：直接返回原值（RFC3339 时间戳，如 "2026-12-07T18:57:08Z"）。
       - 均不匹配：立即失败。
     - 其他类型：立即失败。
 
   入参: int、int64、float64 或 string 时间值。
 
-  边界: 同时兼容 metav1.Time（RFC3339 时间点）与 metav1.Duration（Go duration 时长）；只校验整数秒、Go duration 与 RFC3339 格式，RFC3339 仅校验日期、时间与偏移的数值范围，不校验日历合法性。
+  边界: 同时兼容 metav1.Time（RFC3339 时间点）与 metav1.Duration（Go duration 时长）；整数秒转换为 Go duration 后输出；只校验整数秒、Go duration 与 RFC3339 格式，RFC3339 仅校验日期、时间与偏移的数值范围，不校验日历合法性。
 
   返回值: Go duration 格式的字符串（如 "5m0s"）或原始时间字符串；非法入参中断渲染。
 
@@ -733,7 +775,7 @@
     {{- include "base.time" "500ms" }}                // 500ms
     {{- include "base.time" 1.5 }}                    // [base.time] value: '1.5' is not an integer number of seconds
     {{- include "base.time" "2026-12-07T18:57:08Z" }} // 2026-12-07T18:57:08Z
-    {{- include "base.time" "invalid" }}              // [base.time] value: 'invalid' does not match K8S Time (...)
+    {{- include "base.time" "invalid" }}              // [base.time] value: 'invalid' does not match K8S Duration (...) or Time (...)
 */ -}}
 {{- define "base.time" -}}
 {{- $const := include "base.env" "" | fromYaml }}
@@ -746,10 +788,12 @@
   {{- else if eq $type "string" }}
     {{- if mustRegexMatch $const.TYPES.INT . }}
       {{- duration (int64 .) }}
+    {{- else if mustRegexMatch $const.K8S.DURATION . }}
+      {{- . }}
     {{- else if mustRegexMatch $const.K8S.TIME . }}
       {{- . }}
     {{- else }}
-      {{- fail (printf "[base.time] value: '%s' does not match K8S Time (%s)" . $const.K8S.TIME) }}
+      {{- fail (printf "[base.time] value: '%s' does not match K8S Duration (%s) or Time (%s)" . $const.K8S.DURATION $const.K8S.TIME) }}
     {{- end }}
   {{- else }}
     {{- fail (printf "[base.time] value: expected number or string type, got '%v' (kind: %s)" . $type) }}

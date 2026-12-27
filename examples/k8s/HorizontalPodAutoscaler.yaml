@@ -174,13 +174,13 @@ HorizontalPodAutoscaler:
       # stabilizationWindowSeconds: <integer>
 
       # tolerance（Quantity，可选）：容忍度。
-      # Quantity 语法：可选正负号；整数或最多 3 位小数（允许 `1.`、`.5`）；
+      # Quantity 语法：可选正负号；数值为整数、`<整数>.<小数>`、`<整数>.` 或 `.<小数>`（小数位数不限）；
       #   可选后缀为 Ki | Mi | Gi | Ti | Pi | Ei、m | k | M | G | T | P | E，
-      #   或 e/E 加可选正负号与十进制整数；输入按 YAML 标量语义解码并去除首尾空白。
-      # 缺失、null、空字符串或仅空白字符串时省略；小数超过 3 位、后缀非法、指数不完整或含小数指数、
+      #   或 e/E 加可选正负号与数值；输入按 YAML 标量语义解码并去除首尾空白。
+      # 缺失、null、空字符串或仅空白字符串时省略；后缀非法、指数不完整或拼接非法、
       #   布尔、map 与数组时中断；校验通过后保留去除首尾空白后的原文本，
       #   不做 canonical form、单位换算、前导零折叠或数值范围截断。
-      # 示例：`500m`、`1.5Gi`、`0.01`、`1e-3`、`+1`、`-1`、`001`。
+      # 示例：`500m`、`1.5Gi`、`0.01`、`1e-3`、`1.2345`、`+1`、`-1`、`001`。
       # tolerance: <Quantity>
 
     # scaleUp（HPAScalingRules | string，可选）：扩容规则。

@@ -41,7 +41,8 @@
 - `base.scalar.rollingUpdate` 接受 raw string，空值输出空字符串，其余输入经解码后交 `base.rollingUpdate`。
 - `base.normalize.numbers` 接受 `dict "v" <value>` 并原地更新 `v`，递归把 map/slice 中的整数值 float64 归一化为 int64；不负责字段语义与渲染。
 - 字符串字段优先使用 `base.string.normalize`；bool、int 与 IntOrString 字段使用对应 `base.scalar.*` 能力；Quantity、文件模式与端口等混合类型使用 `base.scalar` 的 `kind`/`value` 后交既有校验器。
-- Quantity 字段通过 `base.quantity` 按类别分派：cpu 使用 `base.quantity.cpu`（非负整数或 `<integer>m`），memory 使用 `base.quantity.memory`（`<integer><unit>`），storage 使用 `base.quantity.storage`（复用内存格式），extended 使用 `base.quantity.extended`（非负整数）；子能力仅由分派器或比较器调用，字段渲染通过 `base.quantity` + `base.rawString` 输出；`base.quantity.ge` 比较存储类 Quantity。
+- Quantity 字段通过 `base.quantity` 按类别分派：cpu 使用 `base.quantity.cpu`（非负整数或 `<integer>m`），memory 使用 `base.quantity.memory`（`<integer><unit>`），storage 使用 `base.quantity.storage`（复用内存格式），extended 使用 `base.quantity.extended`（非负整数），generic 使用 `base.quantity.generic`（按 Kubernetes 官方 Quantity 语法校验并保留原文本）；子能力仅由分派器或比较器调用，字段渲染通过 `base.quantity` + `base.rawString` 输出；`base.quantity.ge` 比较存储类 Quantity。
+- Time 与 Duration 字段通过 `base.time` 校验并归一化：int、int64、整数 float64 与纯整数字符串按秒转换为 Go duration；Go duration 字符串与 RFC3339 时间戳原样返回；非法输入以 `[base.time]` 前缀中断。
 
 ## YAML 解析保护
 

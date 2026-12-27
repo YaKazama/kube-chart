@@ -51,7 +51,7 @@
   {{- else if eq $type "AverageValue" }}
     {{- /* averageValue（Quantity, 必填）: 目标平均值。 */ -}}
     {{- $_raw := include "base.get" (list . "averageValue" (dict "required" true)) }}
-    {{- $averageValue := include "definitions.quantity" $_raw }}
+    {{- $averageValue := include "base.quantity" (list $_raw "generic") }}
     {{- include "base.field" (list "averageValue" $averageValue "base.rawString") }}
     {{- include "base.field" (list "type" $type "base.string" $typeAllows) }}
 
@@ -59,7 +59,7 @@
     {{- include "base.field" (list "type" $type "base.string" $typeAllows) }}
     {{- /* value（Quantity, 必填）: 目标值。 */ -}}
     {{- $_raw := include "base.get" (list . "value" (dict "required" true)) }}
-    {{- $value := include "definitions.quantity" $_raw }}
+    {{- $value := include "base.quantity" (list $_raw "generic") }}
     {{- include "base.field" (list "value" $value "base.rawString") }}
   {{- end }}
 {{- end }}

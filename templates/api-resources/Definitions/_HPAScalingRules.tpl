@@ -5,7 +5,7 @@
     - policies (HPAScalingPolicy array, 必填): 接受 map 与 string 混合，丢弃空项，委托 definitions.hpaScalingPolicy 后去重。
     - selectPolicy (string, 可选): 归一化为 Max、Min 或 Disabled。
     - stabilizationWindowSeconds (integer, 可选): 取值范围 [0, 3600]，显式 0 保留。
-    - tolerance (Quantity, 可选): 非空时委托 definitions.quantity。
+    - tolerance (Quantity, 可选): 非空时委托 base.quantity 的 generic 类别。
 
   边界: 只输出上述字段；policies 缺失、非数组或清洗后为空时中断，元素非 map 非 string 或 string 非法时中断；selectPolicy 非法枚举、stabilizationWindowSeconds 越界或空字符串、tolerance 非标量或非法 Quantity 时中断；未定义键忽略。
 
@@ -83,7 +83,7 @@
   {{- if $_toleranceRaw }}
     {{- $_toleranceScalar := include "base.scalar" $_toleranceRaw | fromYaml }}
     {{- if or (ne $_toleranceScalar.kind "string") (trim $_toleranceScalar.value) }}
-      {{- $tolerance := include "definitions.quantity" $_toleranceRaw }}
+      {{- $tolerance := include "base.quantity" (list $_toleranceRaw "generic") }}
       {{- include "base.field" (list "tolerance" $tolerance "base.rawString") }}
     {{- end }}
   {{- end }}
