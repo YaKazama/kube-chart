@@ -17,11 +17,11 @@ CiliumBGPClusterConfig:
   # 通常填写 name。fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name。
   # fullname: <string>
   name: <string>
-  labels:                         # 可选，标签值必须为字符串
+  labels: # 可选，标签值必须为字符串
     <string>: <string>
   # helmLabels: <boolean>         # 可选，添加 Helm 标准标签
   # justNameLabel: <boolean>      # 可选，仅输出 name 标签
-  annotations:                    # 可选，注解值必须为字符串；metadata.annotations 原样输出
+  annotations: # 可选，注解值必须为字符串；metadata.annotations 原样输出
     <string>: <string>
 
   # nodeSelector 可选，LabelSelector；缺失、null 或空对象时省略。
