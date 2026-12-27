@@ -1,0 +1,480 @@
+# kube-chart / examples / kustomize/Kustomization.yaml
+# `kustomize.kustomization` 的 values 结构参考。文件末尾有可复制的示例。
+# Kustomize Kustomization（kustomize.config.k8s.io/v1beta1）
+# https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/
+#
+# 在父 Chart 中调用模板：
+#   {{- include "kustomize.kustomization" .Values.Kustomization -}}
+#
+# 模板固定输出 apiVersion: kustomize.config.k8s.io/v1beta1 与 kind: Kustomization，
+# 字段全部平铺在顶层，没有 spec 包装；输入中的 apiVersion、kind 与未定义字段忽略。
+# 模板只做取值投影与字段级校验，不解析路径、patch、KV、values 或 OpenAPI 文件内容，
+# 不模拟 kustomize build 运行期语义，不注入 kustomize 默认值。
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+Kustomization:
+  # metadata 可选，ObjectMeta 子集；仅输出 name、namespace、labels、annotations，不要求 name。
+  # metadata:
+  #   name: <string>
+  #   namespace: <string>
+  #   labels:
+  #     <string>: <string>
+  #   annotations:
+  #     <string>: <string>
+
+  # openapi 可选，path 与 version 严格二选一且必须为非空字符串；其他键忽略。
+  # openapi:
+  #   path: <string>
+  # openapi:
+  #   version: <string>
+
+  # namePrefix: <string>        # 可选，资源名称前缀
+  # nameSuffix: <string>        # 可选，资源名称后缀
+  # namespace: <string>         # 可选，资源命名空间
+
+  # commonLabels 可选，string 到 string 的映射；值必须为 string。
+  # commonLabels:
+  #   <string>: <string>
+
+  # labels 可选，Label 数组；元素必须为非空对象。
+  # labels:
+  #   - pairs:                  # 可选，标签键值映射
+  #       <string>: <string>
+  #     includeSelectors: <boolean>            # 可选，显式 false 也输出
+  #     includeTemplates: <boolean>            # 可选，显式 false 也输出
+  #     includeVolumeClaimTemplates: <boolean> # 可选，显式 false 也输出
+  #     fields:                                # 可选，FieldSpec 数组
+  #       - group: <string>                    # 可选
+  #         version: <string>                  # 可选
+  #         kind: <string>                     # 可选
+  #         path: <string>                     # 可选
+  #         create: <boolean>                  # 可选，显式 false 也输出
+
+  # commonAnnotations 可选，string 到 string 的映射；值必须为 string。
+  # commonAnnotations:
+  #   <string>: <string>
+
+  # patchesStrategicMerge 可选，string 数组；元素为非空字符串，可含多行内联内容。
+  # patchesStrategicMerge:
+  #   - <string>
+
+  # patchesJson6902 可选，Patch 数组；每项 path/patch 严格二选一，target 必填且 target.name 非空。
+  # patchesJson6902:
+  #   - target:                 # 必填，Selector 对象且 name 非空
+  #       group: <string>
+  #       version: <string>
+  #       kind: <string>
+  #       name: <string>
+  #       namespace: <string>
+  #       labelSelector: <string>
+  #       annotationSelector: <string>
+  #     path: <string>          # 与 patch 二选一
+  #     patch: <string>         # 与 path 二选一，可多行
+  #     options:                # 可选
+  #       allowNameChange: <boolean>
+  #       allowKindChange: <boolean>
+
+  # patches 可选，Patch 数组；每项 path/patch 严格二选一，target 可选。
+  # patches:
+  #   - path: <string>                 # 与 patch 二选一
+  #     patch: <string>                # 与 path 二选一，可多行，以块标量输出
+  #     target:                        # 可选，Selector
+  #       group: <string>
+  #       version: <string>
+  #       kind: <string>
+  #       name: <string>
+  #       namespace: <string>
+  #       labelSelector: <string>
+  #       annotationSelector: <string>
+  #     options:                       # 可选
+  #       allowNameChange: <boolean>
+  #       allowKindChange: <boolean>
+
+  # images 可选，Image 数组；name 必填，newName/newTag/digest/tagSuffix 至少一个非空。
+  # images:
+  #   - name: <string>            # 必填
+  #     newName: <string>         # 可选
+  #     newTag: <string>          # 可选
+  #     digest: <string>          # 可选
+  #     tagSuffix: <string>       # 可选
+
+  # replacements 可选，Replacement 数组；path 与内联字段互斥，内联时 source/sourceValue 二选一。
+  # replacements:
+  #   - path: <string>            # 与 source/sourceValue/targets 互斥
+  #   - source:                   # 与 sourceValue 二选一
+  #       group: <string>
+  #       version: <string>
+  #       kind: <string>
+  #       name: <string>
+  #       namespace: <string>
+  #       fieldPath: <string>
+  #       options:
+  #         delimiter: <string>
+  #         index: <integer>      # 允许负数，显式 0 输出
+  #         create: <boolean>
+  #         encoding: <string>
+  #     sourceValue: <string>     # 与 source 二选一
+  #     targets:                  # 内联时必填非空
+  #       - select:               # 必填，Selector 对象
+  #           group: <string>
+  #           version: <string>
+  #           kind: <string>
+  #           name: <string>
+  #           namespace: <string>
+  #           labelSelector: <string>
+  #           annotationSelector: <string>
+  #         reject:               # 可选，Selector 数组
+  #           - kind: <string>
+  #         fieldPaths:           # 可选，非空 string 数组
+  #           - <string>
+  #         options:              # 可选
+  #           delimiter: <string>
+  #           index: <integer>
+  #           create: <boolean>
+  #           encoding: <string>
+
+  # replicas 可选，Replica 数组；name 必填，count 必填非负整数（显式 0 输出）。
+  # replicas:
+  #   - name: <string>
+  #     count: <integer>
+
+  # vars 可选，Var 数组；name、objref 必填；fieldref 兼容 fieldPath 与 fieldpath。
+  # vars:
+  #   - name: <string>
+  #     objref:
+  #       apiVersion: <string>
+  #       group: <string>
+  #       version: <string>
+  #       kind: <string>
+  #       name: <string>          # 必填非空
+  #       namespace: <string>
+  #     fieldref:                 # 可选
+  #       fieldPath: <string>     # 或 fieldpath，输出统一为 fieldPath
+
+  # sortOptions 可选；order 枚举 legacy / fifo（大小写不敏感归一化）。
+  # sortOptions:
+  #   order: <string>
+  #   legacySortOptions:
+  #     orderFirst:
+  #       - <string>
+  #     orderLast:
+  #       - <string>
+
+  # 字符串列表字段：resources、components、crds、bases、configurations、generators、transformers、validators
+  # 均为可选非空 string 数组；元素为非空字符串，内容不解析。
+  # resources:
+  #   - <string>
+  # components:
+  #   - <string>
+  # crds:
+  #   - <string>
+  # bases:
+  #   - <string>
+  # configurations:
+  #   - <string>
+  # generators:
+  #   - <string>
+  # transformers:
+  #   - <string>
+  # validators:
+  #   - <string>
+
+  # configMapGenerator 可选，ConfigMapArgs 数组；name 必填，behavior 枚举 create / replace / merge。
+  # configMapGenerator:
+  #   - name: <string>
+  #     namespace: <string>
+  #     behavior: <string>
+  #     literals:                 # 可选，string 数组
+  #       - <string>
+  #     files:                    # 可选，string 数组
+  #       - <string>
+  #     envs:                     # 可选，string 数组
+  #       - <string>
+  #     env: <string>             # 可选，旧版单数形式
+  #     options:                  # 可选，GeneratorOptions
+  #       labels:
+  #         <string>: <string>
+  #       annotations:
+  #         <string>: <string>
+  #       disableNameSuffixHash: <boolean>
+  #       immutable: <boolean>
+
+  # secretGenerator 可选，SecretArgs 数组；name 必填，behavior 枚举 create / replace / merge，type 不限制取值。
+  # secretGenerator:
+  #   - name: <string>
+  #     namespace: <string>
+  #     behavior: <string>
+  #     literals:
+  #       - <string>
+  #     files:
+  #       - <string>
+  #     envs:
+  #       - <string>
+  #     env: <string>
+  #     type: <string>
+  #     options:
+  #       labels:
+  #         <string>: <string>
+  #       annotations:
+  #         <string>: <string>
+  #       disableNameSuffixHash: <boolean>
+  #       immutable: <boolean>
+
+  # helmGlobals 可选；chartHome、configHome 为可选非空字符串。
+  # helmGlobals:
+  #   chartHome: <string>
+  #   configHome: <string>
+
+  # helmCharts 可选，HelmChart 数组；name 必填，valuesMerge 枚举 merge / override / replace。
+  # helmCharts:
+  #   - name: <string>
+  #     repo: <string>
+  #     version: <string>
+  #     releaseName: <string>
+  #     namespace: <string>
+  #     valuesFile: <string>
+  #     additionalValuesFiles:
+  #       - <string>
+  #     valuesInline:             # 可选，任意值映射
+  #       <string>: <any>
+  #     valuesMerge: <string>
+  #     includeCRDs: <boolean>
+  #     skipHooks: <boolean>
+  #     skipTests: <boolean>
+  #     apiVersions:
+  #       - <string>
+  #     nameTemplate: <string>
+  #     kubeVersion: <string>
+  #     debug: <boolean>
+  #     devel: <boolean>
+
+  # generatorOptions 可选，全局 GeneratorOptions。
+  # generatorOptions:
+  #   labels:
+  #     <string>: <string>
+  #   annotations:
+  #     <string>: <string>
+  #   disableNameSuffixHash: <boolean>
+  #   immutable: <boolean>
+
+  # buildMetadata 可选，string 数组；枚举 managedByLabel / originAnnotations / transformerAnnotations。
+  # buildMetadata:
+  #   - <string>
+
+# Kustomization 最小示例
+# 去掉行首的注释后放入 values.yaml。
+# Kustomization:
+#   namePrefix: demo-
+#   namespace: demo
+#   resources:
+#     - resources/deployment.yaml
+#     - resources/service.yaml
+
+# Kustomization 完整示例
+# Kustomization:
+#   metadata:
+#     name: demo-root
+#     namespace: default
+#     labels:
+#       app.kubernetes.io/part-of: demo
+#     annotations:
+#       example.com/owner: platform
+#   openapi:
+#     path: openapi/schema.json
+#   namePrefix: demo-
+#   nameSuffix: -dev
+#   namespace: demo
+#   commonLabels:
+#     app.kubernetes.io/managed-by: kustomize
+#   labels:
+#     - pairs:
+#         app.kubernetes.io/name: demo
+#         tier: web
+#       includeSelectors: true
+#       includeTemplates: true
+#       includeVolumeClaimTemplates: true
+#       fields:
+#         - group: apps
+#           version: v1
+#           kind: Deployment
+#           path: spec/template/metadata/labels
+#           create: true
+#   commonAnnotations:
+#     example.com/deployed-by: kube-chart
+#   patchesStrategicMerge:
+#     - patches/replicas.yaml
+#   patchesJson6902:
+#     - target:
+#         group: apps
+#         version: v1
+#         kind: Deployment
+#         name: web
+#         namespace: default
+#       path: patches/json6902.yaml
+#   patches:
+#     - path: patches/strategic-merge.yaml
+#       target:
+#         group: apps
+#         version: v1
+#         kind: Deployment
+#         name: web
+#         labelSelector: app.kubernetes.io/name=demo
+#         annotationSelector: example.com/patch=enabled
+#       options:
+#         allowNameChange: false
+#         allowKindChange: false
+#     - patch: |-
+#         - op: add
+#           path: /metadata/annotations/example.com~1inline
+#           value: "true"
+#       target:
+#         kind: Service
+#         name: web
+#   images:
+#     - name: nginx
+#       newName: registry.example.com/library/nginx
+#       newTag: "1.27.0"
+#     - name: alpine
+#       digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+#   replacements:
+#     - path: replacements/name.yaml
+#     - source:
+#         kind: ConfigMap
+#         name: legacy-config
+#         fieldPath: metadata.name
+#       targets:
+#         - select:
+#             kind: Deployment
+#             name: web
+#           reject:
+#             - kind: Deployment
+#               name: web-canary
+#           fieldPaths:
+#             - spec.template.metadata.annotations.example\.com/legacy-config
+#           options:
+#             create: true
+#     - sourceValue: "500m"
+#       targets:
+#         - select:
+#             kind: Deployment
+#             name: web
+#           fieldPaths:
+#             - spec.template.spec.containers.[name=web].resources.limits.cpu
+#           options:
+#             create: true
+#   replicas:
+#     - name: web
+#       count: 3
+#   vars:
+#     - name: SERVICE_NAME
+#       objref:
+#         apiVersion: v1
+#         kind: Service
+#         name: web
+#       fieldref:
+#         fieldPath: metadata.name
+#   sortOptions:
+#     order: legacy
+#     legacySortOptions:
+#       orderFirst:
+#         - Namespace
+#       orderLast:
+#         - Deployment
+#   resources:
+#     - resources/deployment.yaml
+#     - resources/service.yaml
+#     - resources/configmap.yaml
+#   components:
+#     - components/observability
+#   crds:
+#     - crds/widget-crd.yaml
+#   bases:
+#     - bases/legacy
+#   configMapGenerator:
+#     - name: app-config
+#       namespace: default
+#       behavior: create
+#       literals:
+#         - LOG_LEVEL=info
+#       files:
+#         - app.properties=config/app.properties
+#       envs:
+#         - config/app.env
+#       options:
+#         labels:
+#           app.kubernetes.io/name: demo
+#         annotations:
+#           example.com/generated: "true"
+#         disableNameSuffixHash: true
+#         immutable: true
+#   secretGenerator:
+#     - name: app-secret
+#       namespace: default
+#       behavior: create
+#       literals:
+#         - API_TOKEN=change-me
+#       files:
+#         - app.properties=config/app.properties
+#       envs:
+#         - secret/app.env
+#       type: Opaque
+#       options:
+#         labels:
+#           app.kubernetes.io/name: demo
+#         annotations:
+#           example.com/generated: "true"
+#         disableNameSuffixHash: true
+#         immutable: false
+#   helmGlobals:
+#     chartHome: charts
+#     configHome: .helm
+#   helmCharts:
+#     - name: demo-chart
+#       repo: https://charts.example.com
+#       version: 1.2.3
+#       releaseName: demo
+#       namespace: demo
+#       valuesFile: values/demo-chart.yaml
+#       additionalValuesFiles:
+#         - values/demo-chart-extra.yaml
+#       valuesInline:
+#         replicaCount: 2
+#         service:
+#           type: ClusterIP
+#       valuesMerge: merge
+#       includeCRDs: true
+#       skipHooks: true
+#       skipTests: true
+#       apiVersions:
+#         - monitoring.coreos.com/v1
+#       kubeVersion: v1.36.0
+#       debug: false
+#       devel: false
+#   generatorOptions:
+#     labels:
+#       app.kubernetes.io/managed-by: kustomize
+#     annotations:
+#       example.com/generated-by: kustomize
+#     disableNameSuffixHash: false
+#     immutable: false
+#   configurations:
+#     - configurations/transformer-config.yaml
+#   generators:
+#     - generators/extra-configmap.yaml
+#   transformers:
+#     - transformers/annotations.yaml
+#   validators:
+#     - validators/annotations-validator.yaml
+#   buildMetadata:
+#     - managedByLabel
+#     - originAnnotations
+#     - transformerAnnotations
+
+# nameTemplate 片段示例（模板支持输出；Helm 4 下与 kustomize 生成的 release 参数存在冲突）
+# Kustomization:
+#   helmGlobals:
+#     chartHome: charts
+#   helmCharts:
+#     - name: demo-chart
+#       nameTemplate: "{{ .Chart.Name }}"
+#       valuesInline:
+#         replicaCount: 1

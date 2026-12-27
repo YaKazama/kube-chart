@@ -1950,3 +1950,24 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `files` 必填非空 map；键作为 ConfigMap 数据键（对应挂载的 nginx 文件名，如 `nginx.conf`、`default.conf`），值为传给 `nginx-config.config` 的配置上下文；键需符合 ConfigMap 数据键规则且不含 `/`，`conf.d` 等目录位置由 Volume 挂载决定。
 - 每个 `files` 条目渲染后写入 `data`，值为对应上下文生成的完整 nginx 配置文本；模板固定输出 `apiVersion: v1` 与 `kind: ConfigMap`，不输出文档分隔符或 `enabled` 字段。
 - `custom` 按所在作用域原样追加；未定义字段忽略，必填缺失或类型/枚举/格式非法时中断渲染。
+
+## `kustomize.kustomization`
+
+[`Kustomization.yaml`](kustomize/Kustomization.yaml) 是 `kustomize.kustomization` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把 Kustomize 字段放在 `.Values.Kustomization` 后调用：
+
+```gotemplate
+{{- include "kustomize.kustomization" .Values.Kustomization -}}
+```
+
+### 注意事项
+
+- 输出单个 `kustomize.config.k8s.io/v1beta1` `Kustomization`；固定输出 `apiVersion` 与 `kind`，字段全部平铺顶层，无 `spec` 包装；输入中的 `apiVersion`、`kind` 与未定义字段忽略。
+- 顶层字段顺序固定为 `metadata → openapi → namePrefix → nameSuffix → namespace → commonLabels → labels → commonAnnotations → patchesStrategicMerge → patchesJson6902 → patches → images → replacements → replicas → vars → sortOptions → resources → components → crds → bases → configMapGenerator → secretGenerator → helmGlobals → helmCharts → generatorOptions → configurations → generators → transformers → validators → buildMetadata`；缺失、空字符串与空集合字段省略。
+- `metadata` 仅支持 `name`、`namespace`、`labels`、`annotations`，不要求 `name`；`openapi` 仅在 `path` 与 `version` 中二选一；`vars[].fieldref` 兼容 `fieldPath` 与 `fieldpath`，输出统一为 `fieldPath`。
+- 顶层与各 Definitions 子结构中的必填、互斥、枚举、boolean 与整数规则按模板契约执行；`bases`、`commonLabels`、`patchesJson6902`、`patchesStrategicMerge`、`vars` 原样支持且不自动迁移，`imageTags`、`helmChartInflationGenerator` 不支持。
+- 只做 values 投影与字段级校验，不校验路径、URL、文件、镜像、正则与 fieldPath 是否存在，不解析 patch、KV、内联 KRM、OpenAPI 或 Helm values 内容，不模拟 `kustomize build` 运行期语义，也不注入 kustomize 默认值。
+- `helmCharts` 需要 `kustomize build --enable-helm`；`crds` 按 kustomize 实际要求接收 OpenAPI definition map 路径；`nameTemplate` 在 Helm 4 下与 kustomize 生成的 release 参数存在冲突，模板只透传字段。

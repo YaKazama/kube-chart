@@ -54,3 +54,10 @@
 - [stream proxy 模块](https://nginx.org/en/docs/stream/ngx_stream_proxy_module.html)
 - 模板：`nginx-config.config`、`nginx-config.configMap`、`nginx-config.main`、`nginx-config.events`、`nginx-config.http`、`nginx-config.stream`、`nginx-config.mail` 及 `nginx-config.definitions.*`
 - 结构参考与示例：[`examples/nginx-config/ConfigMap.yaml`](../../examples/nginx-config/ConfigMap.yaml)
+
+## kustomize
+
+- [Kustomize Kustomization 参考](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/)
+- [Kustomize 内置生成器与转换器参考](https://kubectl.docs.kubernetes.io/references/kustomize/builtins/)
+- 模板：`kustomize.kustomization` 及 `kustomize.definitions.*`
+- 结构参考与示例：[`examples/kustomize/Kustomization.yaml`](../../examples/kustomize/Kustomization.yaml)
