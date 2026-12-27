@@ -6,7 +6,8 @@
 #   {{- include "discovery.endpointSlice" . -}}
 #
 # 取值顺序由 base.get 统一维护：上下文自身 > .Context > .Values > .Values.global；
-# 同一数据源内：非空 `<key>Alias` > `<key>`，空别名回退规范键，别名不跨数据源。
+# 同一数据源内：`_alias` 映射表项 > 非空 `<key>Alias` > `<key>`，空别名回退规范键，别名不跨数据源。
+# `_alias` 声明在数据源根（对象 map）内，键为相对该根的规范点分路径，值为候选路径 `<path>` 或列表 `[<path>, ...]`，候选按顺序取首个非空值且单跳解析。
 #
 # 本文件把字段集中在 `.Values.EndpointSlice`；它们都可以原样上提到 `.Values`
 # 或 `.Values.global`（见下方两节），优先级更低，因此 `.Values` 中的字段

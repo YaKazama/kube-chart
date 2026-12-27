@@ -1,0 +1,87 @@
+# 方案 1 示例（已确认）：base.get 的 _alias 别名映射表
+#
+# 规则回顾：
+#   - 数据源优先级不变：上下文自身 > .Context > .Values > .Values.global。
+#   - 同一数据源内取值顺序：_alias 映射表 > 同级 <叶子>Alias > 规范键。
+#   - _alias 只在声明它的对象（数据源根）内生效；键与候选路径都相对该对象。
+#   - 候选为 string 或 string 列表，按顺序取首个非空值；全部未命中则回退 <叶子>Alias，再回退规范键。
+#   - 候选路径按字面读取（单跳），不再查 _alias，也不派生 <叶子>Alias。
+#   - 本示例中资源字段位于 .Values.Deployment，通过 Context 注入（与 examples/k8s/Deployment.yaml 一致）。
+
+Deployment:
+  # ---------------------------------------------------------------------------
+  # 1) 资源根对象（数据源根 = .Context = .Values.Deployment）
+  # ---------------------------------------------------------------------------
+  _alias:
+    # 单候选：规范键 name 改为读取 releaseName
+    name: releaseName
+    # 多候选：按顺序取首个非空，desiredReplicas 缺失或为空时继续取 scale.replicas
+    replicas:
+      - desiredReplicas
+      - scale.replicas
+    # 跨父级候选：labels 读取 specDefaults.commonLabels（相对本数据源根）
+    labels: specDefaults.commonLabels
+    # 候选路径不存在（pendingSeconds 未定义）→ 回退 <叶子>Alias，再回退规范键
+    minReadySeconds: pendingSeconds
+
+  releaseName: demo
+  desiredReplicas: 3
+  specDefaults:
+    commonLabels:
+      app: demo
+
+  # 同源优先级：_alias > <叶子>Alias > 规范键。
+  # 此时 replicas 取 desiredReplicas = 3；replicasAlias 与 replicas 均不生效。
+  replicasAlias: 5
+  replicas: 4
+
+  # _alias 候选路径不存在 → 回退 minReadySecondsAlias = 15；规范键 minReadySeconds = 30 不生效。
+  minReadySecondsAlias: 15
+  minReadySeconds: 30
+
+  # ---------------------------------------------------------------------------
+  # 2) 容器对象（容器 map 自身是 definitions.container 的数据源根）
+  #    深层对象必须在自己的 map 内声明 _alias。
+  # ---------------------------------------------------------------------------
+  containers:
+    - name: app
+      _alias:
+        image: imageRef
+        imagePullPolicy: pullPolicy
+      imageRef: registry.example.com/nginx:1.27
+      pullPolicy: Always
+
+      # 同源优先级：_alias > imageAlias > image
+      # 结果：image = registry.example.com/nginx:1.27
+      imageAlias: docker.io/library/nginx:latest
+      image: nginx
+
+      # 3) 嵌套对象（probe map 自身是 definitions.probe 的数据源根）
+      #    probe 模板不接收 .Values / .Context，只能读取本 map 内的 _alias。
+      livenessProbe:
+        _alias:
+          httpGet: httpCheck
+        httpCheck:
+          path: /healthz
+          port: 8080
+        # 结果：livenessProbe.httpGet = { path: /healthz, port: 8080 }
+        # httpCheck 作为候选源字段被模板忽略，不输出。
+
+      # 4) 嵌套对象（resources map 自身是 definitions.resourceRequirements 的数据源根）
+      resources:
+        _alias:
+          limits: quota.limits
+          requests: quota.requests
+        quota:
+          limits:
+            cpu: "500m"
+            memory: 256Mi
+          requests:
+            cpu: "100m"
+            memory: 128Mi
+        # 结果：resources.limits/requests 取自 quota.limits/quota.requests；quota 不输出。
+
+    - name: sidecar
+      # 未声明 _alias：image 只按 imageAlias > image 取值
+      imageAlias: registry.example.com/sidecar:1.0
+      image: sidecar

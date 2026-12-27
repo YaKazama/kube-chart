@@ -3,11 +3,13 @@
 
   行为:
     - 按 上下文自身 > .Context > .Values > .Values.global 的优先级取值。
-    - 每个数据源内部，非空同级 <叶子>Alias 先于规范键生效，空别名回退规范键；别名不跨数据源。
+    - 每个数据源内部，按 _alias 映射表项 > 非空同级 <叶子>Alias > 规范键的顺序取值；_alias 表项候选全部为空或缺失时回退 <叶子>Alias，再回退规范键；别名不跨数据源。
+    - _alias 是数据源根上的保留键（读取其自身或其内部路径时不派生隐式别名），键为相对该数据源的规范点分路径，值为候选路径 string 或 string 列表；候选按顺序单跳解析，不再套用 _alias 或派生 <叶子>Alias。
+    - 映射表或表项非法（非 map、非 string/list、空字符串、空列表、非法路径）时立即中断；_alias 仅作用于当前数据源，不跨调用链透传。
     - 标量取首个非空值（显式 null 视为空）；Map 和 slice 按合并模式跨数据源合并，并支持必填校验与类型转换。
     - basic 分支的整数值 float64 以十进制整数文本序列化，避免科学计数法；其他标量保持 YAML 序列化。
     - allowEmpty 为 false 时，去除首尾空白后为空的 string 叶子值按未命中处理并记录；遍历结束后仅记录到显式空字符串而最终无值时中断。
-    - 调试模式输出取值过程。
+    - 调试模式输出取值过程，包含 _alias 命中项、候选序号与最终命中数据源。
 
   合并模式:
     - Map: "left"(默认) 保留高优先级值并由低优先级补缺；"right" 由低优先级覆盖高优先级。
@@ -107,7 +109,7 @@
   {{- $leaf := mustLast $keys }}
   {{- $parentKeys := mustInitial $keys }}
   {{- $aliasKey := printf "%sAlias" $leaf }}
-  {{- $aliasEnabled := and $alias (not (hasSuffix "Alias" $leaf)) }}
+  {{- $aliasEnabled := and $alias (not (hasSuffix "Alias" $leaf)) (not (has "_alias" $keys)) }}
 
   {{- if $debug }}
     {{- printf "DEBUG[base.get]: keyPath='%s', keys='%v', aliasKey='%s', aliasEnabled='%v', type='%s', empty='%v', required='%v', alias='%v', mergeMode='%s'\n" $keyPath $keys $aliasKey $aliasEnabled $type $empty $required $alias $mergeMode }}
@@ -141,6 +143,60 @@
     {{- if $done }}
       {{- continue }}
     {{- end }}
+    {{- $source := . }}
+    {{- $aliasTableSeen := and $aliasEnabled (kindIs "map" $source) (hasKey $source "_alias") }}
+    {{- $explicitAliasHit := false }}
+    {{- $explicitAliasVal := "" }}
+    {{- $explicitAliasIndex := 0 }}
+
+    {{- /* 6.0 解析数据源根上的 _alias 映射表项（先于同级 <叶子>Alias） */}}
+    {{- if $aliasTableSeen }}
+      {{- $aliasTable := get $source "_alias" }}
+      {{- if not (kindIs "map" $aliasTable) }}
+        {{- fail (printf "[base.get] _alias: expected map type, got '%v' (kind: %s)" $aliasTable (kindOf $aliasTable)) }}
+      {{- end }}
+      {{- if hasKey $aliasTable $keyPath }}
+        {{- $entry := get $aliasTable $keyPath }}
+        {{- if not (or (kindIs "string" $entry) (kindIs "slice" $entry)) }}
+          {{- fail (printf "[base.get] _alias['%s']: expected string or string list, got '%v' (kind: %s)" $keyPath $entry (kindOf $entry)) }}
+        {{- end }}
+        {{- $candidates := ternary (list $entry) $entry (kindIs "string" $entry) }}
+        {{- if eq (len $candidates) 0 }}
+          {{- fail (printf "[base.get] _alias['%s']: candidate list must not be empty" $keyPath) }}
+        {{- end }}
+        {{- range $i, $candidate := $candidates }}
+          {{- if not (kindIs "string" $candidate) }}
+            {{- fail (printf "[base.get] _alias['%s']: candidate must be string, got '%v' (kind: %s)" $keyPath $candidate (kindOf $candidate)) }}
+          {{- end }}
+          {{- $candidateKeys := splitList "." $candidate }}
+          {{- if or (ne (trim $candidate) $candidate) (has "" $candidateKeys) }}
+            {{- fail (printf "[base.get] _alias['%s']: invalid candidate path '%s'" $keyPath $candidate) }}
+          {{- end }}
+          {{- if $explicitAliasHit }}
+            {{- continue }}
+          {{- end }}
+          {{- $candidateParent := $source }}
+          {{- range $ck := mustInitial $candidateKeys }}
+            {{- if kindIs "map" $candidateParent }}
+              {{- $candidateParent = get $candidateParent $ck }}
+            {{- else }}
+              {{- $candidateParent = dict }}
+            {{- end }}
+          {{- end }}
+          {{- $candidateLeaf := mustLast $candidateKeys }}
+          {{- if and (kindIs "map" $candidateParent) (hasKey $candidateParent $candidateLeaf) }}
+            {{- $cv := get $candidateParent $candidateLeaf }}
+            {{- if and $empty (kindIs "string" $cv) (eq (trim $cv) "") }}
+              {{- $emptyStringSeen = true }}
+            {{- else if not (or (kindIs "invalid" $cv) (and (kindIs "string" $cv) (eq $cv "")) (and (or (kindIs "map" $cv) (kindIs "slice" $cv)) (eq (len $cv) 0))) }}
+              {{- $explicitAliasHit = true }}
+              {{- $explicitAliasVal = $cv }}
+              {{- $explicitAliasIndex = add $i 1 }}
+            {{- end }}
+          {{- end }}
+        {{- end }}
+      {{- end }}
+    {{- end }}
 
     {{- /* 6.1 定位叶子父级 Map */}}
     {{- $parent := . }}
@@ -159,12 +215,15 @@
       {{- end }}
     {{- end }}
 
-    {{- /* 6.2 取同级有效值: 非空别名优先，否则规范键 */}}
+    {{- /* 6.2 取同级有效值: _alias 表项优先，其次非空 <叶子>Alias，否则规范键 */}}
     {{- $canonicalVal := "" }}
     {{- $aliasVal := "" }}
     {{- $val := "" }}
     {{- $found := false }}
-    {{- if and (not $isMissing) (kindIs "map" $parent) }}
+    {{- if $explicitAliasHit }}
+      {{- $found = true }}
+      {{- $val = $explicitAliasVal }}
+    {{- else if and (not $isMissing) (kindIs "map" $parent) }}
       {{- if and $aliasEnabled (hasKey $parent $aliasKey) }}
         {{- $aliasVal = get $parent $aliasKey }}
         {{- if and $empty (kindIs "string" $aliasVal) (eq (trim $aliasVal) "") }}
@@ -195,6 +254,9 @@
     {{- end }}
 
     {{- if $debug }}
+      {{- if $aliasTableSeen }}
+        {{- printf "DEBUG[base.get]: _alias key='%s', hit='%v', candidateIndex='%d', source='%v'\n" $keyPath $explicitAliasHit $explicitAliasIndex $source }}
+      {{- end }}
       {{- printf "DEBUG[base.get]: source='%v', alias='%v', canonical='%v', effective='%v' (kind='%s')\n" . $aliasVal $canonicalVal $val (kindOf $val) }}
     {{- end }}
 

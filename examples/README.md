@@ -4,7 +4,17 @@
 
 ## 公共说明
 
-- 取值顺序由 `base.get` 统一维护：上下文自身 > `.Context` > `.Values` > `.Values.global`；同一数据源内，非空 `<key>Alias` 先于 `<key>`，空别名回退规范键，别名不跨数据源。因此任意字段都可放在 `.Values` 或 `.Values.global`，只是优先级更低。
+- 取值顺序由 `base.get` 统一维护：上下文自身 > `.Context` > `.Values` > `.Values.global`；同一数据源内，`_alias` 映射表项 > 非空 `<key>Alias` > `<key>`，空别名回退规范键，别名不跨数据源。`_alias` 声明在数据源根（对象 map）内，键为相对该根的规范点分路径，值为候选路径 `<path>` 或列表 `[<path>, ...]`，候选按顺序取首个非空值且单跳解析。因此任意字段都可放在 `.Values` 或 `.Values.global`，只是优先级更低。
+
+```yaml
+# 资源根或容器等对象 map 内声明显式别名：name 优先读取 releaseName；replicas 依次尝试 desiredReplicas、scale.replicas。
+_alias:
+  name: releaseName
+  replicas:
+    - desiredReplicas
+    - scale.replicas
+```
+
 - 结构参考文件只声明每个键的可用类型（如 `<string>`、`<integer>`、`"<string | object>"`），不写具体取值，因此不能直接作为 values 渲染；渲染验证使用等价的具体取值。
 - 注释按统一约定描述：值位置写类型；抽象字符串或数组用 `<占位> [可选占位]`，并写明分隔符、枚举与示例；校验只写结论（如 RFC1035、≤ 63），不写正则。
 - 所有 boolean 字段遵循统一规则：接受原生 boolean 或任意大小写字符串 `true` / `false`，归一化为小写布尔值；显式 `false` 也输出；缺失、`null`、空字符串与仅空白字符串视为未设置并省略；其他取值、类型或非法字符串中断。
@@ -417,7 +427,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 ### 注意事项
 
 - 支持两种调用形态：完整上下文 `.`（服务字段位于上下文自身或 `.Context`），以及服务字段 map 直接作为 `.`。
-- `.Context` 存在时，非空 `.Context.service` 覆盖合并进 `.Context` 深拷贝并写回根上下文的 `Context` 键；同名键由 `service` 覆盖，嵌套 map 递归合并；`serviceAlias` 非空时优先于 `service`；缺失或为空不合并，存在但不是 map 时中断。
+- `.Context` 存在时，非空 `.Context.service` 覆盖合并进 `.Context` 深拷贝并写回根上下文的 `Context` 键；同名键由 `service` 覆盖，嵌套 map 递归合并；`_alias` 表项优先于 `serviceAlias`，`serviceAlias` 优先于 `service`；缺失或为空不合并，存在但不是 map 时中断。
 - 合并只替换根上下文的 `Context` 键，不修改来源 `.Context` 对象与 `.Values`；归一化后保留的 `service` 子键与无关字段不进入输出。
 - `name` 与 `fullname` 至少提供一个；`namespace` 缺失时输出 `default`；仅使用 `generateName` 时必须提供非空 `labels` 或启用 `helmLabels`。
 - `spec` 委托 `core.serviceSpec` 渲染。该子模板尚未实现，调用 `core.service` 会在 `include` 处中断；本文件只说明父模板契约与失败边界，不宣称真实子模板集成可用。
@@ -915,7 +925,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `metadata.name` 必填：`fullname` 与 `name` 均缺失或为空时中断；仅提供 `generateName` 无法渲染。名称按 RFC1035 标签校验，大写转为小写，下划线中断；PodDisruptionBudget 为命名空间级资源，`namespace` 缺失时输出 `default`。
 - `maxUnavailable` 与 `minAvailable` 为 IntOrString，恰好设置一个：两者皆缺失（含 `null` 或空字符串）时中断；两者同时设置时中断，不按官方顺序静默取其一。
 - IntOrString 接受非负整数或 `0%`–`100%` 的整数百分比，含纯整数字符串写法（如 `"3"`）；负数、超过 `100%` 的百分比、小数与其他文本中断。数字输出为 integer，百分比保留原文本，省略时不补 API 默认值。
-- `selector` 缺失、为 `null` 或为空字符串时不输出；非 object 类型中断。空对象语义仅对调用方上下文直接提供的 `selector: {}` 生效，输出空选择器表示选择命名空间内全部 Pod；仅置于 `.Values` 或通过 `selectorAlias` 提供的空对象视为未设置，不输出该字段。
+- `selector` 缺失、为 `null` 或为空字符串时不输出；非 object 类型中断。空对象语义仅对调用方上下文直接提供的 `selector: {}` 生效，输出空选择器表示选择命名空间内全部 Pod；仅置于 `.Values` 或通过 `selectorAlias` / `_alias` 提供的空对象视为未设置，不输出该字段。
 - 非空 `selector` 委托 `definitions.labelSelector`，其 `matchLabels` 必填且不得为空；`matchExpressions` 支持字符串简写与原生对象，枚举为 `In`、`NotIn`、`Exists`、`DoesNotExist`。
 - `unhealthyPodEvictionPolicy` 缺失、为 `null` 或为空字符串时不输出，由 API 采用 `IfHealthyBudget` 默认行为；输入大小写不敏感地归一化为 `AlwaysAllow` 或 `IfHealthyBudget`（输出官方拼写），其他取值与非 string 标量中断，失败信息列出允许值。
 - 输出顺序为 `apiVersion → kind → metadata → spec`；`metadata` 内固定为 `annotations → generateName → labels → name → namespace`；`spec` 内固定为 `maxUnavailable → minAvailable → selector → unhealthyPodEvictionPolicy`；`selector` 内为 `matchExpressions → matchLabels`；不输出 `status`。
@@ -983,7 +993,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 - 一次输出 `ServiceAccount`、`ClusterRole`、`ClusterRoleBinding` 三个 YAML 文档，固定顺序、文档间以 `---` 分隔、首尾不输出 `---`；各资源 `apiVersion`、`kind` 固定，输入被忽略。
 - 顶层形态使用扁平输入：ObjectMeta 通用字段与 `serviceAccount`、`role`、`roleBinding` 三个 map 同层书写，不需要 `metadata` 外层包装；子 map 缺失、`null` 或空对象 `{}` 按空 map 处理，非 object 类型时中断。
-- 顶层通用元数据作为三个子 map 的继承默认值，按 `base.get` 四层来源与同级 `<key>Alias` 优先级解析；子 map 显式字段覆盖顶层继承值，`labels` / `annotations` 按子 map 键覆盖同名键并合并其余键；顶层 `name` / `fullname` 通过 `$roleName` 影响缺省 ClusterRole 与 ClusterRoleBinding 名称；渲染不修改调用方上下文。
+- 顶层通用元数据作为三个子 map 的继承默认值，按 `base.get` 四层来源与 `_alias` > 同级 `<key>Alias` 优先级解析；子 map 显式字段覆盖顶层继承值，`labels` / `annotations` 按子 map 键覆盖同名键并合并其余键；顶层 `name` / `fullname` 通过 `$roleName` 影响缺省 ClusterRole 与 ClusterRoleBinding 名称；渲染不修改调用方上下文。
 - `serviceAccount` 委托 `core.serviceAccount`：显式提供 `name` / `fullname` 时不追加后缀；否则由顶层名称推导并追加 `-cluster` 后缀（追加后仍须满足 RFC1035 标签，≤ 63）；`$saName` 同时写入 `ServiceAccount.metadata.name` 与 `subjects`。
 - 统一 namespace 优先级为 `serviceAccount.namespace` > 顶层继承 `namespace` > `default`；仅 `ServiceAccount` 与 subjects 使用，`ClusterRole` 与 `ClusterRoleBinding` 严禁输出 `namespace`，输入被忽略。
 - `role` 委托 `rbac.clusterRole`：显式 `name` / `fullname` 覆盖顶层继承名称；未显式指定时取顶层名称作为 `$roleName`；`ClusterRoleBinding` 名称缺省等于 `$roleName`，显式值优先；`roleRef.name` 缺省取 `$roleName`。
@@ -1008,7 +1018,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 
 - 一次输出 `ServiceAccount`、`Role`、`RoleBinding` 三个 YAML 文档，固定顺序、文档间以 `---` 分隔、首尾不输出 `---`；各资源 `apiVersion`、`kind` 固定，输入被忽略。
 - 顶层形态使用扁平输入：ObjectMeta 通用字段与 `serviceAccount`、`role`、`roleBinding` 三个 map 同层书写，不需要 `metadata` 外层包装；子 map 缺失、`null` 或空对象 `{}` 按空 map 处理，非 object 类型时中断。
-- 顶层通用元数据作为三个子 map 的继承默认值，按 `base.get` 四层来源与同级 `<key>Alias` 优先级解析；子 map 显式字段覆盖顶层继承值，`labels` / `annotations` 按子 map 键覆盖同名键并合并其余键；顶层 `name` / `fullname` 通过 `$roleName` 影响缺省 Role 与 RoleBinding 名称；渲染不修改调用方上下文。
+- 顶层通用元数据作为三个子 map 的继承默认值，按 `base.get` 四层来源与 `_alias` > 同级 `<key>Alias` 优先级解析；子 map 显式字段覆盖顶层继承值，`labels` / `annotations` 按子 map 键覆盖同名键并合并其余键；顶层 `name` / `fullname` 通过 `$roleName` 影响缺省 Role 与 RoleBinding 名称；渲染不修改调用方上下文。
 - `serviceAccount` 委托 `core.serviceAccount`：显式提供 `name` / `fullname` 时不追加后缀；否则由顶层名称推导并追加 `-ns` 后缀（追加后仍须满足 RFC1035 标签，≤ 63）；`$saName` 同时写入 `ServiceAccount.metadata.name` 与 `subjects`。
 - 统一 namespace 优先级为 `serviceAccount.namespace` > 顶层继承 `namespace` > `default`，写入三个资源的 `metadata.namespace` 与 subjects；`role` 或 `roleBinding` 显式 `namespace` 标准化后与统一值不一致时中断报错。
 - `role` 委托 `rbac.role`：显式 `name` / `fullname` 覆盖顶层继承名称；未显式指定时取顶层名称作为 `$roleName`；`RoleBinding` 名称缺省等于 `$roleName`，显式值优先；`roleRef.name` 缺省取 `$roleName`。
@@ -1153,7 +1163,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `resource` 抽象字符串固定 2 段，资源在前、API group 在后；段间分隔符为一个或多个空格或逗号，两者等价且可混用，首尾空白忽略。
 - 抽象字符串的空段必须显式写成 `""` 或 `''`（两段均为空值允许）；非空段必须为不含空格或逗号的裸 token，非空段带单引号或双引号时中断；段数不是 2、存在未加引号的空段（如 `pods,`、`,apps`）或无法分割为 2 段时中断。
 - `GroupResource` 的 `group` 与 `resource` 均必填且为 string：缺失、`null` 或非 string 时中断；显式空字符串允许并渲染为 `""`；按 YAML 标量语义解码并去除首尾空白，空白值输出 `""`，非空值保留原文，两个字段始终以双引号标量输出；不校验名称格式与枚举。
-- `GroupResource` 字段取值遵循四层来源优先级（上下文自身 > `.Context` > `.Values` > `.Values.global`）与同名 `<字段>Alias` 规则：同源内非空别名优先、空别名回退规范键、别名不跨来源；显式空字符串不阻止回退到低优先级非空值，低优先级空字符串按未提供处理；全部来源无取值但直接上下文存在非 `null` 的规范键或同级别名时输出 `""`，否则按必填缺失中断。
+- `GroupResource` 字段取值遵循四层来源优先级（上下文自身 > `.Context` > `.Values` > `.Values.global`）与 `_alias` > 同名 `<字段>Alias` 规则：同源内先取 `_alias` 表项，再取非空别名、空别名回退规范键、别名不跨来源；显式空字符串不阻止回退到低优先级非空值，低优先级空字符串按未提供处理；全部来源无取值但直接上下文存在非 `null` 的规范键或同级别名时输出 `""`，否则按必填缺失中断。
 - 输出顺序为 `apiVersion → kind → metadata → spec`；`metadata` 内为 `annotations → generateName → labels → name` 且不含 `namespace`；`spec` 内为 `resource`，`resource` 内为 `group → resource`；不输出 `status`。
 
 ## `tencent.tke.serviceConfig.tkeServiceConfig`
