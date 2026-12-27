@@ -325,6 +325,13 @@ LOXILB:
   JWT_AUTH_PROFILE:
     # JWTAuthProfile issuer：必须以 http:// 或 https:// 开头
     ISSUER: '^https?://'
+TRAEFIK:
+  # Traefik CRD 时长字段 pattern：数字段可带 ns/us/µs/ms/s/m/h 单位，无单位视为秒
+  DURATION: '^([0-9]+(ns|us|µs|ms|s|m|h)?)+$'
+  # 从合法时长文本中逐段切分数字与可选单位，供 CEL 时长比较求和
+  DURATION_PART: '([0-9]+)(ns|us|µs|ms|s|m|h)?'
+  # Traefik CRD 状态码数组元素 pattern：三位状态码，可用逗号或连字符分隔组合
+  STATUS: '^([1-5][0-9]{2}[,-]?)+$'
 API_GROUP:
   GROUP_VERSION_DISCOVERY: "^(\\S+\\/\\S+) +([a-z0-9][a-z0-9.]*)$"
   SERVER_ADDRESS_BY_CLIENT_CIDR: "^((?:[0-9]{1,3}\\.){3}[0-9]{1,3}(?:/\\d{1,2})?)\\s+(\\S+)$"

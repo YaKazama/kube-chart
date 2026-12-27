@@ -1,0 +1,144 @@
+# kube-chart / examples / traefik/IngressRouteTCP.yaml
+# `traefik.tcp.ingressRouteTCP` 的 values 结构参考。文件末尾有可复制的示例。
+# Traefik IngressRouteTCP（traefik.io/v1alpha1）
+# https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/kubernetes/crd/tcp/ingressroutetcp/
+#
+# 在父 Chart 中用局部上下文调用模板，保留 .Values、.Chart 和 .Release。
+#   {{- $ctx := omit . "Context" -}}
+#   {{- $_ := set $ctx "Context" .Values.IngressRouteTCP -}}
+#   {{- include "traefik.tcp.ingressRouteTCP" $ctx -}}
+#
+# 模板自动生成 apiVersion 和 kind。ObjectMeta 字段与 entryPoints、ingressClassName、routes、tls 同层书写，
+# 不需要 metadata 或 spec 外层键；status 与未定义字段忽略。
+# IngressRouteTCP 为命名空间级资源，metadata 输出 namespace（缺失时默认 default）。
+# 全部字段只接受 CRD 原生结构（原生标量、数组、map），不提供字符串简写；spec 无有效字段时中断，不注入 API 默认值。
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+IngressRouteTCP:
+  # 通常填写 name。fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name。
+  # fullname: <string>
+  name: <string>
+  namespace: <string>             # 可选，默认 default
+  labels:                         # 可选，标签值必须为字符串
+    <string>: <string>
+  # helmLabels: <boolean>         # 可选，添加 Helm 标准标签
+  # justNameLabel: <boolean>      # 可选，仅输出 name 标签
+  annotations:                    # 可选，注解值必须为字符串；metadata.annotations 原样输出
+    <string>: <string>
+
+  # -------------------------------------------------------------------------
+  # Spec 字段（与 ObjectMeta 同层扁平书写）
+  # -------------------------------------------------------------------------
+  # routes 为必填；其余字段可选，不注入 API 默认值。
+  # entryPoints 可选，string 数组；API 默认 all，不注入；要绑定的 entry point 名称列表；entry point 需在静态配置中定义。
+  # entryPoints:
+  #   - <string>
+  # ingressClassName 可选，string；IngressClass 集群资源的名称。
+  # ingressClassName: <string>
+  # routes 必填，object 数组；TCP 路由配置。
+  routes:
+    # match 必填，string；路由器的匹配规则。
+    - match: <string>
+      # middlewares 可选，object 数组；对 Traefik 资源的通用引用。
+      # middlewares:
+      #   name 必填，string；所引用 Traefik 资源的名称。
+      #   - name: <string>
+      #     namespace 可选，string；所引用 Traefik 资源所在命名空间。
+      #     namespace: <string>
+      # priority 可选，integer；最大值 9223372036854775000；整数字符串与原生 int64 按原值校验并输出，保持 int64 精度；路由器的优先级。
+      # priority: <integer>
+      # services 可选，object 数组；代理流量到上游的 TCP 服务定义。
+      # services:
+      #   name 必填，string；所引用 Kubernetes Service 的名称。
+      #   - name: <string>
+      #     namespace 可选，string；所引用 Kubernetes Service 所在命名空间。
+      #     namespace: <string>
+      #     nativeLB 可选，boolean；创建负载均衡时，NativeLB 决定 LB 后端直接使用 Pod IP，还是仅使用 Kubernetes Service 的 clusterIP；Kubernetes Service 自身负责到 Pod 的负载均衡。默认 false。
+      #     nativeLB: <boolean>
+      #     nodePortLB 可选，boolean；创建负载均衡时，当 Service 类型为 NodePort 时，NodePortLB 决定 LB 后端是否直接使用节点内网 IP 的 nodePort。适用于 Traefik 运行在集群外但与节点同网络的场景。默认 false。
+      #     nodePortLB: <boolean>
+      #     port 必填，integer 或 string（IntOrString）；Kubernetes Service 的端口，可引用命名端口。
+      #     port: <integer | string>
+      #     proxyProtocol 可选，object；PROXY protocol 配置。已弃用：未来 API 版本不再支持，请改用 serversTransport 配置 ProxyProtocol。
+      #     proxyProtocol:
+      #       version 可选，integer；闭区间 1-2；使用的 PROXY Protocol 版本。
+      #       version: <integer>
+      #     serversTransport 可选，string；要使用的 ServersTransportTCP 资源名称，用于配置 Traefik 与服务器之间的传输；只能用于 Kubernetes Service。
+      #     serversTransport: <string>
+      #     terminationDelay 可选，integer；对端关闭写能力后，代理等待关闭读能力从而完全终止连接的截止时间。单位为毫秒，默认 100；负值表示无限期（读能力永不关闭）。已弃用：未来 API 版本不再支持，请改用 ServersTransport 配置 terminationDelay。
+      #     terminationDelay: <integer>
+      #     tls 可选，boolean；拨号后端时是否使用 TLS。
+      #     tls: <boolean>
+      #     weight 可选，integer；最小值 0；在多个 Kubernetes Service 之间负载均衡时使用的权重。
+      #     weight: <integer>
+      # syntax 可选，string；枚举 v3 / v2（忽略大小写归一化）；路由规则语法。已弃用：请改用 v3 语法重写路由规则。
+      # syntax: <string>
+  # tls 可选，object；四层 / TCP 路由上的 TLS 配置。
+  # tls:
+  #   certResolver 可选，string；要使用的证书解析器名称；证书解析器需在静态配置中定义。
+  #   certResolver: <string>
+  #   domains 可选，object 数组；带 SAN 的域名定义。
+  #   domains:
+  #     main 可选，string；主域名。
+  #     - main: <string>
+  #       sans 可选，string 数组；主体备用域名列表。
+  #       sans:
+  #         - <string>
+  #   options 可选，object；所引用 TLSOption 的名称，用于指定 TLS 连接参数；未定义时使用 `default` TLSOption。
+  #   options:
+  #     name 必填，string；所引用 Traefik 资源的名称。
+  #     name: <string>
+  #     namespace 可选，string；所引用 Traefik 资源所在命名空间。
+  #     namespace: <string>
+  #   passthrough 可选，boolean；是否为 TLS 路由器终止 TLS 连接。
+  #   passthrough: <boolean>
+  #   secretName 可选，string；所引用 Kubernetes Secret 的名称，用于指定证书。
+  #   secretName: <string>
+  #   store 可选，object；保存证书所用 TLSStore 的引用；仅支持 `default` TLSStore。
+  #   store:
+  #     name 必填，string；所引用 Traefik 资源的名称。
+  #     name: <string>
+  #     namespace 可选，string；所引用 Traefik 资源所在命名空间。
+  #     namespace: <string>
+
+# IngressRouteTCP 最小示例
+# 去掉行首的注释后放入 values.yaml。
+# IngressRouteTCP:
+#   name: example-tcp
+#   routes:
+#     - match: HostSNI(`*`)
+#
+# IngressRouteTCP 完整示例
+# IngressRouteTCP:
+#   name: example-tcp
+#   namespace: default
+#   entryPoints:
+#     - tcpep
+#   ingressClassName: traefik
+#   routes:
+#     - match: HostSNI(`example.com`)
+#       syntax: v3
+#       priority: 10
+#       middlewares:
+#         - name: example-tcp-middleware
+#       services:
+#         - name: example-tcp-svc
+#           namespace: default
+#           port: 443
+#           weight: 1
+#           nativeLB: false
+#           nodePortLB: false
+#           proxyProtocol:
+#             version: 2
+#           serversTransport: example-tcp-transport
+#           terminationDelay: 100
+#           tls: true
+#   tls:
+#     secretName: example-tls
+#     certResolver: example-resolver
+#     passthrough: false
+#     domains:
+#       - main: example.com
+#     options:
+#       name: example-tls-option
+#     store:
+#       name: example-tls-store

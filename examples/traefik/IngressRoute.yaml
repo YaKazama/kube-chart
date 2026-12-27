@@ -1,0 +1,267 @@
+# kube-chart / examples / traefik/IngressRoute.yaml
+# `traefik.http.ingressRoute` 的 values 结构参考。文件末尾有可复制的示例。
+# Traefik IngressRoute（traefik.io/v1alpha1）
+# https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/kubernetes/crd/http/ingressroute/
+#
+# 在父 Chart 中用局部上下文调用模板，保留 .Values、.Chart 和 .Release。
+#   {{- $ctx := omit . "Context" -}}
+#   {{- $_ := set $ctx "Context" .Values.IngressRoute -}}
+#   {{- include "traefik.http.ingressRoute" $ctx -}}
+#
+# 模板自动生成 apiVersion 和 kind。ObjectMeta 字段与 entryPoints、ingressClassName、
+# parentRefs、routes、tls 同层书写，不需要 metadata 或 spec 外层键；status 与未定义字段忽略。
+# IngressRoute 为命名空间级资源，metadata 输出 namespace（缺失时默认 default）。
+# 全部字段只接受 CRD 原生结构（原生标量、数组、map），不提供字符串简写；spec 无有效字段时中断，不注入 API 默认值。
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+IngressRoute:
+  # 通常填写 name。fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name。
+  # fullname: <string>
+  name: <string>
+  namespace: <string>             # 可选，默认 default
+  labels:                         # 可选，标签值必须为字符串
+    <string>: <string>
+  # helmLabels: <boolean>         # 可选，添加 Helm 标准标签
+  # justNameLabel: <boolean>      # 可选，仅输出 name 标签
+  annotations:                    # 可选，注解值必须为字符串；metadata.annotations 原样输出
+    <string>: <string>
+
+  # -------------------------------------------------------------------------
+  # Spec 字段（与 ObjectMeta 同层扁平书写）
+  # -------------------------------------------------------------------------
+  # routes 为必填；其余字段可选，不注入 API 默认值。
+  # entryPoints 可选，string 数组；API 默认 all，不注入；要绑定的 entry point 名称列表；entry point 需在静态配置中定义。
+  # entryPoints:
+  #   - <string>
+  # ingressClassName 可选，string；IngressClass 集群资源的名称。
+  # ingressClassName: <string>
+  # parentRefs 可选，object 数组；对 IngressRoute 资源的引用。
+  # parentRefs:
+  #   name 必填，string；所引用 IngressRoute 资源的名称。
+  #   - name: <string>
+  #     namespace 可选，string；所引用 IngressRoute 资源所在命名空间。
+  #     namespace: <string>
+  # routes 必填，object 数组；最多 100000 项；HTTP 路由配置。
+  routes:
+    # kind 可选，string；枚举 Rule（忽略大小写归一化）；路由类型；仅支持 Rule，未定义时默认为 Rule。
+    # kind: <string>
+    # match 必填，string；路由器的匹配规则。
+    - match: <string>
+      # middlewares 可选，object 数组；对 Middleware 资源的引用。
+      # middlewares:
+      #   name 必填，string；所引用 Middleware 资源的名称。
+      #   - name: <string>
+      #     namespace 可选，string；所引用 Middleware 资源所在命名空间。
+      #     namespace: <string>
+      # observability 可选，object；路由器的可观测性配置。
+      # observability:
+      #   accessLogs 可选，boolean；为该路由器启用访问日志。
+      #   accessLogs: <boolean>
+      #   metrics 可选，boolean；为该路由器启用指标。
+      #   metrics: <boolean>
+      #   traceVerbosity 可选，string；枚举 minimal / detailed（忽略大小写归一化）；API 默认 minimal，不注入；该路由器的链路追踪详细级别。
+      #   traceVerbosity: <string>
+      #   tracing 可选，boolean；为该路由器启用链路追踪。
+      #   tracing: <boolean>
+      # priority 可选，integer；最大值 9223372036854775000；整数字符串与原生 int64 按原值校验并输出，保持 int64 精度；路由器的优先级。
+      # priority: <integer>
+      # respondingTimeouts 可选，object；readTimeout 与 writeTimeout 至少设置一个；两者均非零时 readTimeout 不得大于 writeTimeout；响应客户端请求的超时配置。
+      # respondingTimeouts:
+      #   readTimeout 可选，integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；从路由器收到请求开始读取请求体的最长时长；为 0 表示不超时，并解除该路由器的 entrypoint 读超时。
+      #   readTimeout: <integer | string>
+      #   writeTimeout 可选，integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；从路由器收到请求开始，写响应的最长时长（含等待后端的时间）；为 0 表示不超时，并解除该路由器的 entrypoint 写超时。
+      #   writeTimeout: <integer | string>
+      # services 可选，object 数组；代理流量到上游的 HTTP 服务定义。
+      # services:
+      #   healthCheck 可选，object；ExternalName 服务的健康检查配置。
+      #   - healthCheck:
+      #       followRedirects 可选，boolean；API 默认 true，不注入；健康检查请求是否跟随重定向。
+      #       followRedirects: <boolean>
+      #       headers 可选，object（string 到 string 的映射）；逐项校验值为 string，非 string 时中断；发送到健康检查端点的自定义请求头。
+      #       headers:
+      #         <string>: <string>
+      #       hostname 可选，string；健康检查请求 Host 头中的主机名。
+      #       hostname: <string>
+      #       interval 可选，integer 或 string（IntOrString）；API 默认 30s，不注入；对健康目标执行健康检查的频率。
+      #       interval: <integer | string>
+      #       method 可选，string；健康检查使用的 HTTP 方法。
+      #       method: <string>
+      #       mode 可选，string；API 默认 http，不注入；健康检查模式；设为 grpc 时使用 gRPC 健康检查协议探测服务器。
+      #       mode: <string>
+      #       path 可选，string；健康检查端点的服务器 URL 路径。
+      #       path: <string>
+      #       port 可选，integer；健康检查端点的服务器 URL 端口。
+      #       port: <integer>
+      #       scheme 可选，string；替换健康检查端点的服务器 URL 协议。
+      #       scheme: <string>
+      #       status 可选，integer；健康检查响应期望的 HTTP 状态码。
+      #       status: <integer>
+      #       timeout 可选，integer 或 string（IntOrString）；API 默认 5s，不注入；Traefik 等待健康检查请求的最长时间，超时则视为服务器不健康。
+      #       timeout: <integer | string>
+      #       unhealthyInterval 可选，integer 或 string（IntOrString）；API 默认 30s，不注入；对不健康目标执行健康检查的频率；未设置时默认取 interval 的值。
+      #       unhealthyInterval: <integer | string>
+      #     kind 可选，string；枚举 Service / TraefikService（忽略大小写归一化）；所引用 Service 的类型（Service 或 TraefikService）。
+      #     kind: <string>
+      #     middlewares 可选，object 数组；对 Middleware 资源的引用。
+      #     middlewares:
+      #       name 必填，string；所引用 Middleware 资源的名称。
+      #       - name: <string>
+      #         namespace 可选，string；所引用 Middleware 资源所在命名空间。
+      #         namespace: <string>
+      #     name 必填，string；所引用的 Kubernetes Service 或 TraefikService 名称；具体类型由 kind 字段区分。
+      #     name: <string>
+      #     namespace 可选，string；所引用的 Kubernetes Service 或 TraefikService 所在命名空间。
+      #     namespace: <string>
+      #     nativeLB 可选，boolean；创建负载均衡时，NativeLB 决定 LB 后端直接使用 Pod IP，还是仅使用 Kubernetes Service 的 clusterIP；Kubernetes Service 自身负责到 Pod 的负载均衡。默认 false。
+      #     nativeLB: <boolean>
+      #     nodePortLB 可选，boolean；创建负载均衡时，当 Service 类型为 NodePort 时，NodePortLB 决定 LB 后端是否直接使用节点内网 IP 的 nodePort。适用于 Traefik 运行在集群外但与节点同网络的场景。默认 false。
+      #     nodePortLB: <boolean>
+      #     passHostHeader 可选，boolean；是否把客户端 Host 头转发给上游 Kubernetes Service。默认 true。
+      #     passHostHeader: <boolean>
+      #     passiveHealthCheck 可选，object；ExternalName 服务的被动健康检查配置。
+      #     passiveHealthCheck:
+      #       failureWindow 可选，integer 或 string（IntOrString）；被动健康检查的失败窗口：失败尝试必须落在该时间窗内才会把服务器标记为不健康，同时也决定标记后的持续时间。
+      #       failureWindow: <integer | string>
+      #       maxFailedAttempts 可选，integer；在失败窗口内允许的连续失败次数，超过后把服务器标记为不健康。
+      #       maxFailedAttempts: <integer>
+      #     port 可选，integer 或 string（IntOrString）；Kubernetes Service 的端口，可引用命名端口。
+      #     port: <integer | string>
+      #     responseForwarding 可选，object；Traefik 如何把上游 Kubernetes Service 的响应转发给客户端。
+      #     responseForwarding:
+      #       flushInterval 可选，string；API 默认 100ms，不注入；复制响应体时向客户端刷新的间隔（毫秒）；负值表示每次写入后立即刷新。当 ReverseProxy 识别为流式响应时忽略该配置，直接立即刷新。
+      #       flushInterval: <string>
+      #     scheme 可选，string；向上游 Kubernetes Service 发起请求使用的协议；Service 端口为 443 时默认 https，否则 http。
+      #     scheme: <string>
+      #     serversTransport 可选，string；要使用的 ServersTransport 资源名称，用于配置 Traefik 与服务器之间的传输；只能用于 Kubernetes Service。
+      #     serversTransport: <string>
+      #     sticky 可选，object；粘性会话配置。
+      #     sticky:
+      #       cookie 可选，object；粘性会话 Cookie 配置。
+      #       cookie:
+      #         domain 可选，string；Cookie 发送的目标主机。
+      #         domain: <string>
+      #         httpOnly 可选，boolean；HTTPOnly 决定 Cookie 是否禁止客户端 API（如 JavaScript）访问。
+      #         httpOnly: <boolean>
+      #         maxAge 可选，integer；Cookie 过期秒数；负值表示立即过期，0 表示永不过期。
+      #         maxAge: <integer>
+      #         name 可选，string；Cookie 名称。
+      #         name: <string>
+      #         path 可选，string；请求 URL 中必须存在的路径前缀，满足时才发送 Cookie 头；未设置时对该域名的所有请求都会发送。
+      #         path: <string>
+      #         sameSite 可选，string；枚举 none / lax / strict（输入可写 None、Lax、Strict 等任意大小写，输出统一小写）；SameSite 策略。
+      #         sameSite: <string>
+      #         secure 可选，boolean；Secure 决定 Cookie 是否仅在加密连接（HTTPS）上传输。
+      #         secure: <boolean>
+      #     strategy 可选，string；枚举 wrr / p2c / hrw / leasttime / RoundRobin（忽略大小写归一化）；服务器间的负载均衡策略。支持值： wrr（加权轮询）、p2c（二选一随机）、hrw（最高随机权重）、leasttime（最短响应时间）；RoundRobin 已弃用，仅为向后兼容保留。
+      #     strategy: <string>
+      #     weight 可选，integer；最小值 0；权重；仅当 name 引用的是 TraefikService 对象（且内嵌加权轮询）时指定。
+      #     weight: <integer>
+      # syntax 可选，string；路由规则语法。已弃用：请改用 v3 语法重写路由规则。
+      # syntax: <string>
+  # tls 可选，object；TLS 配置。
+  # tls:
+  #   certResolver 可选，string；要使用的证书解析器名称；证书解析器需在静态配置中定义。
+  #   certResolver: <string>
+  #   domains 可选，object 数组；带 SAN 的域名定义。
+  #   domains:
+  #     main 可选，string；主域名。
+  #     - main: <string>
+  #       sans 可选，string 数组；主体备用域名列表。
+  #       sans:
+  #         - <string>
+  #   options 可选，object；所引用 TLSOption 的名称，用于指定 TLS 连接参数；未定义时使用 `default` TLSOption。
+  #   options:
+  #     name 必填，string；所引用 TLSOption 的名称。
+  #     name: <string>
+  #     namespace 可选，string；所引用 TLSOption 所在命名空间。
+  #     namespace: <string>
+  #   secretName 可选，string；所引用 Kubernetes Secret 的名称，用于指定证书。
+  #   secretName: <string>
+  #   store 可选，object；保存证书所用 TLSStore 的引用；仅支持 `default` TLSStore。
+  #   store:
+  #     name 必填，string；所引用 TLSStore 的名称。
+  #     name: <string>
+  #     namespace 可选，string；所引用 TLSStore 所在命名空间。
+  #     namespace: <string>
+
+# IngressRoute 最小示例
+# 去掉行首的注释后放入 values.yaml。
+# IngressRoute:
+#   name: example-http
+#   routes:
+#     - match: Host(`example.com`)
+#
+# IngressRoute 完整示例
+# IngressRoute:
+#   name: example-http
+#   namespace: default
+#   labels:
+#     app: traefik
+#   annotations:
+#     example.com/owner: platform
+#   entryPoints:
+#     - websecure
+#   ingressClassName: traefik
+#   parentRefs:
+#     - name: example-parent
+#       namespace: default
+#   routes:
+#     - kind: Rule
+#       match: Host(`example.com`) && PathPrefix(`/api`)
+#       middlewares:
+#         - name: example-auth
+#       priority: 10
+#       observability:
+#         accessLogs: true
+#         metrics: true
+#         traceVerbosity: detailed
+#         tracing: false
+#       respondingTimeouts:
+#         readTimeout: 10s
+#         writeTimeout: 30s
+#       services:
+#         - name: example-svc
+#           port: 80
+#           namespace: default
+#           kind: Service
+#           scheme: http
+#           strategy: wrr
+#           weight: 1
+#           passHostHeader: true
+#           nativeLB: false
+#           nodePortLB: false
+#           serversTransport: example-transport
+#           healthCheck:
+#             path: /health
+#             interval: 30s
+#             timeout: 5s
+#             hostname: example.com
+#             port: 8080
+#             scheme: http
+#             method: GET
+#             status: 200
+#             mode: grpc
+#           passiveHealthCheck:
+#             maxFailedAttempts: 3
+#             failureWindow: 10s
+#           responseForwarding:
+#             flushInterval: 100ms
+#           sticky:
+#             cookie:
+#               name: example-cookie
+#               path: /
+#               sameSite: lax
+#               secure: true
+#               httpOnly: true
+#               maxAge: 3600
+#       syntax: v3
+#   tls:
+#     secretName: example-tls
+#     certResolver: example-resolver
+#     domains:
+#       - main: example.com
+#         sans:
+#           - www.example.com
+#     options:
+#       name: example-tls-option
+#     store:
+#       name: example-tls-store

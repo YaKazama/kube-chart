@@ -2,12 +2,12 @@
   校验数值是否满足下限或闭区间。
 
   行为:
-    - 单值时原样返回；双值时校验不小于下限；三值时校验位于闭区间。
-    - 仅接受 int、int64、float64 组成的 slice；非法输入立即中断渲染。
+    - 单值时原样返回；双值时校验不小于下限；三值时校验位于闭区间，min 或 max 可为 nil 省略对应边界。
+    - 仅接受 int、int64、float64 组成的边界；非法输入立即中断渲染。
 
-  入参: list [数值, 最小值, 最大值]；只传数值时不做范围校验，最大值可选。
+  入参: list [数值, 最小值, 最大值]；只传数值时不做范围校验，最大值可选；三值形式中最小值或最大值为 nil 时只校验另一侧。
 
-  边界: 只执行数值区间校验，不转换类型、不定义业务字段范围。
+  边界: 只执行数值区间校验，不转换类型、不定义业务字段范围；三值形式不允许同时省略 min 与 max。
 
   返回值: 校验通过的数值。
 
@@ -15,6 +15,8 @@
     {{- include "base.int.range" (list 5) }}         // 5
     {{- include "base.int.range" (list 5 3) }}       // 5
     {{- include "base.int.range" (list 5 3 10) }}    // 5
+    {{- include "base.int.range" (list 5 nil 10) }}  // 5
+    {{- include "base.int.range" (list 5 nil 3) }}   // [base.int.range] num 5 not in (-∞, 3] (kind: int)
     {{- include "base.int.range" (list 5 10) }}      // [base.int.range] num 5 not in [10, +∞) (kind: int)
     {{- include "base.int.range" "abc" }}           // [base.int.range] parameter: must be slice type, got 'abc' (kind: string)
     {{- include "base.int.range" (list "abc" 3) }}  // [base.int.range] parameter 0 (num): expected number type, got 'abc' (kind: string)
@@ -59,23 +61,42 @@
       {{- fail (printf "[base.int.range] num %v not in [%v, +∞) (kind: %s)" $num $min $numType) }}
     {{- end }}
 
-  {{- /* 三值场景: num 必须位于 [min, max] 闭区间 */ -}}
+  {{- /* 三值场景: num 必须位于 [min, max] 闭区间；min 或 max 为 nil 时只校验另一侧 */ -}}
   {{- else if eq $len 3 }}
-    {{- /* 快速失败: min 与 max 必须均为数值类型 */ -}}
+    {{- /* 快速失败: 非 nil 的 min 与 max 必须为数值类型，且至少提供一侧边界 */ -}}
     {{- $min := index . 1 }}
     {{- $max := index . 2 }}
     {{- $minType := kindOf $min }}
     {{- $maxType := kindOf $max }}
-    {{- if not (or (eq $minType "int") (eq $minType "int64") (eq $minType "float64")) }}
+    {{- $hasMin := ne $minType "invalid" }}
+    {{- $hasMax := ne $maxType "invalid" }}
+    {{- if and $hasMin (not (or (eq $minType "int") (eq $minType "int64") (eq $minType "float64"))) }}
       {{- fail (printf "[base.int.range] parameter 1 (min): expected number type, got '%v' (kind: %s)" $min $minType) }}
     {{- end }}
-    {{- if not (or (eq $maxType "int") (eq $maxType "int64") (eq $maxType "float64")) }}
+    {{- if and $hasMax (not (or (eq $maxType "int") (eq $maxType "int64") (eq $maxType "float64"))) }}
       {{- fail (printf "[base.int.range] parameter 2 (max): expected number type, got '%v' (kind: %s)" $max $maxType) }}
     {{- end }}
-    {{- if and (ge $num $min) (le $num $max) }}
-      {{- $num }}
+    {{- if not (or $hasMin $hasMax) }}
+      {{- fail "[base.int.range] parameter: at least one of min or max must be specified" }}
+    {{- end }}
+    {{- if and $hasMin $hasMax }}
+      {{- if and (ge $num $min) (le $num $max) }}
+        {{- $num }}
+      {{- else }}
+        {{- fail (printf "[base.int.range] num %v not in [%v, %v] (kind: %s)" $num $min $max $numType) }}
+      {{- end }}
+    {{- else if $hasMin }}
+      {{- if ge $num $min }}
+        {{- $num }}
+      {{- else }}
+        {{- fail (printf "[base.int.range] num %v not in [%v, +∞) (kind: %s)" $num $min $numType) }}
+      {{- end }}
     {{- else }}
-      {{- fail (printf "[base.int.range] num %v not in [%v, %v] (kind: %s)" $num $min $max $numType) }}
+      {{- if le $num $max }}
+        {{- $num }}
+      {{- else }}
+        {{- fail (printf "[base.int.range] num %v not in (-∞, %v] (kind: %s)" $num $max $numType) }}
+      {{- end }}
     {{- end }}
   {{- end }}
 {{- end }}

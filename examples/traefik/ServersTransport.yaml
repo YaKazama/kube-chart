@@ -1,0 +1,136 @@
+# kube-chart / examples / traefik/ServersTransport.yaml
+# `traefik.http.serversTransport` 的 values 结构参考。文件末尾有可复制的示例。
+# Traefik ServersTransport（traefik.io/v1alpha1）
+# https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/kubernetes/crd/http/serverstransport/
+#
+# 在父 Chart 中用局部上下文调用模板，保留 .Values、.Chart 和 .Release。
+#   {{- $ctx := omit . "Context" -}}
+#   {{- $_ := set $ctx "Context" .Values.ServersTransport -}}
+#   {{- include "traefik.http.serversTransport" $ctx -}}
+#
+# 模板自动生成 apiVersion 和 kind。ObjectMeta 字段与 certificatesSecrets、cipherSuites、curvePreferences、disableHTTP2、forwardingTimeouts、insecureSkipVerify、maxIdleConnsPerHost、maxVersion、minVersion、peerCertSANs、peerCertURI、rootCAs、rootCAsSecrets、serverName、spiffe 同层书写，
+# 不需要 metadata 或 spec 外层键；status 与未定义字段忽略。
+# ServersTransport 为命名空间级资源，metadata 输出 namespace（缺失时默认 default）。
+# 全部字段只接受 CRD 原生结构（原生标量、数组、map），不提供字符串简写；spec 无有效字段时中断，不注入 API 默认值。
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+ServersTransport:
+  # 通常填写 name。fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name。
+  # fullname: <string>
+  name: <string>
+  namespace: <string>             # 可选，默认 default
+  labels:                         # 可选，标签值必须为字符串
+    <string>: <string>
+  # helmLabels: <boolean>         # 可选，添加 Helm 标准标签
+  # justNameLabel: <boolean>      # 可选，仅输出 name 标签
+  annotations:                    # 可选，注解值必须为字符串；metadata.annotations 原样输出
+    <string>: <string>
+
+  # -------------------------------------------------------------------------
+  # Spec 字段（与 ObjectMeta 同层扁平书写）
+  # -------------------------------------------------------------------------
+  # 以下字段全部可选；spec 至少需提供一个有效字段，全部省略时资源模板中断，不注入 API 默认值。
+  # certificatesSecrets 可选，string 数组；用于 mTLS 的客户端证书 Secret 列表。
+  # certificatesSecrets:
+  #   - <string>
+  # cipherSuites 可选，string 数组；与后端服务器通信时使用的加密套件列表。
+  # cipherSuites:
+  #   - <string>
+  # curvePreferences 可选，string 数组；与后端服务器通信时提供的密钥交换（椭圆曲线）列表。
+  # curvePreferences:
+  #   - <string>
+  # disableHTTP2 可选，boolean；是否为与后端服务器的连接禁用 HTTP/2。
+  # disableHTTP2: <boolean>
+  # forwardingTimeouts 可选，object；转发到后端服务器的请求超时配置。
+  # forwardingTimeouts:
+  #   dialTimeout 可选，integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；建立到后端服务器的连接的最长等待时间。
+  #   dialTimeout: <integer | string>
+  #   idleConnTimeout 可选，integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；空闲 HTTP keep-alive 连接关闭前的最大保持时间。
+  #   idleConnTimeout: <integer | string>
+  #   pingTimeout 可选，integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；HTTP/2 连接在收不到 ping 响应时被关闭的超时时间。
+  #   pingTimeout: <integer | string>
+  #   readIdleTimeout 可选，integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；HTTP/2 连接上收不到帧时，执行基于 ping 帧的健康检查的超时时间。
+  #   readIdleTimeout: <integer | string>
+  #   readTimeout 可选，integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；读取代理服务器响应的超时，即两次连续读操作之间的间隔；期间无数据传输则关闭连接。
+  #   readTimeout: <integer | string>
+  #   responseHeaderTimeout 可选，integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；完整写入请求（含请求体）后等待服务器响应头的时间。
+  #   responseHeaderTimeout: <integer | string>
+  #   writeTimeout 可选，integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；发送请求到代理服务器的超时，即两次连续写操作之间的间隔；期间无数据传输则关闭连接。
+  #   writeTimeout: <integer | string>
+  # insecureSkipVerify 可选，boolean；禁用 SSL 证书校验。
+  # insecureSkipVerify: <boolean>
+  # maxIdleConnsPerHost 可选，integer；最小值 -1；每个主机保留的最大空闲（keep-alive）连接数。
+  # maxIdleConnsPerHost: <integer>
+  # maxVersion 可选，string；与后端服务器通信时使用的最高 TLS 版本。
+  # maxVersion: <string>
+  # minVersion 可选，string；与后端服务器通信时使用的最低 TLS 版本。
+  # minVersion: <string>
+  # peerCertSANs 可选，object 数组；主体备用名称（SAN）项。
+  # peerCertSANs:
+  #   type 可选，string；主体备用名称的类型。
+  #   - type: <string>
+  #     value 可选，string；字段含义见上级字段。
+  #     value: <string>
+  # peerCertURI 可选，string；对端证书校验时用于匹配 SAN URI 的对端证书 URI。已弃用：请改用 peerCertSANs。
+  # peerCertURI: <string>
+  # rootCAs 可选，object 数组；secret 与 configMap 不可同时设置；保存 CA 证书的 Secret 或 ConfigMap 引用。
+  # rootCAs:
+  #   configMap 可选，string；保存 CA 证书的 ConfigMap 名称；该 ConfigMap 必须包含 `tls.ca` 或 `ca.crt` 键。
+  #   - configMap: <string>
+  #     secret 可选，string；保存 CA 证书的 Secret 名称；该 Secret 必须包含 `tls.ca` 或 `ca.crt` 键。
+  #     secret: <string>
+  # rootCAsSecrets 可选，string 数组；用于校验自签名证书的 CA Secret 列表。已弃用：请改用 rootCAs。
+  # rootCAsSecrets:
+  #   - <string>
+  # serverName 可选，string；联系服务器时使用的服务器名称（SNI）。
+  # serverName: <string>
+  # spiffe 可选，object；SPIFFE 配置。
+  # spiffe:
+  #   ids 可选，string 数组；允许的 SPIFFE ID 列表（优先于 spiffe.trustDomain）。
+  #   ids:
+  #     - <string>
+  #   trustDomain 可选，string；允许的 SPIFFE 信任域。
+  #   trustDomain: <string>
+
+# ServersTransport 最小示例
+# 去掉行首的注释后放入 values.yaml。
+# ServersTransport:
+#   name: example-transport
+#   serverName: example.com
+#
+# ServersTransport 完整示例
+# ServersTransport:
+#   name: example-transport
+#   namespace: default
+#   certificatesSecrets:
+#     - example-client-tls
+#   cipherSuites:
+#     - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+#   curvePreferences:
+#     - CurveP521
+#     - CurveP384
+#   disableHTTP2: false
+#   insecureSkipVerify: false
+#   maxIdleConnsPerHost: 10
+#   maxVersion: VersionTLS13
+#   minVersion: VersionTLS12
+#   peerCertSANs:
+#     - type: dns
+#       value: example.com
+#   peerCertURI: spiffe://example.org/ns/default/sa/default
+#   rootCAs:
+#     - secret: example-ca
+#   rootCAsSecrets:
+#     - example-ca
+#   serverName: example.com
+#   spiffe:
+#     ids:
+#       - spiffe://example.org
+#     trustDomain: example.org
+#   forwardingTimeouts:
+#     dialTimeout: 5s
+#     idleConnTimeout: 90s
+#     pingTimeout: 2s
+#     readIdleTimeout: 30s
+#     readTimeout: 10s
+#     responseHeaderTimeout: 10s
+#     writeTimeout: 10s

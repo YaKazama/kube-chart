@@ -1,0 +1,118 @@
+# Traefik CRD 资源模板任务
+
+## 实施
+
+- [x] T1 `templates/base/_env.tpl`：在 `base.env` 新增 `TRAEFIK` 子树常量 `DURATION`、`DURATION_PART`、`STATUS`。
+- [x] T2 `templates/base/_validate.tpl`：扩展 `base.int.range` 三值形式支持 `nil` 省略单侧边界（两侧均为 `nil` 时中断），补充头部契约说明，不修改既有 1/2 值分支。
+- [x] T3 `templates/extensions/traefik/Definitions/_Cookie.tpl`：新增命名模板 `traefik.definitions.cookie`，按 CRD `Cookie` 结构实现字段取值、归一化、校验与渲染。
+- [x] T4 `templates/extensions/traefik/Definitions/_Sticky.tpl`：新增命名模板 `traefik.definitions.sticky`，按 CRD `Sticky` 结构实现字段取值、归一化、校验与渲染。
+- [x] T5 `templates/extensions/traefik/Definitions/_HealthCheck.tpl`：新增命名模板 `traefik.definitions.healthCheck`，按 CRD `Healthcheck` 结构实现字段取值、归一化、校验与渲染。
+- [x] T6 `templates/extensions/traefik/Definitions/_PassiveHealthCheck.tpl`：新增命名模板 `traefik.definitions.passiveHealthCheck`，按 CRD `PassiveHealthCheck` 结构实现字段取值、归一化、校验与渲染。
+- [x] T7 `templates/extensions/traefik/Definitions/_ResponseForwarding.tpl`：新增命名模板 `traefik.definitions.responseForwarding`，按 CRD `ResponseForwarding` 结构实现字段取值、归一化、校验与渲染。
+- [x] T8 `templates/extensions/traefik/Definitions/_IPStrategy.tpl`：新增命名模板 `traefik.definitions.ipStrategy`，按 CRD `IPStrategy` 结构实现字段取值、归一化、校验与渲染。
+- [x] T9 `templates/extensions/traefik/Definitions/_SourceCriterion.tpl`：新增命名模板 `traefik.definitions.sourceCriterion`，按 CRD `SourceCriterion` 结构实现字段取值、归一化、校验与渲染。
+- [x] T10 `templates/extensions/traefik/Definitions/_MiddlewareRef.tpl`：新增命名模板 `traefik.definitions.middlewareRef`，按 CRD `MiddlewareRef` 结构实现字段取值、归一化、校验与渲染。
+- [x] T11 `templates/extensions/traefik/Definitions/_Domain.tpl`：新增命名模板 `traefik.definitions.domain`，按 CRD `Domain` 结构实现字段取值、归一化、校验与渲染。
+- [x] T12 `templates/extensions/traefik/Definitions/_Options.tpl`：新增命名模板 `traefik.definitions.options`，按 CRD `Options` 结构实现字段取值、归一化、校验与渲染。
+- [x] T13 `templates/extensions/traefik/Definitions/_Store.tpl`：新增命名模板 `traefik.definitions.store`，按 CRD `Store` 结构实现字段取值、归一化、校验与渲染。
+- [x] T14 `templates/extensions/traefik/Definitions/_ProxyProtocol.tpl`：新增命名模板 `traefik.definitions.proxyProtocol`，按 CRD `ProxyProtocol` 结构实现字段取值、归一化、校验与渲染。
+- [x] T15 `templates/extensions/traefik/Definitions/_SAN.tpl`：新增命名模板 `traefik.definitions.san`，按 CRD `SAN` 结构实现字段取值、归一化、校验与渲染。
+- [x] T16 `templates/extensions/traefik/Definitions/_RootCA.tpl`：新增命名模板 `traefik.definitions.rootCA`，按 CRD `RootCA` 结构实现字段取值、归一化、校验与渲染。
+- [x] T17 `templates/extensions/traefik/Definitions/_Spiffe.tpl`：新增命名模板 `traefik.definitions.spiffe`，按 CRD `Spiffe` 结构实现字段取值、归一化、校验与渲染。
+- [x] T18 `templates/extensions/traefik/Definitions/_Service.tpl`：新增命名模板 `traefik.definitions.service`，按 CRD `Service` 结构实现字段取值、归一化、校验与渲染。
+- [x] T19 `templates/extensions/traefik/Definitions/_ForwardAuthTLS.tpl`：新增命名模板 `traefik.definitions.forwardAuthTLS`，按 CRD `Middleware.forwardAuth.tls` 结构实现字段取值、归一化、校验与渲染。
+- [x] T20 `templates/extensions/traefik/Definitions/_RedisTLS.tpl`：新增命名模板 `traefik.definitions.redisTLS`，按 CRD `Middleware.rateLimit.redis.tls` 结构实现字段取值、归一化、校验与渲染。
+- [x] T21 `templates/extensions/traefik/Definitions/_Issuer.tpl`：新增命名模板 `traefik.definitions.issuer`，按 CRD `Middleware.passTLSClientCert.info.issuer` 结构实现字段取值、归一化、校验与渲染。
+- [x] T22 `templates/extensions/traefik/Definitions/_Subject.tpl`：新增命名模板 `traefik.definitions.subject`，按 CRD `Middleware.passTLSClientCert.info.subject` 结构实现字段取值、归一化、校验与渲染。
+- [x] T23 `templates/extensions/traefik/Definitions/_Request.tpl`：新增命名模板 `traefik.definitions.request`，按 CRD `Middleware.tap.request` 结构实现字段取值、归一化、校验与渲染。
+- [x] T24 `templates/extensions/traefik/Definitions/_Response.tpl`：新增命名模板 `traefik.definitions.response`，按 CRD `Middleware.tap.response` 结构实现字段取值、归一化、校验与渲染。
+- [x] T25 `templates/extensions/traefik/Definitions/_Errors.tpl`：新增命名模板 `traefik.definitions.errors`，按 CRD `TraefikService.failover.errors` 结构实现字段取值、归一化、校验与渲染。
+- [x] T26 `templates/extensions/traefik/Definitions/_Fallback.tpl`：新增命名模板 `traefik.definitions.fallback`，按 CRD `TraefikService.failover.fallback` 结构实现字段取值、归一化、校验与渲染。
+- [x] T27 `templates/extensions/traefik/Definitions/_MirrorService.tpl`：新增命名模板 `traefik.definitions.mirrorService`，按 CRD `TraefikService.mirroring.mirrors[]` 结构实现字段取值、归一化、校验与渲染。
+- [x] T28 `templates/extensions/traefik/Definitions/_Info.tpl`：新增命名模板 `traefik.definitions.info`，按 CRD `Middleware.passTLSClientCert.info` 结构实现字段取值、归一化、校验与渲染。
+- [x] T29 `templates/extensions/traefik/Definitions/_Redis.tpl`：新增命名模板 `traefik.definitions.redis`，按 CRD `Middleware.rateLimit.redis` 结构实现字段取值、归一化、校验与渲染。
+- [x] T30 `templates/extensions/traefik/Definitions/_AddPrefix.tpl`：新增命名模板 `traefik.definitions.addPrefix`，按 CRD `Middleware.addPrefix` 结构实现字段取值、归一化、校验与渲染。
+- [x] T31 `templates/extensions/traefik/Definitions/_BasicAuth.tpl`：新增命名模板 `traefik.definitions.basicAuth`，按 CRD `Middleware.basicAuth` 结构实现字段取值、归一化、校验与渲染。
+- [x] T32 `templates/extensions/traefik/Definitions/_Buffering.tpl`：新增命名模板 `traefik.definitions.buffering`，按 CRD `Middleware.buffering` 结构实现字段取值、归一化、校验与渲染。
+- [x] T33 `templates/extensions/traefik/Definitions/_Chain.tpl`：新增命名模板 `traefik.definitions.chain`，按 CRD `Middleware.chain` 结构实现字段取值、归一化、校验与渲染。
+- [x] T34 `templates/extensions/traefik/Definitions/_CircuitBreaker.tpl`：新增命名模板 `traefik.definitions.circuitBreaker`，按 CRD `Middleware.circuitBreaker` 结构实现字段取值、归一化、校验与渲染。
+- [x] T35 `templates/extensions/traefik/Definitions/_Compress.tpl`：新增命名模板 `traefik.definitions.compress`，按 CRD `Middleware.compress` 结构实现字段取值、归一化、校验与渲染。
+- [x] T36 `templates/extensions/traefik/Definitions/_ContentType.tpl`：新增命名模板 `traefik.definitions.contentType`，按 CRD `Middleware.contentType` 结构实现字段取值、归一化、校验与渲染。
+- [x] T37 `templates/extensions/traefik/Definitions/_DigestAuth.tpl`：新增命名模板 `traefik.definitions.digestAuth`，按 CRD `Middleware.digestAuth` 结构实现字段取值、归一化、校验与渲染。
+- [x] T38 `templates/extensions/traefik/Definitions/_EncodedCharacters.tpl`：新增命名模板 `traefik.definitions.encodedCharacters`，按 CRD `Middleware.encodedCharacters` 结构实现字段取值、归一化、校验与渲染。
+- [x] T39 `templates/extensions/traefik/Definitions/_ErrorPage.tpl`：新增命名模板 `traefik.definitions.errorPage`，按 CRD `Middleware.errors` 结构实现字段取值、归一化、校验与渲染。
+- [x] T40 `templates/extensions/traefik/Definitions/_ForwardAuth.tpl`：新增命名模板 `traefik.definitions.forwardAuth`，按 CRD `Middleware.forwardAuth` 结构实现字段取值、归一化、校验与渲染。
+- [x] T41 `templates/extensions/traefik/Definitions/_GrpcWeb.tpl`：新增命名模板 `traefik.definitions.grpcWeb`，按 CRD `Middleware.grpcWeb` 结构实现字段取值、归一化、校验与渲染。
+- [x] T42 `templates/extensions/traefik/Definitions/_Headers.tpl`：新增命名模板 `traefik.definitions.headers`，按 CRD `Middleware.headers` 结构实现字段取值、归一化、校验与渲染。
+- [x] T43 `templates/extensions/traefik/Definitions/_InFlightReq.tpl`：新增命名模板 `traefik.definitions.inFlightReq`，按 CRD `Middleware.inFlightReq` 结构实现字段取值、归一化、校验与渲染。
+- [x] T44 `templates/extensions/traefik/Definitions/_MiddlewareIPAllowList.tpl`：新增命名模板 `traefik.definitions.middlewareIPAllowList`，按 CRD `Middleware.ipAllowList` 结构实现字段取值、归一化、校验与渲染。
+- [x] T45 `templates/extensions/traefik/Definitions/_MiddlewareIPWhiteList.tpl`：新增命名模板 `traefik.definitions.middlewareIPWhiteList`，按 CRD `Middleware.ipWhiteList` 结构实现字段取值、归一化、校验与渲染。
+- [x] T46 `templates/extensions/traefik/Definitions/_PassTLSClientCert.tpl`：新增命名模板 `traefik.definitions.passTLSClientCert`，按 CRD `Middleware.passTLSClientCert` 结构实现字段取值、归一化、校验与渲染。
+- [x] T47 `templates/extensions/traefik/Definitions/_Plugin.tpl`：新增命名模板 `traefik.definitions.plugin`，按 CRD `Middleware.plugin` 结构实现字段取值、归一化、校验与渲染。
+- [x] T48 `templates/extensions/traefik/Definitions/_RateLimit.tpl`：新增命名模板 `traefik.definitions.rateLimit`，按 CRD `Middleware.rateLimit` 结构实现字段取值、归一化、校验与渲染。
+- [x] T49 `templates/extensions/traefik/Definitions/_RedirectRegex.tpl`：新增命名模板 `traefik.definitions.redirectRegex`，按 CRD `Middleware.redirectRegex` 结构实现字段取值、归一化、校验与渲染。
+- [x] T50 `templates/extensions/traefik/Definitions/_RedirectScheme.tpl`：新增命名模板 `traefik.definitions.redirectScheme`，按 CRD `Middleware.redirectScheme` 结构实现字段取值、归一化、校验与渲染。
+- [x] T51 `templates/extensions/traefik/Definitions/_ReplacePath.tpl`：新增命名模板 `traefik.definitions.replacePath`，按 CRD `Middleware.replacePath` 结构实现字段取值、归一化、校验与渲染。
+- [x] T52 `templates/extensions/traefik/Definitions/_ReplacePathRegex.tpl`：新增命名模板 `traefik.definitions.replacePathRegex`，按 CRD `Middleware.replacePathRegex` 结构实现字段取值、归一化、校验与渲染。
+- [x] T53 `templates/extensions/traefik/Definitions/_Retry.tpl`：新增命名模板 `traefik.definitions.retry`，按 CRD `Middleware.retry` 结构实现字段取值、归一化、校验与渲染。
+- [x] T54 `templates/extensions/traefik/Definitions/_StripPrefix.tpl`：新增命名模板 `traefik.definitions.stripPrefix`，按 CRD `Middleware.stripPrefix` 结构实现字段取值、归一化、校验与渲染。
+- [x] T55 `templates/extensions/traefik/Definitions/_StripPrefixRegex.tpl`：新增命名模板 `traefik.definitions.stripPrefixRegex`，按 CRD `Middleware.stripPrefixRegex` 结构实现字段取值、归一化、校验与渲染。
+- [x] T56 `templates/extensions/traefik/Definitions/_Tap.tpl`：新增命名模板 `traefik.definitions.tap`，按 CRD `Middleware.tap` 结构实现字段取值、归一化、校验与渲染。
+- [x] T57 `templates/extensions/traefik/Definitions/_InFlightConn.tpl`：新增命名模板 `traefik.definitions.inFlightConn`，按 CRD `MiddlewareTCP.inFlightConn` 结构实现字段取值、归一化、校验与渲染。
+- [x] T58 `templates/extensions/traefik/Definitions/_MiddlewareTCPIPAllowList.tpl`：新增命名模板 `traefik.definitions.middlewareTCPIPAllowList`，按 CRD `MiddlewareTCP.ipAllowList` 结构实现字段取值、归一化、校验与渲染。
+- [x] T59 `templates/extensions/traefik/Definitions/_MiddlewareTCPIPWhiteList.tpl`：新增命名模板 `traefik.definitions.middlewareTCPIPWhiteList`，按 CRD `MiddlewareTCP.ipWhiteList` 结构实现字段取值、归一化、校验与渲染。
+- [x] T60 `templates/extensions/traefik/Definitions/_HighestRandomWeight.tpl`：新增命名模板 `traefik.definitions.highestRandomWeight`，按 CRD `TraefikService.highestRandomWeight` 结构实现字段取值、归一化、校验与渲染。
+- [x] T61 `templates/extensions/traefik/Definitions/_Weighted.tpl`：新增命名模板 `traefik.definitions.weighted`，按 CRD `TraefikService.weighted` 结构实现字段取值、归一化、校验与渲染。
+- [x] T62 `templates/extensions/traefik/Definitions/_Mirroring.tpl`：新增命名模板 `traefik.definitions.mirroring`，按 CRD `TraefikService.mirroring` 结构实现字段取值、归一化、校验与渲染。
+- [x] T63 `templates/extensions/traefik/Definitions/_Failover.tpl`：新增命名模板 `traefik.definitions.failover`，按 CRD `TraefikService.failover` 结构实现字段取值、归一化、校验与渲染。
+- [x] T64 `templates/extensions/traefik/Definitions/_IngressRouteRef.tpl`：新增命名模板 `traefik.definitions.ingressRouteRef`，按 CRD `IngressRoute.parentRefs[]` 结构实现字段取值、归一化、校验与渲染。
+- [x] T65 `templates/extensions/traefik/Definitions/_ObjectReference.tpl`：新增命名模板 `traefik.definitions.objectReference`，按 CRD `IngressRouteTCP.routes[].middlewares[]` 结构实现字段取值、归一化、校验与渲染。
+- [x] T66 `templates/extensions/traefik/Definitions/_Observability.tpl`：新增命名模板 `traefik.definitions.observability`，按 CRD `IngressRoute.routes[].observability` 结构实现字段取值、归一化、校验与渲染。
+- [x] T67 `templates/extensions/traefik/Definitions/_RespondingTimeouts.tpl`：新增命名模板 `traefik.definitions.respondingTimeouts`，按 CRD `IngressRoute.routes[].respondingTimeouts` 结构实现字段取值、归一化、校验与渲染。
+- [x] T68 `templates/extensions/traefik/Definitions/_ServiceUDP.tpl`：新增命名模板 `traefik.definitions.serviceUDP`，按 CRD `IngressRouteUDP.routes[].services[]` 结构实现字段取值、归一化、校验与渲染。
+- [x] T69 `templates/extensions/traefik/Definitions/_ServiceTCP.tpl`：新增命名模板 `traefik.definitions.serviceTCP`，按 CRD `IngressRouteTCP.routes[].services[]` 结构实现字段取值、归一化、校验与渲染。
+- [x] T70 `templates/extensions/traefik/Definitions/_RouteTCP.tpl`：新增命名模板 `traefik.definitions.routeTCP`，按 CRD `IngressRouteTCP.routes[]` 结构实现字段取值、归一化、校验与渲染。
+- [x] T71 `templates/extensions/traefik/Definitions/_RouteUDP.tpl`：新增命名模板 `traefik.definitions.routeUDP`，按 CRD `IngressRouteUDP.routes[]` 结构实现字段取值、归一化、校验与渲染。
+- [x] T72 `templates/extensions/traefik/Definitions/_IngressRouteTCPTLS.tpl`：新增命名模板 `traefik.definitions.ingressRouteTCPTLS`，按 CRD `IngressRouteTCP.tls` 结构实现字段取值、归一化、校验与渲染。
+- [x] T73 `templates/extensions/traefik/Definitions/_ForwardingTimeouts.tpl`：新增命名模板 `traefik.definitions.forwardingTimeouts`，按 CRD `ServersTransport.forwardingTimeouts` 结构实现字段取值、归一化、校验与渲染。
+- [x] T74 `templates/extensions/traefik/Definitions/_ServersTransportTCPTLS.tpl`：新增命名模板 `traefik.definitions.serversTransportTCPTLS`，按 CRD `ServersTransportTCP.tls` 结构实现字段取值、归一化、校验与渲染。
+- [x] T75 `templates/extensions/traefik/Definitions/_ClientAuth.tpl`：新增命名模板 `traefik.definitions.clientAuth`，按 CRD `TLSOption.clientAuth` 结构实现字段取值、归一化、校验与渲染。
+- [x] T76 `templates/extensions/traefik/Definitions/_Certificate.tpl`：新增命名模板 `traefik.definitions.certificate`，按 CRD `TLSStore.certificates[]` 结构实现字段取值、归一化、校验与渲染。
+- [x] T77 `templates/extensions/traefik/Definitions/_DefaultCertificate.tpl`：新增命名模板 `traefik.definitions.defaultCertificate`，按 CRD `TLSStore.defaultCertificate` 结构实现字段取值、归一化、校验与渲染。
+- [x] T78 `templates/extensions/traefik/Definitions/_DefaultGeneratedCert.tpl`：新增命名模板 `traefik.definitions.defaultGeneratedCert`，按 CRD `TLSStore.defaultGeneratedCert` 结构实现字段取值、归一化、校验与渲染。
+- [x] T79 `templates/extensions/traefik/Definitions/_Route.tpl`：新增命名模板 `traefik.definitions.route`，按 CRD `IngressRoute.routes[]` 结构实现字段取值、归一化、校验与渲染。
+- [x] T80 `templates/extensions/traefik/Definitions/_IngressRouteTLS.tpl`：新增命名模板 `traefik.definitions.ingressRouteTLS`，按 CRD `IngressRoute.tls` 结构实现字段取值、归一化、校验与渲染。
+- [x] T81 `templates/extensions/traefik/HTTP/_IngressRouteSpec.tpl`：新增命名模板 `traefik.http.ingressRouteSpec`，实现 `IngressRouteSpec` 字段取值、互斥判定与渲染，嵌套结构委托对应 Definitions 模板。
+- [x] T82 `templates/extensions/traefik/HTTP/_MiddlewareSpec.tpl`：新增命名模板 `traefik.http.middlewareSpec`，实现 `MiddlewareSpec` 字段取值、互斥判定与渲染，嵌套结构委托对应 Definitions 模板。
+- [x] T83 `templates/extensions/traefik/HTTP/_ServersTransportSpec.tpl`：新增命名模板 `traefik.http.serversTransportSpec`，实现 `ServersTransportSpec` 字段取值、互斥判定与渲染，嵌套结构委托对应 Definitions 模板。
+- [x] T84 `templates/extensions/traefik/HTTP/_TraefikServiceSpec.tpl`：新增命名模板 `traefik.http.traefikServiceSpec`，实现 `TraefikServiceSpec` 字段取值、互斥判定与渲染，嵌套结构委托对应 Definitions 模板。
+- [x] T85 `templates/extensions/traefik/TCP/_IngressRouteTCPSpec.tpl`：新增命名模板 `traefik.tcp.ingressRouteTCPSpec`，实现 `IngressRouteTCPSpec` 字段取值、互斥判定与渲染，嵌套结构委托对应 Definitions 模板。
+- [x] T86 `templates/extensions/traefik/TCP/_MiddlewareTCPSpec.tpl`：新增命名模板 `traefik.tcp.middlewareTCPSpec`，实现 `MiddlewareTCPSpec` 字段取值、互斥判定与渲染，嵌套结构委托对应 Definitions 模板。
+- [x] T87 `templates/extensions/traefik/TCP/_ServersTransportTCPSpec.tpl`：新增命名模板 `traefik.tcp.serversTransportTCPSpec`，实现 `ServersTransportTCPSpec` 字段取值、互斥判定与渲染，嵌套结构委托对应 Definitions 模板。
+- [x] T88 `templates/extensions/traefik/TLS/_TLSOptionSpec.tpl`：新增命名模板 `traefik.tls.tlsOptionSpec`，实现 `TLSOptionSpec` 字段取值、互斥判定与渲染，嵌套结构委托对应 Definitions 模板。
+- [x] T89 `templates/extensions/traefik/TLS/_TLSStoreSpec.tpl`：新增命名模板 `traefik.tls.tlsStoreSpec`，实现 `TLSStoreSpec` 字段取值、互斥判定与渲染，嵌套结构委托对应 Definitions 模板。
+- [x] T90 `templates/extensions/traefik/UDP/_IngressRouteUDPSpec.tpl`：新增命名模板 `traefik.udp.ingressRouteUDPSpec`，实现 `IngressRouteUDPSpec` 字段取值、互斥判定与渲染，嵌套结构委托对应 Definitions 模板。
+- [x] T91 `templates/extensions/traefik/HTTP/_IngressRoute.tpl`：新增命名模板 `traefik.http.ingressRoute`，固定 `apiVersion: traefik.io/v1alpha1`、`kind: IngressRoute` 并委托 `definitions.objectMeta` 与 `traefik.http.ingressRouteSpec`。
+- [x] T92 `templates/extensions/traefik/HTTP/_Middleware.tpl`：新增命名模板 `traefik.http.middleware`，固定 `apiVersion: traefik.io/v1alpha1`、`kind: Middleware` 并委托 `definitions.objectMeta` 与 `traefik.http.middlewareSpec`。
+- [x] T93 `templates/extensions/traefik/HTTP/_ServersTransport.tpl`：新增命名模板 `traefik.http.serversTransport`，固定 `apiVersion: traefik.io/v1alpha1`、`kind: ServersTransport` 并委托 `definitions.objectMeta` 与 `traefik.http.serversTransportSpec`。
+- [x] T94 `templates/extensions/traefik/HTTP/_TraefikService.tpl`：新增命名模板 `traefik.http.traefikService`，固定 `apiVersion: traefik.io/v1alpha1`、`kind: TraefikService` 并委托 `definitions.objectMeta` 与 `traefik.http.traefikServiceSpec`。
+- [x] T95 `templates/extensions/traefik/TCP/_IngressRouteTCP.tpl`：新增命名模板 `traefik.tcp.ingressRouteTCP`，固定 `apiVersion: traefik.io/v1alpha1`、`kind: IngressRouteTCP` 并委托 `definitions.objectMeta` 与 `traefik.tcp.ingressRouteTCPSpec`。
+- [x] T96 `templates/extensions/traefik/TCP/_MiddlewareTCP.tpl`：新增命名模板 `traefik.tcp.middlewareTCP`，固定 `apiVersion: traefik.io/v1alpha1`、`kind: MiddlewareTCP` 并委托 `definitions.objectMeta` 与 `traefik.tcp.middlewareTCPSpec`。
+- [x] T97 `templates/extensions/traefik/TCP/_ServersTransportTCP.tpl`：新增命名模板 `traefik.tcp.serversTransportTCP`，固定 `apiVersion: traefik.io/v1alpha1`、`kind: ServersTransportTCP` 并委托 `definitions.objectMeta` 与 `traefik.tcp.serversTransportTCPSpec`。
+- [x] T98 `templates/extensions/traefik/TLS/_TLSOption.tpl`：新增命名模板 `traefik.tls.tlsOption`，固定 `apiVersion: traefik.io/v1alpha1`、`kind: TLSOption` 并委托 `definitions.objectMeta` 与 `traefik.tls.tlsOptionSpec`。
+- [x] T99 `templates/extensions/traefik/TLS/_TLSStore.tpl`：新增命名模板 `traefik.tls.tlsStore`，固定 `apiVersion: traefik.io/v1alpha1`、`kind: TLSStore` 并委托 `definitions.objectMeta` 与 `traefik.tls.tlsStoreSpec`。
+- [x] T100 `templates/extensions/traefik/UDP/_IngressRouteUDP.tpl`：新增命名模板 `traefik.udp.ingressRouteUDP`，固定 `apiVersion: traefik.io/v1alpha1`、`kind: IngressRouteUDP` 并委托 `definitions.objectMeta` 与 `traefik.udp.ingressRouteUDPSpec`。
+
+## 验证
+
+- [x] V1 `/tmp/sd-kube-chart/traefik-templates/evidence/resource-minimal`：`资源模板集合与输出结构`：10 个资源模板最小合法输入渲染，输出仅含 apiVersion、kind、metadata、spec，无 status 与 `---`；真实依赖为仓库 `base.*`、`templates/base/_env.tpl`、`templates/base/_validate.tpl` 与 `definitions.objectMeta`，无 fixture，证据保存输入清单 SHA-256 与汇总判定。
+- [x] V2 `/tmp/sd-kube-chart/traefik-templates/evidence/required-missing`：`必填字段缺失时中断`：spec 缺失或空、`routes` 缺失、嵌套必填缺失（含 `IngressRoute.route.match`），消息含模板名前缀与字段路径；真实依赖为仓库 `base.*`、`templates/base/_env.tpl`、`templates/base/_validate.tpl` 与 `definitions.objectMeta`，无 fixture，证据保存输入清单 SHA-256 与汇总判定。
+- [x] V3 `/tmp/sd-kube-chart/traefik-templates/evidence/enum-invalid`：`枚举字段归一化与非法值中断`：`clientAuthType`、`kind`、`strategy`、`sameSite`、`traceVerbosity`、`syntax` 大小写归一化与非法值中断；真实依赖为仓库 `base.*`、`templates/base/_env.tpl`、`templates/base/_validate.tpl` 与 `definitions.objectMeta`，无 fixture，证据保存输入清单 SHA-256 与汇总判定。
+- [x] V4 `/tmp/sd-kube-chart/traefik-templates/evidence/int-range`：`int 范围校验`、`base.int.range 单侧边界`：`circuitBreaker.responseCode` 99/600、`proxyProtocol.version` 0/1/2/3、`priority` 上界与越界、`minimum: -1` 字段 -2/-1/字符串负值、小数输入、`base.int.range` 单侧边界（`(list 5 nil 10)` 通过、`(list 5 nil 3)` 与两侧均为 `nil` 中断）；真实依赖为仓库 `base.*`、`templates/base/_env.tpl`、`templates/base/_validate.tpl` 与 `definitions.objectMeta`，无 fixture，证据保存输入清单 SHA-256 与汇总判定。
+- [x] V5 `/tmp/sd-kube-chart/traefik-templates/evidence/pattern-fields`：`重点字段格式校验`：`TRAEFIK.DURATION` 与 `TRAEFIK.STATUS` 真实常量下的合法、边界与非法值（多段时长、无单位段、小数、非法单位、状态码单码/列表/区间/非法字符）；真实依赖为仓库 `base.*`、`templates/base/_env.tpl`、`templates/base/_validate.tpl` 与 `definitions.objectMeta`，无 fixture，证据保存输入清单 SHA-256 与汇总判定。
+- [x] V6 `/tmp/sd-kube-chart/traefik-templates/evidence/cel-constraints`：`CEL 与 maxItems 校验`：`respondingTimeouts` 全缺与 `readTimeout` 大于 `writeTimeout`（含 `1h30m` 多段比较与整数秒）、`addPrefix.prefix` 无前导斜杠、`rootCA` 同时设置 `secret` 与 `configMap`、`routes` 超 100000 项；真实依赖为仓库 `base.*`、`templates/base/_env.tpl`、`templates/base/_validate.tpl` 与 `definitions.objectMeta`，无 fixture，证据保存输入清单 SHA-256 与汇总判定。
+- [x] V7 `/tmp/sd-kube-chart/traefik-templates/evidence/mutex-branches`：`互斥分支恰好选择一个`：Middleware 27、MiddlewareTCP 3、TraefikService 4 分支各覆盖设置 0 个、1 个、多个的中断与成功；真实依赖为仓库 `base.*`、`templates/base/_env.tpl`、`templates/base/_validate.tpl` 与 `definitions.objectMeta`，无 fixture，证据保存输入清单 SHA-256 与汇总判定。
+- [x] V8 `/tmp/sd-kube-chart/traefik-templates/evidence/shared-exclusive`：`共享结构与独占结构模板`：共享结构两处复用结果一致、异名不合并、`ingressRouteTLS` 与 `serversTransportTCPTLS` 等冲突名互不覆盖、全部 Definitions 模板可独立调用；真实依赖为仓库 `base.*`、`templates/base/_env.tpl`、`templates/base/_validate.tpl` 与 `definitions.objectMeta`，无 fixture，证据保存输入清单 SHA-256 与汇总判定。
+- [x] V9 `/tmp/sd-kube-chart/traefik-templates/evidence/map-fields`：`map 字段值类型校验`：`healthCheck.headers`、`errors.statusRewrites`、headers 三个 map 字段类型合法与非法值、`plugin` 任意结构原样输出；真实依赖为仓库 `base.*`、`templates/base/_env.tpl`、`templates/base/_validate.tpl` 与 `definitions.objectMeta`，无 fixture，证据保存输入清单 SHA-256 与汇总判定。
+- [x] V10 `/tmp/sd-kube-chart/traefik-templates/evidence/input-shape`：`输入形态`：数组字段传非数组、布尔字符串 `TRUE` 归一化、整数字段纯整数字符串与小数、未定义字段忽略；真实依赖为仓库 `base.*`、`templates/base/_env.tpl`、`templates/base/_validate.tpl` 与 `definitions.objectMeta`，无 fixture，证据保存输入清单 SHA-256 与汇总判定。
+- [x] V11 `/tmp/sd-kube-chart/traefik-templates/evidence/failure-message`：`失败消息格式`：Spec 与 Definitions 层失败消息前缀、字段路径与委托透传；真实依赖为仓库 `base.*`、`templates/base/_env.tpl`、`templates/base/_validate.tpl` 与 `definitions.objectMeta`，无 fixture，证据保存输入清单 SHA-256 与汇总判定。

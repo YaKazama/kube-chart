@@ -1,0 +1,795 @@
+# kube-chart / examples / traefik/Middleware.yaml
+# `traefik.http.middleware` 的 values 结构参考。文件末尾有可复制的示例。
+# Traefik Middleware（traefik.io/v1alpha1）
+# https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/kubernetes/crd/http/middleware/
+#
+# 在父 Chart 中用局部上下文调用模板，保留 .Values、.Chart 和 .Release。
+#   {{- $ctx := omit . "Context" -}}
+#   {{- $_ := set $ctx "Context" .Values.Middleware -}}
+#   {{- include "traefik.http.middleware" $ctx -}}
+#
+# 模板自动生成 apiVersion 和 kind。ObjectMeta 字段与 27 个互斥分支同层书写，
+# 不需要 metadata 或 spec 外层键；status 与未定义字段忽略。
+# Middleware 为命名空间级资源，metadata 输出 namespace（缺失时默认 default）。
+# spec 必须且只能设置下列分支之一：`addPrefix`、`basicAuth`、`buffering`、`chain`、`circuitBreaker`、`compress`、`contentType`、`digestAuth`、`encodedCharacters`、`errors`、`forwardAuth`、`grpcWeb`、`headers`、`inFlightReq`、`ipAllowList`、`ipWhiteList`、`passTLSClientCert`、`plugin`、`rateLimit`、`redirectRegex`、`redirectScheme`、`replacePath`、`replacePathRegex`、`retry`、`stripPrefix`、`stripPrefixRegex`、`tap`；0 个或多个同时设置时中断。
+# 全部字段只接受 CRD 原生结构（原生标量、数组、map），不提供字符串简写；spec 无有效字段时中断，不注入 API 默认值。
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+Middleware:
+  # 通常填写 name。fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name。
+  # fullname: <string>
+  name: <string>
+  namespace: <string>             # 可选，默认 default
+  labels:                         # 可选，标签值必须为字符串
+    <string>: <string>
+  # helmLabels: <boolean>         # 可选，添加 Helm 标准标签
+  # justNameLabel: <boolean>      # 可选，仅输出 name 标签
+  annotations:                    # 可选，注解值必须为字符串；metadata.annotations 原样输出
+    <string>: <string>
+
+  # -------------------------------------------------------------------------
+  # Spec 字段（与 ObjectMeta 同层扁平书写）
+  # -------------------------------------------------------------------------
+  # 以下 27 个分支互斥，必须且只能设置一个；全部省略或同时设置多个时中断。
+  # addPrefix 可选，object；addPrefix 中间件配置；在转发请求前更新请求路径。
+  # addPrefix:
+  #   prefix 可选，string；必须以 / 开头；添加到请求 URL 当前路径前的字符串，应包含前导斜杠（/）。
+  #   prefix: <string>
+  # basicAuth 可选，object；basicAuth 中间件配置；把服务访问限制为已知用户。
+  # basicAuth:
+  #   headerField 可选，string；存放已认证用户的请求头字段名。
+  #   headerField: <string>
+  #   realm 可选，string；API 默认 traefik，不注入；领域（realm），用于把服务器上受保护的资源划分成各自独立的保护空间，各自拥有认证方案。
+  #   realm: <string>
+  #   removeHeader 可选，boolean；API 默认 false，不注入；removeHeader 设为 true 时，在转发到服务前移除 authorization 头。
+  #   removeHeader: <boolean>
+  #   secret 可选，string；保存用户凭据的 Kubernetes Secret 名称。
+  #   secret: <string>
+  # buffering 可选，object；buffering 中间件配置；对可转发到后端的请求进行重试或大小限制。
+  # buffering:
+  #   disableRequestBuffer 可选，boolean；API 默认 false，不注入；禁用请求体缓冲，请求体会直接流式发送到后端；为 true 时不强制 maxRequestBodyBytes。
+  #   disableRequestBuffer: <boolean>
+  #   disableResponseBuffer 可选，boolean；API 默认 false，不注入；禁用响应体缓冲，响应体会直接流式发送到客户端；SSE、gRPC streaming、长轮询等流式响应必须启用；为 true 时不强制 maxResponseBodyBytes。
+  #   disableResponseBuffer: <boolean>
+  #   maxRequestBodyBytes 可选，integer；API 默认 0 (no maximum)，不注入；请求允许的最大响应体大小（字节）；超过则不转发给服务，客户端收到 413。
+  #   maxRequestBodyBytes: <integer>
+  #   maxResponseBodyBytes 可选，integer；API 默认 0 (no maximum)，不注入；服务响应允许的最大字节数；超过则不转发给客户端，客户端收到 500。
+  #   maxResponseBodyBytes: <integer>
+  #   memRequestBodyBytes 可选，integer；API 默认 1048576 (1Mi)，不注入；请求体从内存缓冲切换为磁盘缓冲的阈值（字节）。
+  #   memRequestBodyBytes: <integer>
+  #   memResponseBodyBytes 可选，integer；API 默认 1048576 (1Mi)，不注入；响应体从内存缓冲切换为磁盘缓冲的阈值（字节）。
+  #   memResponseBodyBytes: <integer>
+  #   retryExpression 可选，string；重试条件，是函数与 AND（&&）、OR（||）运算符组成的逻辑组合。
+  #   retryExpression: <string>
+  # chain 可选，object；chain 中间件配置；用于定义可复用的中间件组合。
+  # chain:
+  #   middlewares 可选，object 数组；对 Middleware 资源的引用。
+  #   middlewares:
+  #     name 必填，string；所引用 Middleware 资源的名称。
+  #     - name: <string>
+  #       namespace 可选，string；所引用 Middleware 资源所在命名空间。
+  #       namespace: <string>
+  # circuitBreaker 可选，object；熔断器配置。
+  # circuitBreaker:
+  #   checkPeriod 可选，integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；处于待命状态时连续检查熔断条件的间隔时间。
+  #   checkPeriod: <integer | string>
+  #   expression 可选，string；触发熔断进入跳闸状态的条件表达式。
+  #   expression: <string>
+  #   fallbackDuration 可选，integer 或 string（IntOrString）；熔断器从跳闸状态恢复前等待的时长。
+  #   fallbackDuration: <integer | string>
+  #   recoveryDuration 可选，integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；熔断器进入恢复状态后尝试恢复的持续时长。
+  #   recoveryDuration: <integer | string>
+  #   responseCode 可选，integer；闭区间 100-599；熔断器处于打开状态时返回的状态码。
+  #   responseCode: <integer>
+  # compress 可选，object；compress 中间件配置；使用 gzip、brotli 或 zstd 压缩后发送响应。
+  # compress:
+  #   defaultEncoding 可选，string；请求中没有 `Accept-Encoding` 头或包含通配符 `*` 时使用的默认编码。
+  #   defaultEncoding: <string>
+  #   encodings 可选，string 数组；支持的压缩算法列表。
+  #   encodings:
+  #     - <string>
+  #   excludedContentTypes 可选，string 数组；压缩前用于比对请求与响应 Content-Type 头的内容类型列表；`application/grpc` 始终被排除。
+  #   excludedContentTypes:
+  #     - <string>
+  #   includedContentTypes 可选，string 数组；压缩前用于比对响应 Content-Type 头的内容类型列表。
+  #   includedContentTypes:
+  #     - <string>
+  #   minResponseBodyBytes 可选，integer；最小值 0；API 默认 1024，不注入；响应体要被压缩所需的最小字节数。
+  #   minResponseBodyBytes: <integer>
+  # contentType 可选，object；contentType 中间件配置；在默认行为可变更前的兼容性开关。
+  # contentType:
+  #   autoDetect 可选，boolean；后端未设置 `Content-Type` 时，是否根据响应内容自动推导。已弃用：Content-Type 中间件仅用于开启内容类型检测，请移除该选项。
+  #   autoDetect: <boolean>
+  # digestAuth 可选，object；digestAuth 中间件配置；把服务访问限制为已知用户。
+  # digestAuth:
+  #   headerField 可选，string；存放已认证用户的请求头字段名。
+  #   headerField: <string>
+  #   realm 可选，string；API 默认 traefik，不注入；领域（realm），用于把服务器上受保护的资源划分成各自独立的保护空间，各自拥有认证方案。
+  #   realm: <string>
+  #   removeHeader 可选，boolean；转发请求到后端前是否移除 authorization 头。
+  #   removeHeader: <boolean>
+  #   secret 可选，string；保存用户凭据的 Kubernetes Secret 名称。
+  #   secret: <string>
+  # encodedCharacters 可选，object；请求路径中允许编码字符的配置。
+  # encodedCharacters:
+  #   allowEncodedBackSlash 可选，boolean；是否允许路径中包含编码后的反斜杠字符的请求。
+  #   allowEncodedBackSlash: <boolean>
+  #   allowEncodedHash 可选，boolean；是否允许路径中包含编码后的井号字符的请求。
+  #   allowEncodedHash: <boolean>
+  #   allowEncodedNullCharacter 可选，boolean；是否允许路径中包含编码后的空字符的请求。
+  #   allowEncodedNullCharacter: <boolean>
+  #   allowEncodedPercent 可选，boolean；是否允许路径中包含编码后的百分号字符的请求。
+  #   allowEncodedPercent: <boolean>
+  #   allowEncodedQuestionMark 可选，boolean；是否允许路径中包含编码后的问号字符的请求。
+  #   allowEncodedQuestionMark: <boolean>
+  #   allowEncodedSemicolon 可选，boolean；是否允许路径中包含编码后的分号字符的请求。
+  #   allowEncodedSemicolon: <boolean>
+  #   allowEncodedSlash 可选，boolean；是否允许路径中包含编码后的斜杠字符的请求。
+  #   allowEncodedSlash: <boolean>
+  # errors 可选，object；errorPage 中间件配置；按 HTTP 状态码区间返回自定义错误页。
+  # errors:
+  #   errorRequestHeaders 可选，string 数组；转发到错误页服务的请求头列表。未设置（nil）时转发全部原始请求头；设为空数组则不转发任何头；列出具体头则只转发这些。
+  #   errorRequestHeaders:
+  #     - <string>
+  #   query 可选，string；错误页 URL（由 service 承载），可用 `{status}` 插入状态码、`{originalStatus}` 插入上游状态码、`{url}` 插入转义后的请求 URL。
+  #   query: <string>
+  #   service 可选，object；承载错误页的 Kubernetes Service 引用。
+  #   service:
+  #     healthCheck 可选，object；ExternalName 服务的健康检查配置。
+  #     healthCheck:
+  #       followRedirects 可选，boolean；API 默认 true，不注入；健康检查请求是否跟随重定向。
+  #       followRedirects: <boolean>
+  #       headers 可选，object（string 到 string 的映射）；逐项校验值为 string，非 string 时中断；发送到健康检查端点的自定义请求头。
+  #       headers:
+  #         <string>: <string>
+  #       hostname 可选，string；健康检查请求 Host 头中的主机名。
+  #       hostname: <string>
+  #       interval 可选，integer 或 string（IntOrString）；API 默认 30s，不注入；对健康目标执行健康检查的频率。
+  #       interval: <integer | string>
+  #       method 可选，string；健康检查使用的 HTTP 方法。
+  #       method: <string>
+  #       mode 可选，string；API 默认 http，不注入；健康检查模式；设为 grpc 时使用 gRPC 健康检查协议探测服务器。
+  #       mode: <string>
+  #       path 可选，string；健康检查端点的服务器 URL 路径。
+  #       path: <string>
+  #       port 可选，integer；健康检查端点的服务器 URL 端口。
+  #       port: <integer>
+  #       scheme 可选，string；替换健康检查端点的服务器 URL 协议。
+  #       scheme: <string>
+  #       status 可选，integer；健康检查响应期望的 HTTP 状态码。
+  #       status: <integer>
+  #       timeout 可选，integer 或 string（IntOrString）；API 默认 5s，不注入；Traefik 等待健康检查请求的最长时间，超时则视为服务器不健康。
+  #       timeout: <integer | string>
+  #       unhealthyInterval 可选，integer 或 string（IntOrString）；API 默认 30s，不注入；对不健康目标执行健康检查的频率；未设置时默认取 interval 的值。
+  #       unhealthyInterval: <integer | string>
+  #     kind 可选，string；枚举 Service / TraefikService（忽略大小写归一化）；所引用 Service 的类型（Service 或 TraefikService）。
+  #     kind: <string>
+  #     middlewares 可选，object 数组；对 Middleware 资源的引用。
+  #     middlewares:
+  #       name 必填，string；所引用 Middleware 资源的名称。
+  #       - name: <string>
+  #         namespace 可选，string；所引用 Middleware 资源所在命名空间。
+  #         namespace: <string>
+  #     name 必填，string；所引用的 Kubernetes Service 或 TraefikService 名称；具体类型由 kind 字段区分。
+  #     name: <string>
+  #     namespace 可选，string；所引用的 Kubernetes Service 或 TraefikService 所在命名空间。
+  #     namespace: <string>
+  #     nativeLB 可选，boolean；创建负载均衡时，NativeLB 决定 LB 后端直接使用 Pod IP，还是仅使用 Kubernetes Service 的 clusterIP；Kubernetes Service 自身负责到 Pod 的负载均衡。默认 false。
+  #     nativeLB: <boolean>
+  #     nodePortLB 可选，boolean；创建负载均衡时，当 Service 类型为 NodePort 时，NodePortLB 决定 LB 后端是否直接使用节点内网 IP 的 nodePort。适用于 Traefik 运行在集群外但与节点同网络的场景。默认 false。
+  #     nodePortLB: <boolean>
+  #     passHostHeader 可选，boolean；是否把客户端 Host 头转发给上游 Kubernetes Service。默认 true。
+  #     passHostHeader: <boolean>
+  #     passiveHealthCheck 可选，object；ExternalName 服务的被动健康检查配置。
+  #     passiveHealthCheck:
+  #       failureWindow 可选，integer 或 string（IntOrString）；被动健康检查的失败窗口：失败尝试必须落在该时间窗内才会把服务器标记为不健康，同时也决定标记后的持续时间。
+  #       failureWindow: <integer | string>
+  #       maxFailedAttempts 可选，integer；在失败窗口内允许的连续失败次数，超过后把服务器标记为不健康。
+  #       maxFailedAttempts: <integer>
+  #     port 可选，integer 或 string（IntOrString）；Kubernetes Service 的端口，可引用命名端口。
+  #     port: <integer | string>
+  #     responseForwarding 可选，object；Traefik 如何把上游 Kubernetes Service 的响应转发给客户端。
+  #     responseForwarding:
+  #       flushInterval 可选，string；API 默认 100ms，不注入；复制响应体时向客户端刷新的间隔（毫秒）；负值表示每次写入后立即刷新。当 ReverseProxy 识别为流式响应时忽略该配置，直接立即刷新。
+  #       flushInterval: <string>
+  #     scheme 可选，string；向上游 Kubernetes Service 发起请求使用的协议；Service 端口为 443 时默认 https，否则 http。
+  #     scheme: <string>
+  #     serversTransport 可选，string；要使用的 ServersTransport 资源名称，用于配置 Traefik 与服务器之间的传输；只能用于 Kubernetes Service。
+  #     serversTransport: <string>
+  #     sticky 可选，object；粘性会话配置。
+  #     sticky:
+  #       cookie 可选，object；粘性会话 Cookie 配置。
+  #       cookie:
+  #         domain 可选，string；Cookie 发送的目标主机。
+  #         domain: <string>
+  #         httpOnly 可选，boolean；HTTPOnly 决定 Cookie 是否禁止客户端 API（如 JavaScript）访问。
+  #         httpOnly: <boolean>
+  #         maxAge 可选，integer；Cookie 过期秒数；负值表示立即过期，0 表示永不过期。
+  #         maxAge: <integer>
+  #         name 可选，string；Cookie 名称。
+  #         name: <string>
+  #         path 可选，string；请求 URL 中必须存在的路径前缀，满足时才发送 Cookie 头；未设置时对该域名的所有请求都会发送。
+  #         path: <string>
+  #         sameSite 可选，string；枚举 none / lax / strict（输入可写 None、Lax、Strict 等任意大小写，输出统一小写）；SameSite 策略。
+  #         sameSite: <string>
+  #         secure 可选，boolean；Secure 决定 Cookie 是否仅在加密连接（HTTPS）上传输。
+  #         secure: <boolean>
+  #     strategy 可选，string；枚举 wrr / p2c / hrw / leasttime / RoundRobin（忽略大小写归一化）；服务器间的负载均衡策略。支持值： wrr（加权轮询）、p2c（二选一随机）、hrw（最高随机权重）、leasttime（最短响应时间）；RoundRobin 已弃用，仅为向后兼容保留。
+  #     strategy: <string>
+  #     weight 可选，integer；最小值 0；权重；仅当 name 引用的是 TraefikService 对象（且内嵌加权轮询）时指定。
+  #     weight: <integer>
+  #   status 可选，string 数组；逐元素校验状态码格式（三位状态码，可用逗号或短横线分隔）；触发错误页的状态码或状态码区间：单个数字（500）、逗号分隔的多个数字（500,502）、以短横线表示区间（500-599），或两者组合（404,418,500-599）。
+  #   status:
+  #     - <string>
+  #   statusRewrites 可选，object（string 到 integer 的映射）；逐项校验值为 integer，非 integer 时中断；把原始错误状态码改写为指定状态码的映射，例如 `"418": 404` 或 `"410-418": 404`。
+  #   statusRewrites:
+  #     <string>: <integer>
+  # forwardAuth 可选，object；forwardAuth 中间件配置；把请求认证委托给某个 Service。
+  # forwardAuth:
+  #   addAuthCookiesToResponse 可选，string 数组；从认证服务器响应复制到客户端响应的 Cookie 列表。
+  #   addAuthCookiesToResponse:
+  #     - <string>
+  #   address 可选，string；认证服务器地址。
+  #   address: <string>
+  #   authRequestHeaders 可选，string 数组；从请求复制到认证服务器的头列表；未设置或为空时透传所有请求头。
+  #   authRequestHeaders:
+  #     - <string>
+  #   authResponseHeaders 可选，string 数组；从认证服务器响应复制并设置到转发请求上的头列表，会替换已存在的同名头。
+  #   authResponseHeaders:
+  #     - <string>
+  #   authResponseHeadersRegex 可选，string；匹配要复制的认证服务器响应头的正则；匹配到的头会被先剥离，再设置到转发请求上。
+  #   authResponseHeadersRegex: <string>
+  #   authSigninURL 可选，string；认证服务器返回 401 Unauthorized 时重定向到的 URL。
+  #   authSigninURL: <string>
+  #   forwardBody 可选，boolean；是否把请求体发送给认证服务器。
+  #   forwardBody: <boolean>
+  #   headerField 可选，string；存放已认证用户的请求头字段名。
+  #   headerField: <string>
+  #   maxBodySize 可选，integer；允许转发到认证服务器的最大请求体字节数。
+  #   maxBodySize: <integer>
+  #   maxResponseBodySize 可选，integer；认证服务器响应允许的最大字节数。
+  #   maxResponseBodySize: <integer>
+  #   preserveLocationHeader 可选，boolean；是否把 Location 头原样转发给客户端，还是用认证服务器域名加前缀。
+  #   preserveLocationHeader: <boolean>
+  #   preserveRequestMethod 可选，boolean；转发请求到认证服务器时是否保留原始请求方法。
+  #   preserveRequestMethod: <boolean>
+  #   tls 可选，object；保护与认证服务器连接的 TLS 配置。
+  #   tls:
+  #     caOptional 可选，boolean；已弃用：TLS 客户端认证属于服务端选项（见 Go crypto/tls 源码）。
+  #     caOptional: <boolean>
+  #     caSecret 可选，string；用于校验服务端证书的 CA 所引用的 Kubernetes Secret 名称；CA 证书取自键 `tls.ca` 或 `ca.crt`。
+  #     caSecret: <string>
+  #     certSecret 可选，string；客户端证书所引用的 Kubernetes Secret 名称；客户端证书取自键 `tls.crt` 与 `tls.key`。
+  #     certSecret: <string>
+  #     insecureSkipVerify 可选，boolean；是否跳过服务端证书校验。
+  #     insecureSkipVerify: <boolean>
+  #   trustForwardHeader 可选，boolean；是否信任（转发）所有 X-Forwarded-* 头。已弃用：请在 EntryPoint 级使用 forwardedHeaders.trustedIPs，并在本中间件设置 trustForwardHeader 为 true。
+  #   trustForwardHeader: <boolean>
+  # grpcWeb 可选，object；grpcWeb 中间件配置；把 gRPC Web 请求转换为 HTTP/2 gRPC 请求。
+  # grpcWeb:
+  #   allowOrigins 可选，string 数组；允许的来源列表，可为通配符 `*`。
+  #   allowOrigins:
+  #     - <string>
+  # headers 可选，object；headers 中间件配置；管理请求头与响应头。
+  # headers:
+  #   accessControlAllowCredentials 可选，boolean；请求是否可携带用户凭据。
+  #   accessControlAllowCredentials: <boolean>
+  #   accessControlAllowHeaders 可选，string 数组；预检响应中返回的 Access-Control-Request-Headers 允许值。
+  #   accessControlAllowHeaders:
+  #     - <string>
+  #   accessControlAllowMethods 可选，string 数组；预检响应中返回的 Access-Control-Request-Method 允许值。
+  #   accessControlAllowMethods:
+  #     - <string>
+  #   accessControlAllowOriginList 可选，string 数组；允许的来源列表，可为通配符 `*`。
+  #   accessControlAllowOriginList:
+  #     - <string>
+  #   accessControlAllowOriginListRegex 可选，string 数组；以正则表达式语法书写的允许来源列表（见 Go regexp）。
+  #   accessControlAllowOriginListRegex:
+  #     - <string>
+  #   accessControlExposeHeaders 可选，string 数组；预检响应中返回的 Access-Control-Expose-Headers 值。
+  #   accessControlExposeHeaders:
+  #     - <string>
+  #   accessControlMaxAge 可选，integer；预检请求可被缓存的时间。
+  #   accessControlMaxAge: <integer>
+  #   addVaryHeader 可选，boolean；设置 accessControlAllowOriginList 时是否自动添加/更新 Vary 头。
+  #   addVaryHeader: <boolean>
+  #   allowedHosts 可选，string 数组；允许的完全限定域名列表。
+  #   allowedHosts:
+  #     - <string>
+  #   browserXssFilter 可选，boolean；是否添加值为 `1; mode=block` 的 X-XSS-Protection 头。
+  #   browserXssFilter: <boolean>
+  #   contentSecurityPolicy 可选，string；Content-Security-Policy 头的值。
+  #   contentSecurityPolicy: <string>
+  #   contentSecurityPolicyReportOnly 可选，string；Content-Security-Policy-Report-Only 头的值。
+  #   contentSecurityPolicyReportOnly: <string>
+  #   contentTypeNosniff 可选，boolean；是否添加值为 nosniff 的 X-Content-Type-Options 头。
+  #   contentTypeNosniff: <boolean>
+  #   customBrowserXSSValue 可选，string；自定义 X-XSS-Protection 头值，优先级高于 browserXssFilter。
+  #   customBrowserXSSValue: <string>
+  #   customFrameOptionsValue 可选，string；自定义 X-Frame-Options 头值，优先级高于 frameDeny。
+  #   customFrameOptionsValue: <string>
+  #   customRequestHeaders 可选，object（string 到 string 的映射）；逐项校验值为 string，非 string 时中断；应用到请求的自定义头键值。
+  #   customRequestHeaders:
+  #     <string>: <string>
+  #   customResponseHeaders 可选，object（string 到 string 的映射）；逐项校验值为 string，非 string 时中断；应用到响应的自定义头键值。
+  #   customResponseHeaders:
+  #     <string>: <string>
+  #   featurePolicy 可选，string；FeaturePolicy 选项已弃用，请改用 permissionsPolicy。
+  #   featurePolicy: <string>
+  #   forceSTSHeader 可选，boolean；连接为 HTTP 时是否仍添加 STS 头。
+  #   forceSTSHeader: <boolean>
+  #   frameDeny 可选，boolean；是否添加值为 DENY 的 X-Frame-Options 头。
+  #   frameDeny: <boolean>
+  #   hostsProxyHeaders 可选，string 数组；可能携带代理主机名的请求头键列表。
+  #   hostsProxyHeaders:
+  #     - <string>
+  #   isDevelopment 可选，boolean；开发时是否规避 allowedHosts、SSL、STS 等选项带来的影响。开发环境通常走 HTTP 且为 localhost；若要在开发环境模拟生产的完整 Host 阻断、SSL 重定向与 STS 头，保持 false。
+  #   isDevelopment: <boolean>
+  #   permissionsPolicy 可选，string；Permissions-Policy 头的值，用于控制浏览器特性。
+  #   permissionsPolicy: <string>
+  #   publicKey 可选，string；用于实现 HPKP 以防伪造证书 MITM 攻击的公钥。
+  #   publicKey: <string>
+  #   referrerPolicy 可选，string；Referrer-Policy 头的值，用于控制浏览器是否向其他站点转发 Referer 头。
+  #   referrerPolicy: <string>
+  #   sslForceHost 可选，boolean；sslForceHost 选项已弃用，请改用 redirectRegex。
+  #   sslForceHost: <boolean>
+  #   sslHost 可选，string；sslHost 选项已弃用，请改用 redirectRegex。
+  #   sslHost: <string>
+  #   sslProxyHeaders 可选，object（string 到 string 的映射）；逐项校验值为 string，非 string 时中断；指示请求为有效 HTTPS 的请求头键值对，例如 `"X-Forwarded-Proto": "https"`。
+  #   sslProxyHeaders:
+  #     <string>: <string>
+  #   sslRedirect 可选，boolean；sslRedirect 选项已弃用，请使用 entry point 重定向或 redirectScheme。
+  #   sslRedirect: <boolean>
+  #   sslTemporaryRedirect 可选，boolean；sslTemporaryRedirect 选项已弃用，请使用 entry point 重定向或 redirectScheme。
+  #   sslTemporaryRedirect: <boolean>
+  #   stsIncludeSubdomains 可选，boolean；是否在 Strict-Transport-Security 头中附加 includeSubDomains 指令。
+  #   stsIncludeSubdomains: <boolean>
+  #   stsPreload 可选，boolean；是否在 Strict-Transport-Security 头中附加 preload 标记。
+  #   stsPreload: <boolean>
+  #   stsSeconds 可选，integer；最小值 0；Strict-Transport-Security 头的 max-age；设为 0 时不输出该头。
+  #   stsSeconds: <integer>
+  # inFlightReq 可选，object；inFlightReq 中间件配置；限制并发处理请求数。
+  # inFlightReq:
+  #   amount 可选，integer；最小值 0；允许的最大并发在途请求数；已有 amount 个请求在处理（按同一 sourceCriterion 分组）时返回 HTTP 429。
+  #   amount: <integer>
+  #   sourceCriterion 可选，object；请求分组依据：若同时定义多个策略会报错；都未设置时默认使用 requestHost。
+  #   sourceCriterion:
+  #     ipStrategy 可选，object；Traefik 确定客户端 IP 时使用的 IP 策略配置。
+  #     ipStrategy:
+  #       depth 可选，integer；最小值 0；使用 X-Forwarded-For 头，从右往左第 depth 个 IP 作为客户端 IP。
+  #       depth: <integer>
+  #       excludedIPs 可选，string 数组；扫描 X-Forwarded-For 头并选取第一个不在列表中的 IP。
+  #       excludedIPs:
+  #         - <string>
+  #       ipv6Subnet 可选，integer；把来自该 IPv6 子网的所有 IPv6 地址视为同一 IP；适用于 remoteAddrStrategy 与 depthStrategy。
+  #       ipv6Subnet: <integer>
+  #     requestHeaderName 可选，string；用于对入站请求分组的请求头名称。
+  #     requestHeaderName: <string>
+  #     requestHost 可选，boolean；是否把请求 Host 作为来源依据。
+  #     requestHost: <boolean>
+  # ipAllowList 可选，object；ipAllowList 中间件配置；按客户端 IP 限制允许的请求。
+  # ipAllowList:
+  #   ipStrategy 可选，object；Traefik 确定客户端 IP 时使用的 IP 策略配置。
+  #   ipStrategy:
+  #     depth 可选，integer；最小值 0；使用 X-Forwarded-For 头，从右往左第 depth 个 IP 作为客户端 IP。
+  #     depth: <integer>
+  #     excludedIPs 可选，string 数组；扫描 X-Forwarded-For 头并选取第一个不在列表中的 IP。
+  #     excludedIPs:
+  #       - <string>
+  #     ipv6Subnet 可选，integer；把来自该 IPv6 子网的所有 IPv6 地址视为同一 IP；适用于 remoteAddrStrategy 与 depthStrategy。
+  #     ipv6Subnet: <integer>
+  #   rejectStatusCode 可选，integer；拒绝请求时使用的 HTTP 状态码；未设置时默认 403（Forbidden）。
+  #   rejectStatusCode: <integer>
+  #   sourceRange 可选，string 数组；允许的 IP 或 IP 范围（支持 CIDR 表示法）。
+  #   sourceRange:
+  #     - <string>
+  # ipWhiteList 可选，object；已弃用：请改用 ipAllowList。
+  # ipWhiteList:
+  #   ipStrategy 可选，object；Traefik 确定客户端 IP 时使用的 IP 策略配置。
+  #   ipStrategy:
+  #     depth 可选，integer；最小值 0；使用 X-Forwarded-For 头，从右往左第 depth 个 IP 作为客户端 IP。
+  #     depth: <integer>
+  #     excludedIPs 可选，string 数组；扫描 X-Forwarded-For 头并选取第一个不在列表中的 IP。
+  #     excludedIPs:
+  #       - <string>
+  #     ipv6Subnet 可选，integer；把来自该 IPv6 子网的所有 IPv6 地址视为同一 IP；适用于 remoteAddrStrategy 与 depthStrategy。
+  #     ipv6Subnet: <integer>
+  #   sourceRange 可选，string 数组；允许的 IP 或 IP 范围（支持 CIDR 表示法）。
+  #   sourceRange:
+  #     - <string>
+  # passTLSClientCert 可选，object；passTLSClientCert 中间件配置；把客户端 TLS 证书中选定的数据加入请求头。
+  # passTLSClientCert:
+  #   info 可选，object；要加入 X-Forwarded-Tls-Client-Cert-Info 头的客户端证书具体信息。
+  #   info:
+  #     issuer 可选，object；要加入 X-Forwarded-Tls-Client-Cert-Info 头的客户端证书 issuer 信息。
+  #     issuer:
+  #       commonName 可选，boolean；是否向 issuer 添加 organizationalUnit 信息。
+  #       commonName: <boolean>
+  #       country 可选，boolean；是否向 issuer 添加 country 信息。
+  #       country: <boolean>
+  #       domainComponent 可选，boolean；是否向 issuer 添加 domainComponent 信息。
+  #       domainComponent: <boolean>
+  #       locality 可选，boolean；是否向 issuer 添加 locality 信息。
+  #       locality: <boolean>
+  #       organization 可选，boolean；是否向 issuer 添加 organization 信息。
+  #       organization: <boolean>
+  #       province 可选，boolean；是否向 issuer 添加 province 信息。
+  #       province: <boolean>
+  #       serialNumber 可选，boolean；是否向 issuer 添加 serialNumber 信息。
+  #       serialNumber: <boolean>
+  #     notAfter 可选，boolean；是否加入 Validity 部分中的 Not After 信息。
+  #     notAfter: <boolean>
+  #     notBefore 可选，boolean；是否加入 Validity 部分中的 Not Before 信息。
+  #     notBefore: <boolean>
+  #     sans 可选，boolean；是否从 Subject Alternative Name 部分加入主体备用名称信息。
+  #     sans: <boolean>
+  #     serialNumber 可选，boolean；是否加入客户端 serialNumber 信息。
+  #     serialNumber: <boolean>
+  #     subject 可选，object；要加入 X-Forwarded-Tls-Client-Cert-Info 头的客户端证书 subject 信息。
+  #     subject:
+  #       commonName 可选，boolean；是否向 subject 添加 organizationalUnit 信息。
+  #       commonName: <boolean>
+  #       country 可选，boolean；是否向 subject 添加 country 信息。
+  #       country: <boolean>
+  #       domainComponent 可选，boolean；是否向 subject 添加 domainComponent 信息。
+  #       domainComponent: <boolean>
+  #       locality 可选，boolean；是否向 subject 添加 locality 信息。
+  #       locality: <boolean>
+  #       organization 可选，boolean；是否向 subject 添加 organization 信息。
+  #       organization: <boolean>
+  #       organizationalUnit 可选，boolean；是否向 subject 添加 organizationalUnit 信息。
+  #       organizationalUnit: <boolean>
+  #       province 可选，boolean；是否向 subject 添加 province 信息。
+  #       province: <boolean>
+  #       serialNumber 可选，boolean；是否向 subject 添加 serialNumber 信息。
+  #       serialNumber: <boolean>
+  #   pem 可选，boolean；PEM 设置是否以证书内容填充 X-Forwarded-Tls-Client-Cert 头。
+  #   pem: <boolean>
+  # plugin 可选，object；任意结构，保留未知字段，不做值类型校验，原样输出；中间件插件配置。
+  # plugin:
+  #   <string>: {}
+  # rateLimit 可选，object；限流配置；确保服务收到的请求量公平，并可自行定义公平标准。
+  # rateLimit:
+  #   average 可选，integer；最小值 0；对给定来源允许的最大速率，默认单位请求/秒。默认 0 表示不限速；实际速率由 average/period 决定，低于 1 请求/秒时需把 period 设置得大于一秒。
+  #   average: <integer>
+  #   burst 可选，integer；最小值 0；在任意极短时间窗内允许到达的最大请求数，默认 1。
+  #   burst: <integer>
+  #   period 可选，integer 或 string（IntOrString）；与 average 共同决定实际最大速率：r = average / period，默认一秒。
+  #   period: <integer | string>
+  #   redis 可选，object；Redis 配置（限流器的存储桶）。
+  #   redis:
+  #     db 可选，integer；连接 Redis 后要选择的数据库编号。
+  #     db: <integer>
+  #     dialTimeout 可选，integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；建立新连接的超时时间，默认 5 秒。
+  #     dialTimeout: <integer | string>
+  #     endpoints 可选，string 数组；单个地址或 seed 列表形式的 `host:port` 地址，默认 `["localhost:6379"]`。
+  #     endpoints:
+  #       - <string>
+  #     maxActiveConns 可选，integer；给定时间点连接池分配的最大连接数，默认 0 表示不限制。
+  #     maxActiveConns: <integer>
+  #     minIdleConns 可选，integer；最小空闲连接数，默认 0 表示空闲连接不会被关闭。
+  #     minIdleConns: <integer>
+  #     poolSize 可选，integer；初始 socket 连接数。连接池用尽时会继续创建新连接，可用 maxActiveConns 限制。默认 0 表示按 runtime.GOMAXPROCS 为每个可用 CPU 分配 10 个连接。
+  #     poolSize: <integer>
+  #     readTimeout 可选，integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；socket 读操作超时，默认 3 秒。
+  #     readTimeout: <integer | string>
+  #     secret 可选，string；保存 Redis 凭据的 Kubernetes Secret 名称。
+  #     secret: <string>
+  #     tls 可选，object；TLS 相关配置，包括 CA、证书与密钥，可用文件路径或文件内容提供。
+  #     tls:
+  #       caSecret 可选，string；用于校验服务端证书的 CA 所引用的 Kubernetes Secret 名称；CA 证书取自键 `tls.ca` 或 `ca.crt`。
+  #       caSecret: <string>
+  #       certSecret 可选，string；客户端证书所引用的 Kubernetes Secret 名称；客户端证书取自键 `tls.crt` 与 `tls.key`。
+  #       certSecret: <string>
+  #       insecureSkipVerify 可选，boolean；是否跳过服务端证书校验。
+  #       insecureSkipVerify: <boolean>
+  #     writeTimeout 可选，integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；socket 写操作超时，默认 3 秒。
+  #     writeTimeout: <integer | string>
+  #   sourceCriterion 可选，object；请求分组依据：若同时定义多个策略会报错；都未设置时默认使用请求的 remote address（按 ipStrategy 处理）。
+  #   sourceCriterion:
+  #     ipStrategy 可选，object；Traefik 确定客户端 IP 时使用的 IP 策略配置。
+  #     ipStrategy:
+  #       depth 可选，integer；最小值 0；使用 X-Forwarded-For 头，从右往左第 depth 个 IP 作为客户端 IP。
+  #       depth: <integer>
+  #       excludedIPs 可选，string 数组；扫描 X-Forwarded-For 头并选取第一个不在列表中的 IP。
+  #       excludedIPs:
+  #         - <string>
+  #       ipv6Subnet 可选，integer；把来自该 IPv6 子网的所有 IPv6 地址视为同一 IP；适用于 remoteAddrStrategy 与 depthStrategy。
+  #       ipv6Subnet: <integer>
+  #     requestHeaderName 可选，string；用于对入站请求分组的请求头名称。
+  #     requestHeaderName: <string>
+  #     requestHost 可选，boolean；是否把请求 Host 作为来源依据。
+  #     requestHost: <boolean>
+  # redirectRegex 可选，object；redirectRegex 中间件配置；基于正则匹配与替换进行重定向。
+  # redirectRegex:
+  #   permanent 可选，boolean；重定向是否永久（308）。
+  #   permanent: <boolean>
+  #   regex 可选，string；用于匹配并捕获请求 URL 元素的正则。
+  #   regex: <string>
+  #   replacement 可选，string；如何修改 URL 以得到新的目标 URL。
+  #   replacement: <string>
+  # redirectScheme 可选，object；redirectScheme 中间件配置；把请求从一种协议/端口重定向到另一种。
+  # redirectScheme:
+  #   permanent 可选，boolean；重定向是否永久；HTTP GET 请求返回 301，其余返回 308。
+  #   permanent: <boolean>
+  #   port 可选，string；新 URL 的端口。
+  #   port: <string>
+  #   scheme 可选，string；新 URL 的协议。
+  #   scheme: <string>
+  # replacePath 可选，object；replacePath 中间件配置；替换请求 URL 路径，并把原路径保存到 X-Replaced-Path 头。
+  # replacePath:
+  #   path 可选，string；请求 URL 中用于替换的路径。
+  #   path: <string>
+  # replacePathRegex 可选，object；replacePathRegex 中间件配置；用正则匹配与替换修改 URL 路径。
+  # replacePathRegex:
+  #   regex 可选，string；用于匹配并捕获请求 URL 路径的正则。
+  #   regex: <string>
+  #   replacement 可选，string；替换路径格式，可包含捕获变量。
+  #   replacement: <string>
+  # retry 可选，object；retry 中间件配置；在服务器未响应时按给定次数重新发起请求，服务器一旦响应即停止重试（与响应状态无关）。
+  # retry:
+  #   attempts 可选，integer；最小值 0；请求重试次数。
+  #   attempts: <integer>
+  #   disableRetryOnNetworkError 可选，boolean；传输请求到服务器出错时是否禁用重试。
+  #   disableRetryOnNetworkError: <boolean>
+  #   initialInterval 可选，integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；指数退避系列中的首次等待时长，最大间隔为该值的两倍；未指定时立即重试。可使用秒数或合法时长格式（见 time#ParseDuration）。
+  #   initialInterval: <integer | string>
+  #   maxRequestBodyBytes 可选，integer；最小值 -1；请求体最大字节数，默认 `-1` 表示不限制。
+  #   maxRequestBodyBytes: <integer>
+  #   retryNonIdempotentMethod 可选，boolean；为非幂等方法（POST、LOCK、PATCH）启用重试。
+  #   retryNonIdempotentMethod: <boolean>
+  #   status 可选，string 数组；逐元素校验状态码格式（三位状态码，可用逗号或短横线分隔）；需要重试的 HTTP 状态码范围。
+  #   status:
+  #     - <string>
+  #   timeout 可选，integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；中间件重试请求的最长时间；可使用秒数或合法时长格式（见 time#ParseDuration）。
+  #   timeout: <integer | string>
+  # stripPrefix 可选，object；stripPrefix 中间件配置；从 URL 路径中移除指定前缀。
+  # stripPrefix:
+  #   forceSlash 可选，boolean；API 默认 true，不注入；ForceSlash 选项已弃用，请移除该选项。其作用是在必要时代之以 `/` 以确保剥离后的路径不为空。
+  #   forceSlash: <boolean>
+  #   prefixes 可选，string 数组；要从请求 URL 中剥离的前缀列表。
+  #   prefixes:
+  #     - <string>
+  # stripPrefixRegex 可选，object；stripPrefixRegex 中间件配置；从 URL 路径中移除匹配的前缀。
+  # stripPrefixRegex:
+  #   regex 可选，string 数组；用于匹配请求 URL 中路径前缀的正则。
+  #   regex:
+  #     - <string>
+  # tap 可选，object；tap 中间件配置；把经过的请求与响应副本发送到 Kubernetes Service。
+  # tap:
+  #   request 可选，object；请求记录的发送位置与方式；省略时不记录请求。
+  #   request:
+  #     maxRecordBodySize 可选，integer；最小值 -1；记录中请求体的最大字节数；超出部分会被截断并标记为 truncated。记录体会占用内存，因此该值限制记录体占用的内存；无默认值，设置 recordBody 时必须指定；负值表示不限制。
+  #     maxRecordBodySize: <integer>
+  #     path 可选，string；向服务发送记录的请求路径，默认 `/`。
+  #     path: <string>
+  #     recordBody 可选，boolean；是否记录请求体，默认 `false`。
+  #     recordBody: <boolean>
+  #     rejectOnRecordError 可选，boolean；是否在记录所描述的数据交付之前先发送记录：请求记录在请求到达后端之前发送，响应记录在响应到达客户端之前发送。记录发送失败时以 Internal Server Error 拒绝请求。默认 `false`。
+  #     rejectOnRecordError: <boolean>
+  #     service 可选，object；记录发送的目标 Kubernetes Service 引用。
+  #     service:
+  #       healthCheck 可选，object；ExternalName 服务的健康检查配置。
+  #       healthCheck:
+  #         followRedirects 可选，boolean；API 默认 true，不注入；健康检查请求是否跟随重定向。
+  #         followRedirects: <boolean>
+  #         headers 可选，object（string 到 string 的映射）；逐项校验值为 string，非 string 时中断；发送到健康检查端点的自定义请求头。
+  #         headers:
+  #           <string>: <string>
+  #         hostname 可选，string；健康检查请求 Host 头中的主机名。
+  #         hostname: <string>
+  #         interval 可选，integer 或 string（IntOrString）；API 默认 30s，不注入；对健康目标执行健康检查的频率。
+  #         interval: <integer | string>
+  #         method 可选，string；健康检查使用的 HTTP 方法。
+  #         method: <string>
+  #         mode 可选，string；API 默认 http，不注入；健康检查模式；设为 grpc 时使用 gRPC 健康检查协议探测服务器。
+  #         mode: <string>
+  #         path 可选，string；健康检查端点的服务器 URL 路径。
+  #         path: <string>
+  #         port 可选，integer；健康检查端点的服务器 URL 端口。
+  #         port: <integer>
+  #         scheme 可选，string；替换健康检查端点的服务器 URL 协议。
+  #         scheme: <string>
+  #         status 可选，integer；健康检查响应期望的 HTTP 状态码。
+  #         status: <integer>
+  #         timeout 可选，integer 或 string（IntOrString）；API 默认 5s，不注入；Traefik 等待健康检查请求的最长时间，超时则视为服务器不健康。
+  #         timeout: <integer | string>
+  #         unhealthyInterval 可选，integer 或 string（IntOrString）；API 默认 30s，不注入；对不健康目标执行健康检查的频率；未设置时默认取 interval 的值。
+  #         unhealthyInterval: <integer | string>
+  #       kind 可选，string；枚举 Service / TraefikService（忽略大小写归一化）；所引用 Service 的类型（Service 或 TraefikService）。
+  #       kind: <string>
+  #       middlewares 可选，object 数组；对 Middleware 资源的引用。
+  #       middlewares:
+  #         name 必填，string；所引用 Middleware 资源的名称。
+  #         - name: <string>
+  #           namespace 可选，string；所引用 Middleware 资源所在命名空间。
+  #           namespace: <string>
+  #       name 必填，string；所引用的 Kubernetes Service 或 TraefikService 名称；具体类型由 kind 字段区分。
+  #       name: <string>
+  #       namespace 可选，string；所引用的 Kubernetes Service 或 TraefikService 所在命名空间。
+  #       namespace: <string>
+  #       nativeLB 可选，boolean；创建负载均衡时，NativeLB 决定 LB 后端直接使用 Pod IP，还是仅使用 Kubernetes Service 的 clusterIP；Kubernetes Service 自身负责到 Pod 的负载均衡。默认 false。
+  #       nativeLB: <boolean>
+  #       nodePortLB 可选，boolean；创建负载均衡时，当 Service 类型为 NodePort 时，NodePortLB 决定 LB 后端是否直接使用节点内网 IP 的 nodePort。适用于 Traefik 运行在集群外但与节点同网络的场景。默认 false。
+  #       nodePortLB: <boolean>
+  #       passHostHeader 可选，boolean；是否把客户端 Host 头转发给上游 Kubernetes Service。默认 true。
+  #       passHostHeader: <boolean>
+  #       passiveHealthCheck 可选，object；ExternalName 服务的被动健康检查配置。
+  #       passiveHealthCheck:
+  #         failureWindow 可选，integer 或 string（IntOrString）；被动健康检查的失败窗口：失败尝试必须落在该时间窗内才会把服务器标记为不健康，同时也决定标记后的持续时间。
+  #         failureWindow: <integer | string>
+  #         maxFailedAttempts 可选，integer；在失败窗口内允许的连续失败次数，超过后把服务器标记为不健康。
+  #         maxFailedAttempts: <integer>
+  #       port 可选，integer 或 string（IntOrString）；Kubernetes Service 的端口，可引用命名端口。
+  #       port: <integer | string>
+  #       responseForwarding 可选，object；Traefik 如何把上游 Kubernetes Service 的响应转发给客户端。
+  #       responseForwarding:
+  #         flushInterval 可选，string；API 默认 100ms，不注入；复制响应体时向客户端刷新的间隔（毫秒）；负值表示每次写入后立即刷新。当 ReverseProxy 识别为流式响应时忽略该配置，直接立即刷新。
+  #         flushInterval: <string>
+  #       scheme 可选，string；向上游 Kubernetes Service 发起请求使用的协议；Service 端口为 443 时默认 https，否则 http。
+  #       scheme: <string>
+  #       serversTransport 可选，string；要使用的 ServersTransport 资源名称，用于配置 Traefik 与服务器之间的传输；只能用于 Kubernetes Service。
+  #       serversTransport: <string>
+  #       sticky 可选，object；粘性会话配置。
+  #       sticky:
+  #         cookie 可选，object；粘性会话 Cookie 配置。
+  #         cookie:
+  #           domain 可选，string；Cookie 发送的目标主机。
+  #           domain: <string>
+  #           httpOnly 可选，boolean；HTTPOnly 决定 Cookie 是否禁止客户端 API（如 JavaScript）访问。
+  #           httpOnly: <boolean>
+  #           maxAge 可选，integer；Cookie 过期秒数；负值表示立即过期，0 表示永不过期。
+  #           maxAge: <integer>
+  #           name 可选，string；Cookie 名称。
+  #           name: <string>
+  #           path 可选，string；请求 URL 中必须存在的路径前缀，满足时才发送 Cookie 头；未设置时对该域名的所有请求都会发送。
+  #           path: <string>
+  #           sameSite 可选，string；枚举 none / lax / strict（输入可写 None、Lax、Strict 等任意大小写，输出统一小写）；SameSite 策略。
+  #           sameSite: <string>
+  #           secure 可选，boolean；Secure 决定 Cookie 是否仅在加密连接（HTTPS）上传输。
+  #           secure: <boolean>
+  #       strategy 可选，string；枚举 wrr / p2c / hrw / leasttime / RoundRobin（忽略大小写归一化）；服务器间的负载均衡策略。支持值： wrr（加权轮询）、p2c（二选一随机）、hrw（最高随机权重）、leasttime（最短响应时间）；RoundRobin 已弃用，仅为向后兼容保留。
+  #       strategy: <string>
+  #       weight 可选，integer；最小值 0；权重；仅当 name 引用的是 TraefikService 对象（且内嵌加权轮询）时指定。
+  #       weight: <integer>
+  #     timeout 可选，integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；发送记录的最大允许时长；可使用秒数或合法时长格式（见 https://pkg.go.dev/time#ParseDuration）。默认 `10s`。
+  #     timeout: <integer | string>
+  #   response 可选，object；响应记录的发送位置与方式；省略时不记录响应。
+  #   response:
+  #     maxRecordBodySize 可选，integer；最小值 -1；记录中请求体的最大字节数；超出部分会被截断并标记为 truncated。记录体会占用内存，因此该值限制记录体占用的内存；无默认值，设置 recordBody 时必须指定；负值表示不限制。
+  #     maxRecordBodySize: <integer>
+  #     path 可选，string；向服务发送记录的请求路径，默认 `/`。
+  #     path: <string>
+  #     recordBody 可选，boolean；是否记录请求体，默认 `false`。
+  #     recordBody: <boolean>
+  #     rejectOnRecordError 可选，boolean；是否在记录所描述的数据交付之前先发送记录：请求记录在请求到达后端之前发送，响应记录在响应到达客户端之前发送。记录发送失败时以 Internal Server Error 拒绝请求。默认 `false`。
+  #     rejectOnRecordError: <boolean>
+  #     requestHeaders 可选，string 数组；记录中描述的请求头（连同请求行）；使响应记录无需对应的请求记录也能被理解与关联。
+  #     requestHeaders:
+  #       - <string>
+  #     service 可选，object；记录发送的目标 Kubernetes Service 引用。
+  #     service:
+  #       healthCheck 可选，object；ExternalName 服务的健康检查配置。
+  #       healthCheck:
+  #         followRedirects 可选，boolean；API 默认 true，不注入；健康检查请求是否跟随重定向。
+  #         followRedirects: <boolean>
+  #         headers 可选，object（string 到 string 的映射）；逐项校验值为 string，非 string 时中断；发送到健康检查端点的自定义请求头。
+  #         headers:
+  #           <string>: <string>
+  #         hostname 可选，string；健康检查请求 Host 头中的主机名。
+  #         hostname: <string>
+  #         interval 可选，integer 或 string（IntOrString）；API 默认 30s，不注入；对健康目标执行健康检查的频率。
+  #         interval: <integer | string>
+  #         method 可选，string；健康检查使用的 HTTP 方法。
+  #         method: <string>
+  #         mode 可选，string；API 默认 http，不注入；健康检查模式；设为 grpc 时使用 gRPC 健康检查协议探测服务器。
+  #         mode: <string>
+  #         path 可选，string；健康检查端点的服务器 URL 路径。
+  #         path: <string>
+  #         port 可选，integer；健康检查端点的服务器 URL 端口。
+  #         port: <integer>
+  #         scheme 可选，string；替换健康检查端点的服务器 URL 协议。
+  #         scheme: <string>
+  #         status 可选，integer；健康检查响应期望的 HTTP 状态码。
+  #         status: <integer>
+  #         timeout 可选，integer 或 string（IntOrString）；API 默认 5s，不注入；Traefik 等待健康检查请求的最长时间，超时则视为服务器不健康。
+  #         timeout: <integer | string>
+  #         unhealthyInterval 可选，integer 或 string（IntOrString）；API 默认 30s，不注入；对不健康目标执行健康检查的频率；未设置时默认取 interval 的值。
+  #         unhealthyInterval: <integer | string>
+  #       kind 可选，string；枚举 Service / TraefikService（忽略大小写归一化）；所引用 Service 的类型（Service 或 TraefikService）。
+  #       kind: <string>
+  #       middlewares 可选，object 数组；对 Middleware 资源的引用。
+  #       middlewares:
+  #         name 必填，string；所引用 Middleware 资源的名称。
+  #         - name: <string>
+  #           namespace 可选，string；所引用 Middleware 资源所在命名空间。
+  #           namespace: <string>
+  #       name 必填，string；所引用的 Kubernetes Service 或 TraefikService 名称；具体类型由 kind 字段区分。
+  #       name: <string>
+  #       namespace 可选，string；所引用的 Kubernetes Service 或 TraefikService 所在命名空间。
+  #       namespace: <string>
+  #       nativeLB 可选，boolean；创建负载均衡时，NativeLB 决定 LB 后端直接使用 Pod IP，还是仅使用 Kubernetes Service 的 clusterIP；Kubernetes Service 自身负责到 Pod 的负载均衡。默认 false。
+  #       nativeLB: <boolean>
+  #       nodePortLB 可选，boolean；创建负载均衡时，当 Service 类型为 NodePort 时，NodePortLB 决定 LB 后端是否直接使用节点内网 IP 的 nodePort。适用于 Traefik 运行在集群外但与节点同网络的场景。默认 false。
+  #       nodePortLB: <boolean>
+  #       passHostHeader 可选，boolean；是否把客户端 Host 头转发给上游 Kubernetes Service。默认 true。
+  #       passHostHeader: <boolean>
+  #       passiveHealthCheck 可选，object；ExternalName 服务的被动健康检查配置。
+  #       passiveHealthCheck:
+  #         failureWindow 可选，integer 或 string（IntOrString）；被动健康检查的失败窗口：失败尝试必须落在该时间窗内才会把服务器标记为不健康，同时也决定标记后的持续时间。
+  #         failureWindow: <integer | string>
+  #         maxFailedAttempts 可选，integer；在失败窗口内允许的连续失败次数，超过后把服务器标记为不健康。
+  #         maxFailedAttempts: <integer>
+  #       port 可选，integer 或 string（IntOrString）；Kubernetes Service 的端口，可引用命名端口。
+  #       port: <integer | string>
+  #       responseForwarding 可选，object；Traefik 如何把上游 Kubernetes Service 的响应转发给客户端。
+  #       responseForwarding:
+  #         flushInterval 可选，string；API 默认 100ms，不注入；复制响应体时向客户端刷新的间隔（毫秒）；负值表示每次写入后立即刷新。当 ReverseProxy 识别为流式响应时忽略该配置，直接立即刷新。
+  #         flushInterval: <string>
+  #       scheme 可选，string；向上游 Kubernetes Service 发起请求使用的协议；Service 端口为 443 时默认 https，否则 http。
+  #       scheme: <string>
+  #       serversTransport 可选，string；要使用的 ServersTransport 资源名称，用于配置 Traefik 与服务器之间的传输；只能用于 Kubernetes Service。
+  #       serversTransport: <string>
+  #       sticky 可选，object；粘性会话配置。
+  #       sticky:
+  #         cookie 可选，object；粘性会话 Cookie 配置。
+  #         cookie:
+  #           domain 可选，string；Cookie 发送的目标主机。
+  #           domain: <string>
+  #           httpOnly 可选，boolean；HTTPOnly 决定 Cookie 是否禁止客户端 API（如 JavaScript）访问。
+  #           httpOnly: <boolean>
+  #           maxAge 可选，integer；Cookie 过期秒数；负值表示立即过期，0 表示永不过期。
+  #           maxAge: <integer>
+  #           name 可选，string；Cookie 名称。
+  #           name: <string>
+  #           path 可选，string；请求 URL 中必须存在的路径前缀，满足时才发送 Cookie 头；未设置时对该域名的所有请求都会发送。
+  #           path: <string>
+  #           sameSite 可选，string；枚举 none / lax / strict（输入可写 None、Lax、Strict 等任意大小写，输出统一小写）；SameSite 策略。
+  #           sameSite: <string>
+  #           secure 可选，boolean；Secure 决定 Cookie 是否仅在加密连接（HTTPS）上传输。
+  #           secure: <boolean>
+  #       strategy 可选，string；枚举 wrr / p2c / hrw / leasttime / RoundRobin（忽略大小写归一化）；服务器间的负载均衡策略。支持值： wrr（加权轮询）、p2c（二选一随机）、hrw（最高随机权重）、leasttime（最短响应时间）；RoundRobin 已弃用，仅为向后兼容保留。
+  #       strategy: <string>
+  #       weight 可选，integer；最小值 0；权重；仅当 name 引用的是 TraefikService 对象（且内嵌加权轮询）时指定。
+  #       weight: <integer>
+  #     timeout 可选，integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；发送记录的最大允许时长；可使用秒数或合法时长格式（见 https://pkg.go.dev/time#ParseDuration）。默认 `10s`。
+  #     timeout: <integer | string>
+
+# Middleware 最小示例
+# 去掉行首的注释后放入 values.yaml。
+# Middleware:
+#   name: example-middleware
+#   addPrefix:
+#     prefix: /api
+#
+# Middleware 完整示例
+# Middleware:
+#   name: example-middleware
+#   namespace: default
+#   labels:
+#     app: traefik
+#   rateLimit:
+#     average: 100
+#     burst: 50
+#     period: 1s
+#     sourceCriterion:
+#       requestHost: true
+#       requestHeaderName: X-Client-IP
+#       ipStrategy:
+#         depth: 2
+#         excludedIPs:
+#           - 10.0.0.0/8
+#     redis:
+#       endpoints:
+#         - redis:6379
+#       db: 1
+#       poolSize: 10
+#       minIdleConns: 2
+#       maxActiveConns: 20
+#       dialTimeout: 5s
+#       readTimeout: 3s
+#       writeTimeout: 3s
+#       secret: example-redis
+#       tls:
+#         caSecret: example-redis-ca
+#         certSecret: example-redis-cert
+#         insecureSkipVerify: false

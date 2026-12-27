@@ -1,0 +1,62 @@
+# kube-chart / examples / traefik/MiddlewareTCP.yaml
+# `traefik.tcp.middlewareTCP` 的 values 结构参考。文件末尾有可复制的示例。
+# Traefik MiddlewareTCP（traefik.io/v1alpha1）
+# https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/kubernetes/crd/tcp/middlewaretcp/
+#
+# 在父 Chart 中用局部上下文调用模板，保留 .Values、.Chart 和 .Release。
+#   {{- $ctx := omit . "Context" -}}
+#   {{- $_ := set $ctx "Context" .Values.MiddlewareTCP -}}
+#   {{- include "traefik.tcp.middlewareTCP" $ctx -}}
+#
+# 模板自动生成 apiVersion 和 kind。ObjectMeta 字段与 3 个互斥分支同层书写，
+# 不需要 metadata 或 spec 外层键；status 与未定义字段忽略。
+# MiddlewareTCP 为命名空间级资源，metadata 输出 namespace（缺失时默认 default）。
+# spec 必须且只能设置下列分支之一：`inFlightConn`、`ipAllowList`、`ipWhiteList`；0 个或多个同时设置时中断。
+# 全部字段只接受 CRD 原生结构（原生标量、数组、map），不提供字符串简写；spec 无有效字段时中断，不注入 API 默认值。
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+MiddlewareTCP:
+  # 通常填写 name。fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name。
+  # fullname: <string>
+  name: <string>
+  namespace: <string>             # 可选，默认 default
+  labels:                         # 可选，标签值必须为字符串
+    <string>: <string>
+  # helmLabels: <boolean>         # 可选，添加 Helm 标准标签
+  # justNameLabel: <boolean>      # 可选，仅输出 name 标签
+  annotations:                    # 可选，注解值必须为字符串；metadata.annotations 原样输出
+    <string>: <string>
+
+  # -------------------------------------------------------------------------
+  # Spec 字段（与 ObjectMeta 同层扁平书写）
+  # -------------------------------------------------------------------------
+  # 以下 3 个分支互斥，必须且只能设置一个；全部省略或同时设置多个时中断。
+  # inFlightConn 可选，object；inFlightConn 中间件配置。
+  # inFlightConn:
+  #   amount 可选，integer；最小值 0；允许的最大并发连接数；已有 amount 个连接时中间件会关闭新连接。
+  #   amount: <integer>
+  # ipAllowList 可选，object；IPAllowList 中间件配置；按客户端 IP 接受或拒绝连接。
+  # ipAllowList:
+  #   sourceRange 可选，string 数组；允许的 IP 或 IP 范围（支持 CIDR 表示法）。
+  #   sourceRange:
+  #     - <string>
+  # ipWhiteList 可选，object；IPWhiteList 中间件配置；按客户端 IP 接受或拒绝连接。已弃用：请改用 ipAllowList。
+  # ipWhiteList:
+  #   sourceRange 可选，string 数组；允许的 IP 或 IP 范围（支持 CIDR 表示法）。
+  #   sourceRange:
+  #     - <string>
+
+# MiddlewareTCP 最小示例
+# 去掉行首的注释后放入 values.yaml。
+# MiddlewareTCP:
+#   name: example-tcp-middleware
+#   inFlightConn:
+#     amount: 10
+#
+# MiddlewareTCP 完整示例
+# MiddlewareTCP:
+#   name: example-tcp-middleware
+#   namespace: default
+#   ipAllowList:
+#     sourceRange:
+#       - 10.0.0.0/8
+#       - 192.168.0.0/16

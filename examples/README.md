@@ -1673,3 +1673,231 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `loxiURL` 必填，string，缺失、`null`、空字符串或仅空白字符串时中断；不校验 URL/CIDR 格式。
 - `type` 为可选非空枚举 `cidrpool` | `hostcidr`（忽略大小写归一化），空字符串、`null` 或空白时省略，非法值中断；`zone` 为可选 string，非空时输出。
 - 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；不输出 `status`。
+
+## `traefik.http.ingressRoute`
+
+[`IngressRoute.yaml`](traefik/IngressRoute.yaml) 是 `traefik.http.ingressRoute` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.IngressRoute`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.IngressRoute -}}
+{{- include "traefik.http.ingressRoute" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `entryPoints`、`ingressClassName`、`parentRefs`、`routes`、`tls` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `traefik.io/v1alpha1` 的 `IngressRoute`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；IngressRoute 为命名空间级资源，`metadata` 输出 `namespace`（缺失时默认 `default`）；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- `routes` 必填且只接受对象数组，最多 100000 项，非数组或元素非对象中断；元素 `match` 与 `services[].name`、`middlewares[].name`、`parentRefs[].name` 必填，`kind` 枚举 `Rule`（忽略大小写归一化）。`priority` 最大值 `9223372036854775000`，整数、整数字符串与原生 int64 按原值校验并输出，保持 int64 精度。
+- `routes[].services[].port` 与 `respondingTimeouts.readTimeout`/`writeTimeout` 接受 integer 或 string（IntOrString）：时长字段字符串形态须匹配 `ns/us/µs/ms/s/m/h` 时长格式，整数形态按整数保留。`respondingTimeouts` 至少设置 `readTimeout` 与 `writeTimeout` 之一，两者均非零时 `readTimeout` 不得大于 `writeTimeout`。
+- 枚举字段 `services[].kind`（`Service`/`TraefikService`）、`services[].strategy`（`wrr`/`p2c`/`hrw`/`leasttime`/`RoundRobin`）、`observability.traceVerbosity`（`minimal`/`detailed`）忽略大小写归一化；`sticky.cookie.sameSite` 接受 `none`/`lax`/`strict` 与大小写拼写并统一输出小写；`routes[].syntax` 按普通字符串处理，不校验枚举。
+- `healthCheck.headers` 逐项校验值为 string，非 string 中断；`tls.options.name` 与 `tls.store.name` 必填；`tls.domains[]` 复用 Domain 结构；`tls` 使用 `ingressRouteTLS` 形态，不接收 `passthrough`。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `traefik.http.middleware`
+
+[`Middleware.yaml`](traefik/Middleware.yaml) 是 `traefik.http.middleware` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.Middleware`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.Middleware -}}
+{{- include "traefik.http.middleware" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 27 个互斥分支同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `traefik.io/v1alpha1` 的 `Middleware`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；Middleware 为命名空间级资源，`metadata` 输出 `namespace`（缺失时默认 `default`）；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- `spec` 的 27 个分支互斥且必须恰好设置一个：`addPrefix`、`basicAuth`、`buffering`、`chain`、`circuitBreaker`、`compress`、`contentType`、`digestAuth`、`encodedCharacters`、`errors`、`forwardAuth`、`grpcWeb`、`headers`、`inFlightReq`、`ipAllowList`、`ipWhiteList`、`passTLSClientCert`、`plugin`、`rateLimit`、`redirectRegex`、`redirectScheme`、`replacePath`、`replacePathRegex`、`retry`、`stripPrefix`、`stripPrefixRegex`、`tap`；0 个或多个同时设置中断，每个分支由独立 `traefik.definitions.*` 模板渲染。
+- `addPrefix.prefix` 必须以 `/` 开头；`circuitBreaker.responseCode` 闭区间 100-599；`circuitBreaker.checkPeriod`/`recoveryDuration`、`retry.initialInterval`/`timeout`、`tap.request`/`response.timeout`、`rateLimit.redis.dialTimeout`/`readTimeout`/`writeTimeout` 的字符串形态须匹配 `ns/us/µs/ms/s/m/h` 时长格式。
+- `compress.minResponseBodyBytes`、`headers.stsSeconds`、`inFlightReq.amount`、`ipStrategy.depth`、`rateLimit.average`/`burst`、`retry.attempts`、`service.weight` 最小值 0；`retry.maxRequestBodyBytes`、`tap.request`/`response.maxRecordBodySize` 最小值 -1。
+- `errors.status` 与 `retry.status` 逐元素校验三位状态码格式（可用逗号或短横线分隔）；`errors.statusRewrites` 值必须为 integer；`healthCheck.headers`、`headers.customRequestHeaders`/`customResponseHeaders`/`sslProxyHeaders` 值必须为 string；`plugin` 保留未知字段原样输出。
+- `service.kind`/`strategy` 与各类 Services 字段使用与 IngressRoute 相同的枚举归一化、引用必填与 `weight` 范围；`sticky.cookie.sameSite` 输出小写；`chain.middlewares[].name`、`errors.service.name`、`tap.request/response.service.name` 必填。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `traefik.http.serversTransport`
+
+[`ServersTransport.yaml`](traefik/ServersTransport.yaml) 是 `traefik.http.serversTransport` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.ServersTransport`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.ServersTransport -}}
+{{- include "traefik.http.serversTransport" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `certificatesSecrets`、`cipherSuites`、`curvePreferences`、`disableHTTP2`、`forwardingTimeouts`、`insecureSkipVerify`、`maxIdleConnsPerHost`、`maxVersion`、`minVersion`、`peerCertSANs`、`peerCertURI`、`rootCAs`、`rootCAsSecrets`、`serverName`、`spiffe` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `traefik.io/v1alpha1` 的 `ServersTransport`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；ServersTransport 为命名空间级资源，`metadata` 输出 `namespace`（缺失时默认 `default`）；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- 全部字段可选，`spec` 至少需提供一个有效字段，全部省略或清洗后为空时资源模板中断，不注入 API 默认值。
+- `forwardingTimeouts` 的 7 个超时字段为 IntOrString：字符串形态须匹配 `ns/us/µs/ms/s/m/h` 时长格式，整数形态按整数保留；`maxIdleConnsPerHost` 最小值 -1。
+- `rootCAs` 元素必须为对象，`secret` 与 `configMap` 不可同时设置，两者均省略时元素不输出；`peerCertSANs` 元素复用 SAN 结构；`spiffe` 含 `ids` 与 `trustDomain`。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `traefik.http.traefikService`
+
+[`TraefikService.yaml`](traefik/TraefikService.yaml) 是 `traefik.http.traefikService` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.TraefikService`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.TraefikService -}}
+{{- include "traefik.http.traefikService" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 4 个互斥分支同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `traefik.io/v1alpha1` 的 `TraefikService`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；TraefikService 为命名空间级资源，`metadata` 输出 `namespace`（缺失时默认 `default`）；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- `spec` 的 4 个分支互斥且必须恰好设置一个：`failover`、`highestRandomWeight`、`mirroring`、`weighted`；0 个或多个同时设置中断，每个分支由独立 `traefik.definitions.*` 模板渲染。
+- `failover` 的 `errors`、`fallback`、`service` 必填；`mirroring.name` 与 `mirroring.mirrors[].name` 必填，`mirrors[].percent` 为整数字段（镜像流量比例，语义范围 0-100，模板不做范围校验）；`highestRandomWeight.services[]` 与 `weighted.services[]` 元素 `name` 必填。
+- 枚举字段 `kind`（`Service`/`TraefikService`）与 `strategy`（`wrr`/`p2c`/`hrw`/`leasttime`/`RoundRobin`）忽略大小写归一化；`sticky.cookie.sameSite` 输出小写；`weight` 最小值 0。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `traefik.tcp.ingressRouteTCP`
+
+[`IngressRouteTCP.yaml`](traefik/IngressRouteTCP.yaml) 是 `traefik.tcp.ingressRouteTCP` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.IngressRouteTCP`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.IngressRouteTCP -}}
+{{- include "traefik.tcp.ingressRouteTCP" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `entryPoints`、`ingressClassName`、`routes`、`tls` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `traefik.io/v1alpha1` 的 `IngressRouteTCP`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；IngressRouteTCP 为命名空间级资源，`metadata` 输出 `namespace`（缺失时默认 `default`）；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- `routes` 必填且只接受对象数组；元素 `match` 与 `services[].name`、`services[].port`（IntOrString）、`middlewares[].name` 必填，`syntax` 枚举 `v3`/`v2`（忽略大小写归一化）。`priority` 最大值 `9223372036854775000`，整数字符串与原生 int64 按原值输出，保持 int64 精度。
+- `services[].proxyProtocol.version` 闭区间 1-2；`services[].weight` 最小值 0；`tls.options.name` 与 `tls.store.name` 必填；`tls` 使用 `ingressRouteTCPTLS` 形态，额外支持 `passthrough`。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `traefik.tcp.middlewareTCP`
+
+[`MiddlewareTCP.yaml`](traefik/MiddlewareTCP.yaml) 是 `traefik.tcp.middlewareTCP` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.MiddlewareTCP`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.MiddlewareTCP -}}
+{{- include "traefik.tcp.middlewareTCP" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 3 个互斥分支同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `traefik.io/v1alpha1` 的 `MiddlewareTCP`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；MiddlewareTCP 为命名空间级资源，`metadata` 输出 `namespace`（缺失时默认 `default`）；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- `spec` 的 3 个分支互斥且必须恰好设置一个：`inFlightConn`、`ipAllowList`、`ipWhiteList`；0 个或多个同时设置中断。
+- `inFlightConn.amount` 最小值 0；`ipAllowList` 与 `ipWhiteList` 仅含可选 `sourceRange`（string 数组），不校验 IP/CIDR 格式。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `traefik.tcp.serversTransportTCP`
+
+[`ServersTransportTCP.yaml`](traefik/ServersTransportTCP.yaml) 是 `traefik.tcp.serversTransportTCP` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.ServersTransportTCP`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.ServersTransportTCP -}}
+{{- include "traefik.tcp.serversTransportTCP" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `dialKeepAlive`、`dialTimeout`、`proxyProtocol`、`terminationDelay`、`tls` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `traefik.io/v1alpha1` 的 `ServersTransportTCP`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；ServersTransportTCP 为命名空间级资源，`metadata` 输出 `namespace`（缺失时默认 `default`）；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- 全部字段可选，`spec` 至少需提供一个有效字段，全部省略或清洗后为空时资源模板中断，不注入 API 默认值。
+- `dialKeepAlive`、`dialTimeout`、`terminationDelay` 为 IntOrString：字符串形态须匹配 `ns/us/µs/ms/s/m/h` 时长格式，整数形态按整数保留；`proxyProtocol.version` 闭区间 1-2。
+- `tls.rootCAs` 元素的 `secret` 与 `configMap` 不可同时设置；`tls` 使用 `serversTransportTCPTLS` 形态，支持 `certificatesSecrets`、`cipherSuites`、`curvePreferences`、`peerCertSANs`、`spiffe` 等字段。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `traefik.tls.tlsOption`
+
+[`TLSOption.yaml`](traefik/TLSOption.yaml) 是 `traefik.tls.tlsOption` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.TLSOption`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.TLSOption -}}
+{{- include "traefik.tls.tlsOption" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `alpnProtocols`、`cipherSuites`、`clientAuth`、`curvePreferences`、`disableSessionTickets`、`maxVersion`、`minVersion`、`preferServerCipherSuites`、`sniStrict` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `traefik.io/v1alpha1` 的 `TLSOption`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；TLSOption 为命名空间级资源，`metadata` 输出 `namespace`（缺失时默认 `default`）；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- 全部字段可选，`spec` 至少需提供一个有效字段，全部省略或清洗后为空时资源模板中断，不注入 API 默认值。
+- `clientAuth.clientAuthType` 枚举 `NoClientCert`、`RequestClientCert`、`RequireAnyClientCert`、`VerifyClientCertIfGiven`、`RequireAndVerifyClientCert`（忽略大小写归一化）；`clientAuth.secretNames` 为 string 数组。
+- `minVersion` 与 `maxVersion` 按普通字符串处理，不校验枚举；`alpnProtocols`、`cipherSuites`、`curvePreferences` 为 string 数组。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `traefik.tls.tlsStore`
+
+[`TLSStore.yaml`](traefik/TLSStore.yaml) 是 `traefik.tls.tlsStore` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.TLSStore`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.TLSStore -}}
+{{- include "traefik.tls.tlsStore" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `certificates`、`defaultCertificate`、`defaultGeneratedCert` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `traefik.io/v1alpha1` 的 `TLSStore`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；TLSStore 为命名空间级资源，`metadata` 输出 `namespace`（缺失时默认 `default`）；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- 全部字段可选，`spec` 至少需提供一个有效字段，全部省略或清洗后为空时资源模板中断，不注入 API 默认值。
+- `certificates[]` 与 `defaultCertificate` 的 `secretName` 必填；`defaultGeneratedCert` 含可选 `resolver` 与 `domain`（`main`、`sans`）。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。
+
+## `traefik.udp.ingressRouteUDP`
+
+[`IngressRouteUDP.yaml`](traefik/IngressRouteUDP.yaml) 是 `traefik.udp.ingressRouteUDP` 的 values 数据结构参考，按上述约定只声明类型。
+
+### 调用方式
+
+把本资源字段放在 `.Values.IngressRouteUDP`，通过 `Context` 注入并保留 `.Values`、`.Chart` 和 `.Release`：
+
+```gotemplate
+{{- $ctx := omit . "Context" -}}
+{{- $_ := set $ctx "Context" .Values.IngressRouteUDP -}}
+{{- include "traefik.udp.ingressRouteUDP" $ctx -}}
+```
+
+### 注意事项
+
+- 顶层形态使用扁平输入：ObjectMeta 字段与 `entryPoints`、`ingressClassName`、`routes` 同层书写，不需要 `metadata` 或 `spec` 外层包装；`spec` 嵌套写法不被读取。模板固定输出 `traefik.io/v1alpha1` 的 `IngressRouteUDP`，忽略输入中的 `status` 与未定义字段。
+- 元数据字段遵循 ObjectMeta 规则：`fullname` 优先于 `name`，`metadata.name` 必须可生成非空值；IngressRouteUDP 为命名空间级资源，`metadata` 输出 `namespace`（缺失时默认 `default`）；`annotations` 与 `labels` 为可选字符串键值映射，值必须为字符串。
+- `routes` 必填且只接受对象数组；元素只含可选的 `services`（object 数组），`services[].name` 与 `services[].port`（IntOrString）必填，`services[].weight` 最小值 0。
+- 输出顶层顺序为 `apiVersion → kind → metadata → spec`；`metadata` 与 `spec` 内字段按 map 键字典序输出；数组保持输入顺序；不输出 `status`。

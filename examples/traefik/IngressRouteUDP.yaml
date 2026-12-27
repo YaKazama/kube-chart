@@ -1,0 +1,77 @@
+# kube-chart / examples / traefik/IngressRouteUDP.yaml
+# `traefik.udp.ingressRouteUDP` 的 values 结构参考。文件末尾有可复制的示例。
+# Traefik IngressRouteUDP（traefik.io/v1alpha1）
+# https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/kubernetes/crd/udp/ingressrouteudp/
+#
+# 在父 Chart 中用局部上下文调用模板，保留 .Values、.Chart 和 .Release。
+#   {{- $ctx := omit . "Context" -}}
+#   {{- $_ := set $ctx "Context" .Values.IngressRouteUDP -}}
+#   {{- include "traefik.udp.ingressRouteUDP" $ctx -}}
+#
+# 模板自动生成 apiVersion 和 kind。ObjectMeta 字段与 entryPoints、ingressClassName、routes 同层书写，
+# 不需要 metadata 或 spec 外层键；status 与未定义字段忽略。
+# IngressRouteUDP 为命名空间级资源，metadata 输出 namespace（缺失时默认 default）。
+# 全部字段只接受 CRD 原生结构（原生标量、数组、map），不提供字符串简写；spec 无有效字段时中断，不注入 API 默认值。
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+IngressRouteUDP:
+  # 通常填写 name。fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name。
+  # fullname: <string>
+  name: <string>
+  namespace: <string>             # 可选，默认 default
+  labels:                         # 可选，标签值必须为字符串
+    <string>: <string>
+  # helmLabels: <boolean>         # 可选，添加 Helm 标准标签
+  # justNameLabel: <boolean>      # 可选，仅输出 name 标签
+  annotations:                    # 可选，注解值必须为字符串；metadata.annotations 原样输出
+    <string>: <string>
+
+  # -------------------------------------------------------------------------
+  # Spec 字段（与 ObjectMeta 同层扁平书写）
+  # -------------------------------------------------------------------------
+  # routes 为必填；其余字段可选，不注入 API 默认值。
+  # entryPoints 可选，string 数组；API 默认 all，不注入；要绑定的 entry point 名称列表；entry point 需在静态配置中定义。
+  # entryPoints:
+  #   - <string>
+  # ingressClassName 可选，string；IngressClass 集群资源的名称。
+  # ingressClassName: <string>
+  # routes 必填，object 数组；UDP 路由配置。
+  routes:
+    # services 可选，object 数组；代理流量到上游的 UDP 服务定义。
+    # - services:
+    #   name 必填，string；所引用 Kubernetes Service 的名称。
+    #   - name: <string>
+    #     namespace 可选，string；所引用 Kubernetes Service 所在命名空间。
+    #     namespace: <string>
+    #     nativeLB 可选，boolean；创建负载均衡时，NativeLB 决定 LB 后端直接使用 Pod IP，还是仅使用 Kubernetes Service 的 clusterIP；Kubernetes Service 自身负责到 Pod 的负载均衡。默认 false。
+    #     nativeLB: <boolean>
+    #     nodePortLB 可选，boolean；创建负载均衡时，当 Service 类型为 NodePort 时，NodePortLB 决定 LB 后端是否直接使用节点内网 IP 的 nodePort。适用于 Traefik 运行在集群外但与节点同网络的场景。默认 false。
+    #     nodePortLB: <boolean>
+    #     port 必填，integer 或 string（IntOrString）；Kubernetes Service 的端口，可引用命名端口。
+    #     port: <integer | string>
+    #     weight 可选，integer；最小值 0；在多个 Kubernetes Service 之间负载均衡时使用的权重。
+    #     weight: <integer>
+
+# IngressRouteUDP 最小示例
+# 去掉行首的注释后放入 values.yaml。
+# IngressRouteUDP:
+#   name: example-udp
+#   routes:
+#     - services:
+#         - name: example-dns
+#           port: 53
+#
+# IngressRouteUDP 完整示例
+# IngressRouteUDP:
+#   name: example-udp
+#   namespace: default
+#   entryPoints:
+#     - dns
+#   ingressClassName: traefik
+#   routes:
+#     - services:
+#         - name: example-dns
+#           namespace: default
+#           port: 53
+#           weight: 1
+#           nativeLB: false
+#           nodePortLB: false

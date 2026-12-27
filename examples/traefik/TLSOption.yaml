@@ -1,0 +1,84 @@
+# kube-chart / examples / traefik/TLSOption.yaml
+# `traefik.tls.tlsOption` 的 values 结构参考。文件末尾有可复制的示例。
+# Traefik TLSOption（traefik.io/v1alpha1）
+# https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/kubernetes/crd/tls/tlsoption/
+#
+# 在父 Chart 中用局部上下文调用模板，保留 .Values、.Chart 和 .Release。
+#   {{- $ctx := omit . "Context" -}}
+#   {{- $_ := set $ctx "Context" .Values.TLSOption -}}
+#   {{- include "traefik.tls.tlsOption" $ctx -}}
+#
+# 模板自动生成 apiVersion 和 kind。ObjectMeta 字段与 alpnProtocols、cipherSuites、clientAuth、curvePreferences、disableSessionTickets、maxVersion、minVersion、preferServerCipherSuites、sniStrict 同层书写，
+# 不需要 metadata 或 spec 外层键；status 与未定义字段忽略。
+# TLSOption 为命名空间级资源，metadata 输出 namespace（缺失时默认 default）。
+# 全部字段只接受 CRD 原生结构（原生标量、数组、map），不提供字符串简写；spec 无有效字段时中断，不注入 API 默认值。
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+TLSOption:
+  # 通常填写 name。fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name。
+  # fullname: <string>
+  name: <string>
+  namespace: <string>             # 可选，默认 default
+  labels:                         # 可选，标签值必须为字符串
+    <string>: <string>
+  # helmLabels: <boolean>         # 可选，添加 Helm 标准标签
+  # justNameLabel: <boolean>      # 可选，仅输出 name 标签
+  annotations:                    # 可选，注解值必须为字符串；metadata.annotations 原样输出
+    <string>: <string>
+
+  # -------------------------------------------------------------------------
+  # Spec 字段（与 ObjectMeta 同层扁平书写）
+  # -------------------------------------------------------------------------
+  # 以下字段全部可选；spec 至少需提供一个有效字段，全部省略时资源模板中断，不注入 API 默认值。
+  # alpnProtocols 可选，string 数组；TLS 握手支持的应用层协议列表，按优先级排序。
+  # alpnProtocols:
+  #   - <string>
+  # cipherSuites 可选，string 数组；适用于 TLS 1.2 及以下版本的加密套件列表。
+  # cipherSuites:
+  #   - <string>
+  # clientAuth 可选，object；服务端 TLS 客户端认证策略。
+  # clientAuth:
+  #   clientAuthType 可选，string；枚举 NoClientCert / RequestClientCert / RequireAnyClientCert / VerifyClientCertIfGiven / RequireAndVerifyClientCert（忽略大小写归一化）；要应用的客户端认证类型。
+  #   clientAuthType: <string>
+  #   secretNames 可选，string 数组；保存证书详情的 Kubernetes Secret 名称列表。
+  #   secretNames:
+  #     - <string>
+  # curvePreferences 可选，string 数组；首选的椭圆曲线列表。
+  # curvePreferences:
+  #   - <string>
+  # disableSessionTickets 可选，boolean；是否禁用通过 session ticket 恢复 TLS 会话。
+  # disableSessionTickets: <boolean>
+  # maxVersion 可选，string；API 默认 None，不注入；Traefik 接受的最大 TLS 版本，可选值：VersionTLS10、VersionTLS11、VersionTLS12、VersionTLS13。
+  # maxVersion: <string>
+  # minVersion 可选，string；API 默认 VersionTLS10，不注入；Traefik 接受的最小 TLS 版本，可选值：VersionTLS10、VersionTLS11、VersionTLS12、VersionTLS13。
+  # minVersion: <string>
+  # preferServerCipherSuites 可选，boolean；服务端是否优先选择自己支持的加密套件而非客户端的；设置 minVersion 或 maxVersion 时会自动启用。已弃用（见 Go issue 45430）。
+  # preferServerCipherSuites: <boolean>
+  # sniStrict 可选，boolean；是否允许未携带 server_name 扩展的客户端连接。
+  # sniStrict: <boolean>
+
+# TLSOption 最小示例
+# 去掉行首的注释后放入 values.yaml。
+# TLSOption:
+#   name: example-tls-option
+#   minVersion: VersionTLS12
+#
+# TLSOption 完整示例
+# TLSOption:
+#   name: example-tls-option
+#   namespace: default
+#   alpnProtocols:
+#     - h2
+#     - http/1.1
+#   cipherSuites:
+#     - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+#   clientAuth:
+#     clientAuthType: RequireAndVerifyClientCert
+#     secretNames:
+#       - example-client-ca
+#   curvePreferences:
+#     - CurveP521
+#   disableSessionTickets: false
+#   maxVersion: VersionTLS13
+#   minVersion: VersionTLS12
+#   preferServerCipherSuites: true
+#   sniStrict: true

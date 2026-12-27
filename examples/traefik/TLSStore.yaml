@@ -1,0 +1,72 @@
+# kube-chart / examples / traefik/TLSStore.yaml
+# `traefik.tls.tlsStore` 的 values 结构参考。文件末尾有可复制的示例。
+# Traefik TLSStore（traefik.io/v1alpha1）
+# https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/kubernetes/crd/tls/tlsstore/
+#
+# 在父 Chart 中用局部上下文调用模板，保留 .Values、.Chart 和 .Release。
+#   {{- $ctx := omit . "Context" -}}
+#   {{- $_ := set $ctx "Context" .Values.TLSStore -}}
+#   {{- include "traefik.tls.tlsStore" $ctx -}}
+#
+# 模板自动生成 apiVersion 和 kind。ObjectMeta 字段与 certificates、defaultCertificate、defaultGeneratedCert 同层书写，
+# 不需要 metadata 或 spec 外层键；status 与未定义字段忽略。
+# TLSStore 为命名空间级资源，metadata 输出 namespace（缺失时默认 default）。
+# 全部字段只接受 CRD 原生结构（原生标量、数组、map），不提供字符串简写；spec 无有效字段时中断，不注入 API 默认值。
+# 下方 <类型> 是占位符，不能直接作为 values 渲染。
+TLSStore:
+  # 通常填写 name。fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name。
+  # fullname: <string>
+  name: <string>
+  namespace: <string>             # 可选，默认 default
+  labels:                         # 可选，标签值必须为字符串
+    <string>: <string>
+  # helmLabels: <boolean>         # 可选，添加 Helm 标准标签
+  # justNameLabel: <boolean>      # 可选，仅输出 name 标签
+  annotations:                    # 可选，注解值必须为字符串；metadata.annotations 原样输出
+    <string>: <string>
+
+  # -------------------------------------------------------------------------
+  # Spec 字段（与 ObjectMeta 同层扁平书写）
+  # -------------------------------------------------------------------------
+  # 以下字段全部可选；spec 至少需提供一个有效字段，全部省略时资源模板中断，不注入 API 默认值。
+  # certificates 可选，object 数组；TLSStore 资源中保存证书的 Secret 名称。
+  # certificates:
+  #   secretName 必填，string；所引用 Kubernetes Secret 的名称，用于指定证书。
+  #   - secretName: <string>
+  # defaultCertificate 可选，object；默认证书配置。
+  # defaultCertificate:
+  #   secretName 必填，string；所引用 Kubernetes Secret 的名称，用于指定证书。
+  #   secretName: <string>
+  # defaultGeneratedCert 可选，object；默认生成的证书配置。
+  # defaultGeneratedCert:
+  #   domain 可选，object；默认证书的域名定义。
+  #   domain:
+  #     main 可选，string；主域名。
+  #     main: <string>
+  #     sans 可选，string 数组；主体备用域名列表。
+  #     sans:
+  #       - <string>
+  #   resolver 可选，string；用于签发默认证书的解析器名称。
+  #   resolver: <string>
+
+# TLSStore 最小示例
+# 去掉行首的注释后放入 values.yaml。
+# TLSStore:
+#   name: example-tls-store
+#   certificates:
+#     - secretName: example-tls
+#
+# TLSStore 完整示例
+# TLSStore:
+#   name: example-tls-store
+#   namespace: default
+#   certificates:
+#     - secretName: example-tls
+#   defaultCertificate:
+#     secretName: example-default-tls
+#   defaultGeneratedCert:
+#     resolver: example-resolver
+#     domain:
+#       main: example.com
+#       sans:
+#         - www.example.com
