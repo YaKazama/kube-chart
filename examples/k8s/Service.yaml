@@ -35,7 +35,9 @@
 #   https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/
 # 完整子项：
 #   本资源形如 `#service-v1-core`，meta 组形如 `#objectmeta-v1-meta`，
-#   规格形如 `#servicespec-v1-core`。
+#   规格形如 `#servicespec-v1-core`，端口形如 `#serviceport-v1-core`，
+#   会话亲和配置形如 `#sessionaffinityconfig-v1-core`，
+#   客户端 IP 配置形如 `#clientipconfig-v1-core`。
 # 标注「完整子项」只说明去哪里查官方字段；模板实际支持范围仍以本文件列出的键为准。
 
 # ---------------------------------------------------------------------------
@@ -103,14 +105,183 @@ Service:
   # ServiceSpec
   # -------------------------------------------------------------------------
   # 完整子项：`#servicespec-v1-core`。
-  #
-  # 当前状态：`spec` 委托 `core.serviceSpec` 渲染，该子模板尚未实现。
-  # 因此本文件只确认父模板契约：`spec` 由 `core.serviceSpec` 读取
-  # 同一扁平上下文，返回非空 YAML map 后输出；返回非法 YAML 或空输出时
-  # 分别以 `[core.service] spec: core.serviceSpec returned invalid YAML`
-  # 与 `[core.service] spec: core.serviceSpec returned empty output` 中断。
-  # 在此之前调用 `core.service` 会因缺少 `core.serviceSpec` 而中断，
-  # 不宣称真实子模板集成可用；具体字段以该子模板实现后的契约为准。
+  # 所有字段均可选；未提供或为空的字段不输出，未列出的键静默忽略。
+  # 全部字段均未生效（输出为空）时，`core.service` 会以
+  # `[core.service] spec: core.serviceSpec returned empty output` 中断。
+  # 字段顺序固定为 allocateLoadBalancerNodePorts、clusterIP、clusterIPs、
+  # externalIPs、externalName、externalTrafficPolicy、healthCheckNodePort、
+  # internalTrafficPolicy、ipFamilies、ipFamilyPolicy、loadBalancerClass、
+  # loadBalancerIP、loadBalancerSourceRanges、ports、publishNotReadyAddresses、
+  # selector、sessionAffinity、sessionAffinityConfig、trafficDistribution、type。
+
+  # allocateLoadBalancerNodePorts（boolean，可选）：是否自动分配 LoadBalancer 节点端口。
+  # 接受原生 boolean 或任意大小写字符串 true / false，归一化为小写布尔值；显式 false 同样输出；
+  #   缺失、null、空字符串或仅空白字符串时省略；其他值中断。枚举：true | false。
+  # 优先级：同级 allocateLoadBalancerNodePortsAlias > allocateLoadBalancerNodePorts。
+  # allocateLoadBalancerNodePorts: <boolean>
+
+  # clusterIP（string，可选）：Service 的虚拟 IP。
+  # 优先级：同级 clusterIPAlias > clusterIP。
+  # 校验：IPv4/IPv6 地址或精确匹配 `None`；缺失、null 或空白时不输出；非法时中断。
+  # clusterIP: <string>
+
+  # clusterIPs（array<string>，可选）：Service 的虚拟 IP 列表。
+  # 优先级：同级 clusterIPsAlias > clusterIPs。
+  # 元素必须为 string，且为 IPv4/IPv6 地址或精确匹配 `None`；
+  #   非数组、元素非 string 或元素非法时中断；缺失、null 或空数组时不输出。
+  # clusterIPs:
+  #   - <string>
+
+  # externalIPs（array<string>，可选）：外部 IP 列表。
+  # 优先级：同级 externalIPsAlias > externalIPs。
+  # 元素必须为 string，且为 IPv4/IPv6 地址；非数组、元素非 string 或元素非法时中断；
+  #   缺失、null 或空数组时不输出。
+  # externalIPs:
+  #   - <string>
+
+  # externalName（string，可选）：ExternalName 类型对应的外部域名。
+  # 优先级：同级 externalNameAlias > externalName。
+  # 校验：小写 RFC1123 子域名，≤ 253；缺失、null 或空白时不输出；大写或非法时中断。
+  # externalName: <string>
+
+  # externalTrafficPolicy（string，可选）：外部流量策略。
+  # 优先级：同级 externalTrafficPolicyAlias > externalTrafficPolicy。
+  # 枚举：Cluster | Local（大小写不敏感，输出官方拼写）；缺失或空白时不输出；非法时中断。
+  # externalTrafficPolicy: <string>
+
+  # healthCheckNodePort（integer，可选）：LoadBalancer 健康检查节点端口。
+  # 优先级：同级 healthCheckNodePortAlias > healthCheckNodePort。
+  # 校验：整数 1..65535；缺失或 null 时不输出；显式空字符串、越界或非整数时中断。
+  # healthCheckNodePort: <integer>
+
+  # internalTrafficPolicy（string，可选）：内部流量策略。
+  # 优先级：同级 internalTrafficPolicyAlias > internalTrafficPolicy。
+  # 枚举：Cluster | Local（大小写不敏感，输出官方拼写）；缺失或空白时不输出；非法时中断。
+  # internalTrafficPolicy: <string>
+
+  # ipFamilies（array<string>，可选）：IP 地址族列表。
+  # 优先级：同级 ipFamiliesAlias > ipFamilies。
+  # 元素必须为 string，枚举：IPv4 | IPv6（大小写不敏感，输出官方拼写）；
+  #   非数组、元素非 string 或元素非法时中断；缺失、null 或空数组时不输出。
+  # ipFamilies:
+  #   - <string>
+
+  # ipFamilyPolicy（string，可选）：IP 地址族策略。
+  # 优先级：同级 ipFamilyPolicyAlias > ipFamilyPolicy。
+  # 枚举：SingleStack | PreferDualStack | RequireDualStack（大小写不敏感，输出官方拼写）；
+  #   缺失或空白时不输出；非法时中断。
+  # ipFamilyPolicy: <string>
+
+  # loadBalancerClass（string，可选）：LoadBalancer 实现类标识。
+  # 优先级：同级 loadBalancerClassAlias > loadBalancerClass。
+  # 校验：Kubernetes label 语法（可选小写 DNS 子域前缀 + 标签值）；缺失或空白时不输出；非法时中断。
+  # loadBalancerClass: <string>
+
+  # loadBalancerIP（string，可选）：请求的 LoadBalancer IP。
+  # 优先级：同级 loadBalancerIPAlias > loadBalancerIP。
+  # 校验：IPv4/IPv6 地址；缺失或空白时不输出；非法时中断。
+  # loadBalancerIP: <string>
+
+  # loadBalancerSourceRanges（array<string>，可选）：允许访问 LoadBalancer 的客户端地址范围列表。
+  # 优先级：同级 loadBalancerSourceRangesAlias > loadBalancerSourceRanges。
+  # 元素必须为 string，且为 IPv4/IPv6 地址或 CIDR（IPv4 前缀 0..32、IPv6 前缀 0..128）；
+  #   非数组、元素非 string 或元素非法时中断；缺失、null 或空数组时不输出。
+  # loadBalancerSourceRanges:
+  #   - <string>
+
+  # -------------------------------------------------------------------------
+  # ports
+  # -------------------------------------------------------------------------
+
+  # ports（array<object|string>，可选）：ServicePort 数组；每项为端口对象或字符串简写。
+  # 优先级：同级 portsAlias > ports。
+  # 非数组或元素既非 object 也非 string 时中断；缺失、null 或空数组时不输出。
+  # 同一数组内允许对象与字符串混排，按输入顺序逐项渲染，空结果丢弃；每项委托 `definitions.servicePort`。
+  # 完整子项：`#serviceport-v1-core`。
+  ports:
+    # 每个元素为 ServicePort，字段顺序固定为 appProtocol、name、nodePort、port、protocol、targetPort。
+
+    # port（integer，必填）：Service 暴露的端口。
+    # 优先级：同级 portAlias > port。
+    # 校验：整数 1..65535；缺失、为空或越界时中断。
+    - port: <integer>
+
+      # appProtocol（string，可选）：应用层协议标识。
+      # 优先级：同级 appProtocolAlias > appProtocol。
+      # 校验：Kubernetes label 语法，前缀（如有）≤ 253 字符；缺失或空白时不输出；非法时中断。
+      # appProtocol: <string>
+
+      # name（string，可选）：端口名称。
+      # 优先级：同级 nameAlias > name。
+      # 校验：RFC1123 标签，≤ 63；缺失或空白时不输出；非法时中断。
+      # name: <string>
+
+      # nodePort（integer，可选）：节点上暴露的端口。
+      # 优先级：同级 nodePortAlias > nodePort。
+      # 校验：整数 1..65535；缺失或 null 时不输出；显式空字符串、越界或非整数时中断。
+      # nodePort: <integer>
+
+      # protocol（string，可选）：传输协议。
+      # 优先级：同级 protocolAlias > protocol。
+      # 枚举：SCTP | TCP | UDP（大小写不敏感，输出官方拼写）；缺失或空白时不输出；非法时中断。
+      # protocol: <string>
+
+      # targetPort（integer|string，可选）：后端 Pod 上的目标端口号或端口名。
+      # 优先级：同级 targetPortAlias > targetPort。
+      # 整数或纯数字字符串按端口号校验 1..65535 并以 integer 输出；
+      # 其他字符串按 IANA_SVC_NAME 校验（≤ 15 字符、仅小写字母/数字/非相邻中划线、至少含一个字母）；
+      # 缺失或空白时不输出；非法、布尔、map 或数组时中断。
+      # targetPort: <integer | string>
+
+    # ports 字符串简写写法：
+    #   `<port>[:nodePort][=targetPort][/protocol][@appProtocol][#name]`
+    # 分隔符 `:`、`=`、`/`、`@`、`#` 两侧不允许空白；整体必须全量匹配，否则中断。
+    # `port` 与 `nodePort` 为 1..65535 且无前导零；`protocol` 匹配不区分大小写，归一化为
+    #   SCTP | TCP | UDP；`targetPort` 为端口号或端口名；`appProtocol`、`name` 校验同对象写法。
+    # 示例：`80`、`80:30080`、`80=8080`、`80=http`、`53/UDP`、
+    #   `80:30080=8080/tcp@kubernetes.io/h2c#http`
+
+  # publishNotReadyAddresses（boolean，可选）：是否发布未就绪 Pod 的地址。
+  # 接受原生 boolean 或任意大小写字符串 true / false，归一化为小写布尔值；显式 false 同样输出；
+  #   缺失、null、空字符串或仅空白字符串时省略；其他值中断。枚举：true | false。
+  # 优先级：同级 publishNotReadyAddressesAlias > publishNotReadyAddresses。
+  # publishNotReadyAddresses: <boolean>
+
+  # selector（object<string,string>，可选）：后端 Pod 选择器。
+  # 优先级：同级 selectorAlias > selector。
+  # 值必须为 string；非 map 或值非 string 时中断；缺失、null 或空对象时不输出。
+  # 写法：`<键>: <值>`。
+  # selector:
+  #   <string>: <string>
+
+  # sessionAffinity（string，可选）：会话亲和性。
+  # 优先级：同级 sessionAffinityAlias > sessionAffinity。
+  # 枚举：ClientIP | None（大小写不敏感，输出官方拼写）；缺失或空白时不输出；非法时中断。
+  # sessionAffinity: <string>
+
+  # sessionAffinityConfig（object|integer|string，可选）：会话亲和配置。
+  # 优先级：同级 sessionAffinityConfigAlias > sessionAffinityConfig。
+  # object 写法接受 `clientIP`；整数或纯数字字符串写法按 `clientIP.timeoutSeconds` 简写处理；
+  # 布尔、数组或其他非 map/整数类型时中断；无有效内容时不输出。
+  # 完整子项：`#sessionaffinityconfig-v1-core`。
+  # clientIP 为 ClientIPConfig，完整子项：`#clientipconfig-v1-core`；
+  # timeoutSeconds（integer，可选）取值 1..86400，缺失或 null 时不输出，越界或非整数时中断。
+  # sessionAffinityConfig:
+  #   clientIP:
+  #     timeoutSeconds: <integer>
+  # 整数简写示例：`sessionAffinityConfig: 10800`
+
+  # trafficDistribution（string，可选）：流量分布偏好。
+  # 优先级：同级 trafficDistributionAlias > trafficDistribution。
+  # 枚举：PreferClose | PreferSameZone | PreferSameNode（大小写不敏感，输出官方拼写）；
+  #   缺失或空白时不输出；非法时中断。
+  # trafficDistribution: <string>
+
+  # type（string，可选）：Service 类型。
+  # 优先级：同级 typeAlias > type。
+  # 枚举：ClusterIP | ExternalName | LoadBalancer | NodePort（大小写不敏感，输出官方拼写）；
+  #   缺失或空白时不输出；非法时中断。
+  # type: <string>
 
   # -------------------------------------------------------------------------
   # 混合资源归一化（`.Context.service`）
@@ -127,4 +298,11 @@ Service:
 
   # 输出顺序固定为 apiVersion、kind、metadata、spec；
   # metadata 内固定为 annotations、generateName、labels、name、namespace；
+  # spec 内固定为 allocateLoadBalancerNodePorts、clusterIP、clusterIPs、
+  # externalIPs、externalName、externalTrafficPolicy、healthCheckNodePort、
+  # internalTrafficPolicy、ipFamilies、ipFamilyPolicy、loadBalancerClass、
+  # loadBalancerIP、loadBalancerSourceRanges、ports、publishNotReadyAddresses、
+  # selector、sessionAffinity、sessionAffinityConfig、trafficDistribution、type；
+  # ports 元素内固定为 appProtocol、name、nodePort、port、protocol、targetPort；
+  # sessionAffinityConfig 内固定为 clientIP，clientIP 内固定为 timeoutSeconds；
   # 不输出 status、文档分隔符或其他资源。

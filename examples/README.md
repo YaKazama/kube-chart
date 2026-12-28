@@ -430,7 +430,7 @@ Deployment 等资源一并定义 Service 时，把 Service 字段放在 `.Values
 - `.Context` 存在时，非空 `.Context.service` 覆盖合并进 `.Context` 深拷贝并写回根上下文的 `Context` 键；同名键由 `service` 覆盖，嵌套 map 递归合并；`_alias` 表项优先于 `serviceAlias`，`serviceAlias` 优先于 `service`；缺失或为空不合并，存在但不是 map 时中断。
 - 合并只替换根上下文的 `Context` 键，不修改来源 `.Context` 对象与 `.Values`；归一化后保留的 `service` 子键与无关字段不进入输出。
 - `name` 与 `fullname` 至少提供一个；`namespace` 缺失时输出 `default`；仅使用 `generateName` 时必须提供非空 `labels` 或启用 `helmLabels`。
-- `spec` 委托 `core.serviceSpec` 渲染。该子模板尚未实现，调用 `core.service` 会在 `include` 处中断；本文件只说明父模板契约与失败边界，不宣称真实子模板集成可用。
+- `spec` 委托 `core.serviceSpec` 渲染，按官方字段顺序输出 ServiceSpec 字段，全部字段为空时中断；`ports` 支持对象与字符串简写混排，`sessionAffinityConfig` 支持整数简写。
 - 输出顺序为 `apiVersion → kind → metadata → spec`；不输出 `status`。
 
 ## `core.serviceAccount`
