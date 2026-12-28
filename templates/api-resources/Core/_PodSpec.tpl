@@ -91,7 +91,7 @@
       {{- $_ := set $affinitySiblings $_key $_siblingParsed }}
     {{- end }}
   {{- end }}
-  {{- $_ := mustMerge $affinity $affinitySiblings }}
+  {{- $_ := mustMergeOverwrite (mustDeepCopy $affinitySiblings) (mustDeepCopy $affinity) }}
   {{- if $affinity }}
     {{- $_affinityRendered := include "definitions.affinity" $affinity | fromYaml }}
     {{- if eq (include "base.isFromYamlError" $_affinityRendered) "true" }}
@@ -126,7 +126,7 @@
     {{- if not (kindIs "map" $_item) }}
       {{- fail "[core.podSpec] containers: each item must be object type" }}
     {{- end }}
-    {{- $_rendered := include "definitions.container" (mustMerge $_item (dict "os" $os) $containerExtras) | fromYaml }}
+    {{- $_rendered := include "definitions.container" (mustMergeOverwrite (mustDeepCopy $containerExtras) (dict "os" $os) (mustDeepCopy $_item)) | fromYaml }}
     {{- if and (ne (include "base.isFromYamlError" $_rendered) "true") $_rendered }}
       {{- $containers = mustAppend $containers $_rendered }}
     {{- end }}
@@ -256,7 +256,7 @@
     {{- if not (kindIs "map" $_item) }}
       {{- fail "[core.podSpec] initContainers: each item must be object type" }}
     {{- end }}
-    {{- $_rendered := include "definitions.container" (mustMerge $_item (dict "os" $os) $containerExtras) | fromYaml }}
+    {{- $_rendered := include "definitions.container" (mustMergeOverwrite (mustDeepCopy $containerExtras) (dict "os" $os) (mustDeepCopy $_item)) | fromYaml }}
     {{- if and (ne (include "base.isFromYamlError" $_rendered) "true") $_rendered }}
       {{- $initContainers = mustAppend $initContainers $_rendered }}
     {{- end }}
@@ -379,7 +379,7 @@
     {{- fail "[core.podSpec] resources: invalid YAML output from base.fileRefs" }}
   {{- end }}
   {{- if $_resourcesParsed }}
-    {{- $_rendered := include "definitions.resourceRequirements" (mustMerge (dict "_kind" "PodSpec") $_resourcesParsed) | fromYaml }}
+    {{- $_rendered := include "definitions.resourceRequirements" (mustMergeOverwrite (mustDeepCopy $_resourcesParsed) (dict "_kind" "PodSpec")) | fromYaml }}
     {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
       {{- fail "[core.podSpec] resources: invalid YAML output from definitions.resourceRequirements" }}
     {{- end }}

@@ -7,3 +7,5 @@
 - 合并前按「状态隔离」对不允许修改的来源执行 `mustDeepCopy`；合并方向必须让高优先级来源作为覆盖方。
 - 数据合并发生在字段渲染之前；除显式声明的 FileRefs 合并外，array 的 patch merge key 由消费该字段的模板在调用 `base.field` 之前完成。
 - 调用方显式选择取值能力的合并模式时以该能力契约为准；实现模式见 [`template-snippets.md`](../references/template-snippets.md#数据合并)。
+- `base.get` 的默认集合合并属于既有公共契约。当前 `map` 的 `left`/`right` 与 `list` 的 `concat`/`replace` 语义继续保持，不能把本规则直接解释为修改 `base.get` 的默认行为；需要改变该入口时必须单独修改其规格并提供迁移边界。
+- 抽象输入的投影遵循 [Helm 模板规则](helm-templates.md#设计原则)，进入合并前必须已经归一化。

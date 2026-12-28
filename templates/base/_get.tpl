@@ -321,7 +321,8 @@
           {{- if eq $mergeMode "right" }}
             {{- $maps = mustMergeOverwrite $maps (mustDeepCopy $val) }}
           {{- else }}
-            {{- $maps = mustMerge $maps (mustDeepCopy $val) }}
+            {{- /* left: 低优先级值作为基底，已累计的高优先级值作为覆盖方。 */ -}}
+            {{- $maps = mustMergeOverwrite (mustDeepCopy $val) (mustDeepCopy $maps) }}
           {{- end }}
           {{- if $debug }}
             {{- printf "DEBUG[base.get]: map merged: maps='%v'\n" $maps }}

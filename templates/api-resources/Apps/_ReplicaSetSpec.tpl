@@ -51,7 +51,7 @@
     {{- fail "[apps.replicaSetSpec] selector: base.labels returned invalid YAML" }}
   {{- end }}
 
-  {{- $selector := mustMerge $_selector (dict "matchLabels" $_baseLabels) }}
+  {{- $selector := mustMergeOverwrite (dict "matchLabels" (mustDeepCopy $_baseLabels)) (mustDeepCopy $_selector) }}
   {{- $selectorOutput := include "definitions.labelSelector" $selector | fromYaml }}
   {{- if eq (include "base.isFromYamlError" $selectorOutput) "true" }}
     {{- fail "[apps.replicaSetSpec] selector: definitions.labelSelector returned invalid YAML" }}

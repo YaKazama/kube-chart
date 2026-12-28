@@ -228,7 +228,7 @@
     {{- if $_securityContextParsed }}
       {{- $_securityContext := $_securityContextParsed }}
       {{- if hasKey $ "os" }}
-        {{- $_securityContext = mustMerge (dict "os" (get $ "os")) $_securityContextParsed }}
+        {{- $_securityContext = mustMergeOverwrite (mustDeepCopy $_securityContextParsed) (dict "os" (get $ "os")) }}
       {{- end }}
       {{- $_rendered := include "definitions.securityContext" $_securityContext | fromYaml }}
       {{- if eq (include "base.isFromYamlError" $_rendered) "true" }}
