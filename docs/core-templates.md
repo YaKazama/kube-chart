@@ -33,6 +33,7 @@
 - `required`（默认 `false`）：路径缺失或为空时中断。
 - `alias`（默认 `true`）：为 `false` 时关闭 `_alias` 与同级 `<叶子>Alias`。
 - `mergeMode`：map 支持 `left`（默认，保留高优先级值）与 `right`（低优先级覆盖高优先级）；list 支持 `concat`（默认，按来源顺序拼接去重）与 `replace`（后命中的非空 list 替换）。
+- `base.get` 的这些集合合并模式属于现有公共契约。通用对象覆盖和 Kubernetes array patch merge 规则用于调用方显式合并，不能把 `base.get` 的默认 `concat` 解释为自动 patch merge。改变 `base.get` 默认行为需要单独的兼容性变更。
 - `debug`（默认 `false`）：输出取值过程调试信息。
 - 返回值是可由 `fromYaml` 解析的 YAML 字符串；整数值 float64 在 basic 分支输出十进制整数文本，避免科学计数法。
 - 参数数量、选项键、选项类型、路径为空、非法类型或合并模式不匹配时以 `[base.get]` 前缀中断。
@@ -154,6 +155,8 @@
 - 调度辅助：`base.schedulingValue`（短/长键互斥取值）、`base.arrayField`（调度术语数组）、`base.weightField`（权重 1–100）、`base.termField`（单个术语）、`base.structField`（委托结构字段）；这些模板供 `definitions.*` 调度结构内部使用。
 
 ## 集合与转换辅助
+
+当前无资源模板调用但按决策保留的 `base.*` 模板（`base.failed`、`base.map.merge`、`base.map.verify`、`base.slice.allows`、`base.slice.ips`、`base.fieldsV1`、`base.kubeVersionCompare`、`base.btoa`、`base.ftoi`、`base.isMultiLine`、`base.process.containers.env`、`base.slice.quote`）见 [保留的未调用公共能力](base-reserved-templates.md)。
 
 - `base.map.dig`：按点分路径安全取值，不存在时返回默认值。
 - `base.map.b64enc`：对 map 的标量值做 Base64 编码（供 `core.secret`、`core.configMap` 等在内部使用）。
