@@ -1,0 +1,91 @@
+# kube-chart / schemas / k8s/StorageClass.schema.yaml
+# template: storage.storageClass
+# 来源：templates/api-resources/Storage/_StorageClass.tpl、examples/k8s/StorageClass.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: storage.storageClass
+root: StorageClass
+apiVersion: "storage.k8s.io/v1"
+kind: StorageClass
+description: "集群级；`provisioner` 必填；支持 `allowedTopologies` 对象或字符串条目。"
+type: object
+required: [provisioner]
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "资源全名"
+  name:
+    type: string
+    description: "StorageClass 名称"
+  generateName:
+    type: string
+    description: "name 为空时生成名称"
+  labels:
+    type: object
+    description: "通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "输出 Helm 标准标签；同名键由 labels 覆盖"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签，忽略 labels 与 helmLabels"
+  annotations:
+    type: object
+    description: "StorageClass 注解；值必须为 string"
+    additionalProperties:
+      type: string
+  allowVolumeExpansion:
+    type: boolean
+    description: "是否允许卷扩容"
+  allowedTopologies:
+    type: array
+    description: "限制动态供应卷可用的节点拓扑"
+    items:
+      type: [object, string]
+      properties:
+        matchLabelExpressions:
+          type: array
+          description: "拓扑匹配表达式"
+          items:
+            type: object
+            required: [key, values]
+            properties:
+              key:
+                type: string
+                description: "拓扑标签键"
+              values:
+                type: array
+                description: "与 key 匹配的取值"
+                items:
+                  type: string
+  mountOptions:
+    type: array
+    description: "动态供应 PersistentVolume 的挂载选项"
+    items:
+      type: string
+  parameters:
+    type: object
+    description: "StorageClass 的供应器参数"
+    additionalProperties:
+      type: string
+  provisioner:
+    type: string
+    description: "供应卷的 provisioner 类型"
+  reclaimPolicy:
+    type: string
+    description: "动态供应 PersistentVolume 的回收策略"
+    enum: ["Delete", "Recycle", "Retain"]
+  volumeBindingMode:
+    type: string
+    description: "PersistentVolumeClaim 的供应与绑定模式"
+    enum: ["Immediate", "WaitForFirstConsumer"]

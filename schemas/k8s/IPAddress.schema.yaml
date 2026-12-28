@@ -1,0 +1,62 @@
+# kube-chart / schemas / k8s/IPAddress.schema.yaml
+# template: networking.ipAddress
+# 来源：templates/api-resources/Networking/_IPAddress.tpl、examples/k8s/IPAddress.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: networking.ipAddress
+root: IPAddress
+apiVersion: "networking.k8s.io/v1"
+kind: IPAddress
+description: "集群级；名称必须为 IPv4/IPv6 字面量；`parentRef` 支持四段路径简写。"
+type: object
+required: [name]
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "资源全名"
+  name:
+    type: string
+    description: "IPAddress 名称，即 IP 字面量"
+  generateName:
+    type: string
+    description: "按 base.name 契约支持，但本资源要求 metadata 必须含 name；因此只提供 generateName 时仍以名称缺失中断；与 name 同时提供时被忽略"
+  labels:
+    type: object
+    description: "通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "输出 Helm 标准标签；同名键由 labels 覆盖"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签，忽略 labels 与 helmLabels"
+  annotations:
+    type: object
+    description: "IPAddress 注解；值必须为 string"
+    additionalProperties:
+      type: string
+  parentRef:
+    type: object
+    required: [name, resource]
+    properties:
+      group:
+        type: string
+        description: "被引用对象所属 API 组"
+      name:
+        type: string
+        description: "被引用对象名称"
+      namespace:
+        type: string
+        description: "被引用对象所在命名空间"
+      resource:
+        type: string
+        description: "被引用对象的资源名"

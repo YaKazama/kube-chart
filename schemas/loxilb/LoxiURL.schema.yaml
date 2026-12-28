@@ -1,0 +1,53 @@
+# kube-chart / schemas / loxilb/LoxiURL.schema.yaml
+# template: loxilb.loxiURL
+# 来源：templates/extensions/loxilb/Pools/_LoxiURL.tpl、examples/loxilb/LoxiURL.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: loxilb.loxiURL
+root: LoxiURL
+apiVersion: "loxiurl.loxilb.io/v1"
+kind: LoxiURL
+description: "集群级；`loxiURL` 必填。"
+type: object
+required: [loxiURL]
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  name:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "添加 Helm 标准标签"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签"
+  annotations:
+    type: object
+    description: "注解值必须为字符串；metadata.annotations 原样输出"
+    additionalProperties:
+      type: string
+  loxiURL:
+    type: string
+    description: "loxilb 地址或 URL，缺失、null、空字符串或仅空白时中断"
+  type:
+    type: string
+    description: "非空枚举 cidrpool | hostcidr（忽略大小写归一化）；空值省略，非法值中断"
+    enum: ["cidrpool", "hostcidr"]
+  zone:
+    type: string
+    description: "非空时输出"

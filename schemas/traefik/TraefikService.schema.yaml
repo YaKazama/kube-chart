@@ -1,0 +1,951 @@
+# kube-chart / schemas / traefik/TraefikService.schema.yaml
+# template: traefik.http.traefikService
+# 来源：templates/extensions/traefik/HTTP/_TraefikService.tpl、examples/traefik/TraefikService.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: traefik.http.traefikService
+root: TraefikService
+apiVersion: "traefik.io/v1alpha1"
+kind: TraefikService
+description: "4 个互斥分支（`failover`、`highestRandomWeight`、`mirroring`、`weighted`）。"
+type: object
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  name:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  namespace:
+    type: string
+    description: "默认 default"
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "添加 Helm 标准标签"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签"
+  annotations:
+    type: object
+    description: "注解值必须为字符串；metadata.annotations 原样输出"
+    additionalProperties:
+      type: string
+  failover:
+    type: object
+    description: "failover 服务配置"
+    required: [errors, fallback, service]
+    properties:
+      errors:
+        type: object
+        description: "触发使用 fallback 服务的错误定义"
+        properties:
+          maxRequestBodyBytes:
+            type: [integer, string]
+            description: "请求体允许的最大字节数，默认 -1 表示不限制"
+          status:
+            type: array
+            description: "应使用 fallback 服务的状态码区间列表"
+            items:
+              type: string
+      fallback:
+        type: object
+        description: "主服务返回错误时使用的 fallback 服务"
+        required: [name]
+        properties:
+          healthCheck:
+            type: object
+            description: "ExternalName 服务的健康检查配置"
+            properties:
+              followRedirects:
+                type: boolean
+                description: "API 默认 true，不注入；健康检查请求是否跟随重定向"
+              headers:
+                type: object
+                description: "object（string 到 string 的映射）；逐项校验值为 string，非 string 时中断；发送到健康检查端点的自定义请求头"
+                additionalProperties:
+                  type: string
+              hostname:
+                type: string
+                description: "健康检查请求 Host 头中的主机名"
+              interval:
+                type: [integer, string]
+                description: "integer 或 string（IntOrString）；API 默认 30s，不注入；对健康目标执行健康检查的频率"
+              method:
+                type: string
+                description: "健康检查使用的 HTTP 方法"
+              mode:
+                type: string
+                description: "API 默认 http，不注入；健康检查模式；设为 grpc 时使用 gRPC 健康检查协议探测服务器"
+              path:
+                type: string
+                description: "健康检查端点的服务器 URL 路径"
+              port:
+                type: [integer, string]
+                description: "健康检查端点的服务器 URL 端口"
+              scheme:
+                type: string
+                description: "替换健康检查端点的服务器 URL 协议"
+              status:
+                type: [integer, string]
+                description: "健康检查响应期望的 HTTP 状态码"
+              timeout:
+                type: [integer, string]
+                description: "integer 或 string（IntOrString）；API 默认 5s，不注入；Traefik 等待健康检查请求的最长时间，超时则视为服务器不健康"
+              unhealthyInterval:
+                type: [integer, string]
+                description: "integer 或 string（IntOrString）；API 默认 30s，不注入；对不健康目标执行健康检查的频率；未设置时默认取 interval 的值"
+          kind:
+            type: string
+            description: "枚举 Service / TraefikService（忽略大小写归一化）；所引用 Service 的类型（Service 或 TraefikService）"
+          middlewares:
+            type: array
+            description: "对 Middleware 资源的引用"
+            items:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  description: "所引用 Middleware 资源的名称"
+                namespace:
+                  type: string
+                  description: "所引用 Middleware 资源所在命名空间"
+          name:
+            type: string
+            description: "所引用的 Kubernetes Service 或 TraefikService 名称；具体类型由 kind 字段区分"
+          namespace:
+            type: string
+            description: "所引用的 Kubernetes Service 或 TraefikService 所在命名空间"
+          nativeLB:
+            type: boolean
+            description: "创建负载均衡时，NativeLB 决定 LB 后端直接使用 Pod IP，还是仅使用 Kubernetes Service 的 clusterIP；Kubernetes Service 自身负责到 Pod 的负载均衡。默认 false"
+          nodePortLB:
+            type: boolean
+            description: "创建负载均衡时，当 Service 类型为 NodePort 时，NodePortLB 决定 LB 后端是否直接使用节点内网 IP 的 nodePort。适用于 Traefik 运行在集群外但与节点同网络的场景。默认 false"
+          passHostHeader:
+            type: boolean
+            description: "是否把客户端 Host 头转发给上游 Kubernetes Service。默认 true"
+          passiveHealthCheck:
+            type: object
+            description: "ExternalName 服务的被动健康检查配置"
+            properties:
+              failureWindow:
+                type: [integer, string]
+                description: "integer 或 string（IntOrString）；被动健康检查的失败窗口：失败尝试必须落在该时间窗内才会把服务器标记为不健康，同时也决定标记后的持续时间"
+              maxFailedAttempts:
+                type: [integer, string]
+                description: "在失败窗口内允许的连续失败次数，超过后把服务器标记为不健康"
+          port:
+            type: [integer, string]
+            description: "integer 或 string（IntOrString）；Kubernetes Service 的端口，可引用命名端口"
+          responseForwarding:
+            type: object
+            description: "Traefik 如何把上游 Kubernetes Service 的响应转发给客户端"
+            properties:
+              flushInterval:
+                type: string
+                description: "API 默认 100ms，不注入；复制响应体时向客户端刷新的间隔（毫秒）；负值表示每次写入后立即刷新。当 ReverseProxy 识别为流式响应时忽略该配置，直接立即刷新"
+          scheme:
+            type: string
+            description: "向上游 Kubernetes Service 发起请求使用的协议；Service 端口为 443 时默认 https，否则 http"
+          serversTransport:
+            type: string
+            description: "要使用的 ServersTransport 资源名称，用于配置 Traefik 与服务器之间的传输；只能用于 Kubernetes Service"
+          sticky:
+            type: object
+            description: "粘性会话配置"
+            properties:
+              cookie:
+                type: object
+                description: "粘性会话 Cookie 配置"
+                properties:
+                  domain:
+                    type: string
+                    description: "Cookie 发送的目标主机"
+                  httpOnly:
+                    type: boolean
+                    description: "HTTPOnly 决定 Cookie 是否禁止客户端 API（如 JavaScript）访问"
+                  maxAge:
+                    type: [integer, string]
+                    description: "Cookie 过期秒数；负值表示立即过期，0 表示永不过期"
+                  name:
+                    type: string
+                    description: "Cookie 名称"
+                  path:
+                    type: string
+                    description: "请求 URL 中必须存在的路径前缀，满足时才发送 Cookie 头；未设置时对该域名的所有请求都会发送"
+                  sameSite:
+                    type: string
+                    description: "枚举 none / lax / strict（输入可写 None、Lax、Strict 等任意大小写，输出统一小写）；SameSite 策略"
+                  secure:
+                    type: boolean
+                    description: "Secure 决定 Cookie 是否仅在加密连接（HTTPS）上传输"
+          strategy:
+            type: string
+            description: "枚举 wrr / p2c / hrw / leasttime / RoundRobin（忽略大小写归一化）；服务器间的负载均衡策略。支持值： wrr（加权轮询）、p2c（二选一随机）、hrw（最高随机权重）、leasttime（最短响应时间）；RoundRobin 已弃用，仅为向后兼容保留"
+          weight:
+            type: [integer, string]
+            description: "最小值 0；权重；仅当 name 引用的是 TraefikService 对象（且内嵌加权轮询）时指定"
+      service:
+        type: object
+        description: "要使用的主服务"
+        required: [name]
+        properties:
+          healthCheck:
+            type: object
+            description: "ExternalName 服务的健康检查配置"
+            properties:
+              followRedirects:
+                type: boolean
+                description: "API 默认 true，不注入；健康检查请求是否跟随重定向"
+              headers:
+                type: object
+                description: "object（string 到 string 的映射）；逐项校验值为 string，非 string 时中断；发送到健康检查端点的自定义请求头"
+                additionalProperties:
+                  type: string
+              hostname:
+                type: string
+                description: "健康检查请求 Host 头中的主机名"
+              interval:
+                type: [integer, string]
+                description: "integer 或 string（IntOrString）；API 默认 30s，不注入；对健康目标执行健康检查的频率"
+              method:
+                type: string
+                description: "健康检查使用的 HTTP 方法"
+              mode:
+                type: string
+                description: "API 默认 http，不注入；健康检查模式；设为 grpc 时使用 gRPC 健康检查协议探测服务器"
+              path:
+                type: string
+                description: "健康检查端点的服务器 URL 路径"
+              port:
+                type: [integer, string]
+                description: "健康检查端点的服务器 URL 端口"
+              scheme:
+                type: string
+                description: "替换健康检查端点的服务器 URL 协议"
+              status:
+                type: [integer, string]
+                description: "健康检查响应期望的 HTTP 状态码"
+              timeout:
+                type: [integer, string]
+                description: "integer 或 string（IntOrString）；API 默认 5s，不注入；Traefik 等待健康检查请求的最长时间，超时则视为服务器不健康"
+              unhealthyInterval:
+                type: [integer, string]
+                description: "integer 或 string（IntOrString）；API 默认 30s，不注入；对不健康目标执行健康检查的频率；未设置时默认取 interval 的值"
+          kind:
+            type: string
+            description: "枚举 Service / TraefikService（忽略大小写归一化）；所引用 Service 的类型（Service 或 TraefikService）"
+          middlewares:
+            type: array
+            description: "对 Middleware 资源的引用"
+            items:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  description: "所引用 Middleware 资源的名称"
+                namespace:
+                  type: string
+                  description: "所引用 Middleware 资源所在命名空间"
+          name:
+            type: string
+            description: "所引用的 Kubernetes Service 或 TraefikService 名称；具体类型由 kind 字段区分"
+          namespace:
+            type: string
+            description: "所引用的 Kubernetes Service 或 TraefikService 所在命名空间"
+          nativeLB:
+            type: boolean
+            description: "创建负载均衡时，NativeLB 决定 LB 后端直接使用 Pod IP，还是仅使用 Kubernetes Service 的 clusterIP；Kubernetes Service 自身负责到 Pod 的负载均衡。默认 false"
+          nodePortLB:
+            type: boolean
+            description: "创建负载均衡时，当 Service 类型为 NodePort 时，NodePortLB 决定 LB 后端是否直接使用节点内网 IP 的 nodePort。适用于 Traefik 运行在集群外但与节点同网络的场景。默认 false"
+          passHostHeader:
+            type: boolean
+            description: "是否把客户端 Host 头转发给上游 Kubernetes Service。默认 true"
+          passiveHealthCheck:
+            type: object
+            description: "ExternalName 服务的被动健康检查配置"
+            properties:
+              failureWindow:
+                type: [integer, string]
+                description: "integer 或 string（IntOrString）；被动健康检查的失败窗口：失败尝试必须落在该时间窗内才会把服务器标记为不健康，同时也决定标记后的持续时间"
+              maxFailedAttempts:
+                type: [integer, string]
+                description: "在失败窗口内允许的连续失败次数，超过后把服务器标记为不健康"
+          port:
+            type: [integer, string]
+            description: "integer 或 string（IntOrString）；Kubernetes Service 的端口，可引用命名端口"
+          responseForwarding:
+            type: object
+            description: "Traefik 如何把上游 Kubernetes Service 的响应转发给客户端"
+            properties:
+              flushInterval:
+                type: string
+                description: "API 默认 100ms，不注入；复制响应体时向客户端刷新的间隔（毫秒）；负值表示每次写入后立即刷新。当 ReverseProxy 识别为流式响应时忽略该配置，直接立即刷新"
+          scheme:
+            type: string
+            description: "向上游 Kubernetes Service 发起请求使用的协议；Service 端口为 443 时默认 https，否则 http"
+          serversTransport:
+            type: string
+            description: "要使用的 ServersTransport 资源名称，用于配置 Traefik 与服务器之间的传输；只能用于 Kubernetes Service"
+          sticky:
+            type: object
+            description: "粘性会话配置"
+            properties:
+              cookie:
+                type: object
+                description: "粘性会话 Cookie 配置"
+                properties:
+                  domain:
+                    type: string
+                    description: "Cookie 发送的目标主机"
+                  httpOnly:
+                    type: boolean
+                    description: "HTTPOnly 决定 Cookie 是否禁止客户端 API（如 JavaScript）访问"
+                  maxAge:
+                    type: [integer, string]
+                    description: "Cookie 过期秒数；负值表示立即过期，0 表示永不过期"
+                  name:
+                    type: string
+                    description: "Cookie 名称"
+                  path:
+                    type: string
+                    description: "请求 URL 中必须存在的路径前缀，满足时才发送 Cookie 头；未设置时对该域名的所有请求都会发送"
+                  sameSite:
+                    type: string
+                    description: "枚举 none / lax / strict（输入可写 None、Lax、Strict 等任意大小写，输出统一小写）；SameSite 策略"
+                  secure:
+                    type: boolean
+                    description: "Secure 决定 Cookie 是否仅在加密连接（HTTPS）上传输"
+          strategy:
+            type: string
+            description: "枚举 wrr / p2c / hrw / leasttime / RoundRobin（忽略大小写归一化）；服务器间的负载均衡策略。支持值： wrr（加权轮询）、p2c（二选一随机）、hrw（最高随机权重）、leasttime（最短响应时间）；RoundRobin 已弃用，仅为向后兼容保留"
+          weight:
+            type: [integer, string]
+            description: "最小值 0；权重；仅当 name 引用的是 TraefikService 对象（且内嵌加权轮询）时指定"
+  highestRandomWeight:
+    type: object
+    description: "highestRandomWeight（最高随机权重）服务配置"
+    properties:
+      services:
+        type: array
+        description: "代理流量到上游的 HTTP 服务定义"
+        items:
+          type: object
+          required: [name]
+          properties:
+            healthCheck:
+              type: object
+              description: "ExternalName 服务的健康检查配置"
+              properties:
+                followRedirects:
+                  type: boolean
+                  description: "API 默认 true，不注入；健康检查请求是否跟随重定向"
+                headers:
+                  type: object
+                  description: "object（string 到 string 的映射）；逐项校验值为 string，非 string 时中断；发送到健康检查端点的自定义请求头"
+                  additionalProperties:
+                    type: string
+                hostname:
+                  type: string
+                  description: "健康检查请求 Host 头中的主机名"
+                interval:
+                  type: [integer, string]
+                  description: "integer 或 string（IntOrString）；API 默认 30s，不注入；对健康目标执行健康检查的频率"
+                method:
+                  type: string
+                  description: "健康检查使用的 HTTP 方法"
+                mode:
+                  type: string
+                  description: "API 默认 http，不注入；健康检查模式；设为 grpc 时使用 gRPC 健康检查协议探测服务器"
+                path:
+                  type: string
+                  description: "健康检查端点的服务器 URL 路径"
+                port:
+                  type: [integer, string]
+                  description: "健康检查端点的服务器 URL 端口"
+                scheme:
+                  type: string
+                  description: "替换健康检查端点的服务器 URL 协议"
+                status:
+                  type: [integer, string]
+                  description: "健康检查响应期望的 HTTP 状态码"
+                timeout:
+                  type: [integer, string]
+                  description: "integer 或 string（IntOrString）；API 默认 5s，不注入；Traefik 等待健康检查请求的最长时间，超时则视为服务器不健康"
+                unhealthyInterval:
+                  type: [integer, string]
+                  description: "integer 或 string（IntOrString）；API 默认 30s，不注入；对不健康目标执行健康检查的频率；未设置时默认取 interval 的值"
+            kind:
+              type: string
+              description: "枚举 Service / TraefikService（忽略大小写归一化）；所引用 Service 的类型（Service 或 TraefikService）"
+            middlewares:
+              type: array
+              description: "对 Middleware 资源的引用"
+              items:
+                type: object
+                required: [name]
+                properties:
+                  name:
+                    type: string
+                    description: "所引用 Middleware 资源的名称"
+                  namespace:
+                    type: string
+                    description: "所引用 Middleware 资源所在命名空间"
+            name:
+              type: string
+              description: "所引用的 Kubernetes Service 或 TraefikService 名称；具体类型由 kind 字段区分"
+            namespace:
+              type: string
+              description: "所引用的 Kubernetes Service 或 TraefikService 所在命名空间"
+            nativeLB:
+              type: boolean
+              description: "创建负载均衡时，NativeLB 决定 LB 后端直接使用 Pod IP，还是仅使用 Kubernetes Service 的 clusterIP；Kubernetes Service 自身负责到 Pod 的负载均衡。默认 false"
+            nodePortLB:
+              type: boolean
+              description: "创建负载均衡时，当 Service 类型为 NodePort 时，NodePortLB 决定 LB 后端是否直接使用节点内网 IP 的 nodePort。适用于 Traefik 运行在集群外但与节点同网络的场景。默认 false"
+            passHostHeader:
+              type: boolean
+              description: "是否把客户端 Host 头转发给上游 Kubernetes Service。默认 true"
+            passiveHealthCheck:
+              type: object
+              description: "ExternalName 服务的被动健康检查配置"
+              properties:
+                failureWindow:
+                  type: [integer, string]
+                  description: "integer 或 string（IntOrString）；被动健康检查的失败窗口：失败尝试必须落在该时间窗内才会把服务器标记为不健康，同时也决定标记后的持续时间"
+                maxFailedAttempts:
+                  type: [integer, string]
+                  description: "在失败窗口内允许的连续失败次数，超过后把服务器标记为不健康"
+            port:
+              type: [integer, string]
+              description: "integer 或 string（IntOrString）；Kubernetes Service 的端口，可引用命名端口"
+            responseForwarding:
+              type: object
+              description: "Traefik 如何把上游 Kubernetes Service 的响应转发给客户端"
+              properties:
+                flushInterval:
+                  type: string
+                  description: "API 默认 100ms，不注入；复制响应体时向客户端刷新的间隔（毫秒）；负值表示每次写入后立即刷新。当 ReverseProxy 识别为流式响应时忽略该配置，直接立即刷新"
+            scheme:
+              type: string
+              description: "向上游 Kubernetes Service 发起请求使用的协议；Service 端口为 443 时默认 https，否则 http"
+            serversTransport:
+              type: string
+              description: "要使用的 ServersTransport 资源名称，用于配置 Traefik 与服务器之间的传输；只能用于 Kubernetes Service"
+            sticky:
+              type: object
+              description: "粘性会话配置"
+              properties:
+                cookie:
+                  type: object
+                  description: "粘性会话 Cookie 配置"
+                  properties:
+                    domain:
+                      type: string
+                      description: "Cookie 发送的目标主机"
+                    httpOnly:
+                      type: boolean
+                      description: "HTTPOnly 决定 Cookie 是否禁止客户端 API（如 JavaScript）访问"
+                    maxAge:
+                      type: [integer, string]
+                      description: "Cookie 过期秒数；负值表示立即过期，0 表示永不过期"
+                    name:
+                      type: string
+                      description: "Cookie 名称"
+                    path:
+                      type: string
+                      description: "请求 URL 中必须存在的路径前缀，满足时才发送 Cookie 头；未设置时对该域名的所有请求都会发送"
+                    sameSite:
+                      type: string
+                      description: "枚举 none / lax / strict（输入可写 None、Lax、Strict 等任意大小写，输出统一小写）；SameSite 策略"
+                    secure:
+                      type: boolean
+                      description: "Secure 决定 Cookie 是否仅在加密连接（HTTPS）上传输"
+            strategy:
+              type: string
+              description: "枚举 wrr / p2c / hrw / leasttime / RoundRobin（忽略大小写归一化）；服务器间的负载均衡策略。支持值： wrr（加权轮询）、p2c（二选一随机）、hrw（最高随机权重）、leasttime（最短响应时间）；RoundRobin 已弃用，仅为向后兼容保留"
+            weight:
+              type: [integer, string]
+              description: "最小值 0；权重；仅当 name 引用的是 TraefikService 对象（且内嵌加权轮询）时指定"
+  mirroring:
+    type: object
+    description: "mirroring 服务配置"
+    required: [name]
+    properties:
+      healthCheck:
+        type: object
+        description: "ExternalName 服务的健康检查配置"
+        properties:
+          followRedirects:
+            type: boolean
+            description: "API 默认 true，不注入；健康检查请求是否跟随重定向"
+          headers:
+            type: object
+            description: "object（string 到 string 的映射）；逐项校验值为 string，非 string 时中断；发送到健康检查端点的自定义请求头"
+            additionalProperties:
+              type: string
+          hostname:
+            type: string
+            description: "健康检查请求 Host 头中的主机名"
+          interval:
+            type: [integer, string]
+            description: "integer 或 string（IntOrString）；API 默认 30s，不注入；对健康目标执行健康检查的频率"
+          method:
+            type: string
+            description: "健康检查使用的 HTTP 方法"
+          mode:
+            type: string
+            description: "API 默认 http，不注入；健康检查模式；设为 grpc 时使用 gRPC 健康检查协议探测服务器"
+          path:
+            type: string
+            description: "健康检查端点的服务器 URL 路径"
+          port:
+            type: [integer, string]
+            description: "健康检查端点的服务器 URL 端口"
+          scheme:
+            type: string
+            description: "替换健康检查端点的服务器 URL 协议"
+          status:
+            type: [integer, string]
+            description: "健康检查响应期望的 HTTP 状态码"
+          timeout:
+            type: [integer, string]
+            description: "integer 或 string（IntOrString）；API 默认 5s，不注入；Traefik 等待健康检查请求的最长时间，超时则视为服务器不健康"
+          unhealthyInterval:
+            type: [integer, string]
+            description: "integer 或 string（IntOrString）；API 默认 30s，不注入；对不健康目标执行健康检查的频率；未设置时默认取 interval 的值"
+      kind:
+        type: string
+        description: "枚举 Service / TraefikService（忽略大小写归一化）；所引用 Service 的类型（Service 或 TraefikService）"
+      maxBodySize:
+        type: [integer, string]
+        description: "请求体允许的最大字节数；超过则不镜像该请求。默认 -1 表示不限制"
+      middlewares:
+        type: array
+        description: "对 Middleware 资源的引用"
+        items:
+          type: object
+          required: [name]
+          properties:
+            name:
+              type: string
+              description: "所引用 Middleware 资源的名称"
+            namespace:
+              type: string
+              description: "所引用 Middleware 资源所在命名空间"
+      mirrorBody:
+        type: boolean
+        description: "是否镜像请求体，默认 true"
+      mirrors:
+        type: array
+        description: "镜像服务配置项"
+        items:
+          type: object
+          required: [name]
+          properties:
+            healthCheck:
+              type: object
+              description: "ExternalName 服务的健康检查配置"
+              properties:
+                followRedirects:
+                  type: boolean
+                  description: "API 默认 true，不注入；健康检查请求是否跟随重定向"
+                headers:
+                  type: object
+                  description: "object（string 到 string 的映射）；逐项校验值为 string，非 string 时中断；发送到健康检查端点的自定义请求头"
+                  additionalProperties:
+                    type: string
+                hostname:
+                  type: string
+                  description: "健康检查请求 Host 头中的主机名"
+                interval:
+                  type: [integer, string]
+                  description: "integer 或 string（IntOrString）；API 默认 30s，不注入；对健康目标执行健康检查的频率"
+                method:
+                  type: string
+                  description: "健康检查使用的 HTTP 方法"
+                mode:
+                  type: string
+                  description: "API 默认 http，不注入；健康检查模式；设为 grpc 时使用 gRPC 健康检查协议探测服务器"
+                path:
+                  type: string
+                  description: "健康检查端点的服务器 URL 路径"
+                port:
+                  type: [integer, string]
+                  description: "健康检查端点的服务器 URL 端口"
+                scheme:
+                  type: string
+                  description: "替换健康检查端点的服务器 URL 协议"
+                status:
+                  type: [integer, string]
+                  description: "健康检查响应期望的 HTTP 状态码"
+                timeout:
+                  type: [integer, string]
+                  description: "integer 或 string（IntOrString）；API 默认 5s，不注入；Traefik 等待健康检查请求的最长时间，超时则视为服务器不健康"
+                unhealthyInterval:
+                  type: [integer, string]
+                  description: "integer 或 string（IntOrString）；API 默认 30s，不注入；对不健康目标执行健康检查的频率；未设置时默认取 interval 的值"
+            kind:
+              type: string
+              description: "枚举 Service / TraefikService（忽略大小写归一化）；所引用 Service 的类型（Service 或 TraefikService）"
+            middlewares:
+              type: array
+              description: "对 Middleware 资源的引用"
+              items:
+                type: object
+                required: [name]
+                properties:
+                  name:
+                    type: string
+                    description: "所引用 Middleware 资源的名称"
+                  namespace:
+                    type: string
+                    description: "所引用 Middleware 资源所在命名空间"
+            name:
+              type: string
+              description: "所引用的 Kubernetes Service 或 TraefikService 名称；具体类型由 kind 字段区分"
+            namespace:
+              type: string
+              description: "所引用的 Kubernetes Service 或 TraefikService 所在命名空间"
+            nativeLB:
+              type: boolean
+              description: "创建负载均衡时，NativeLB 决定 LB 后端直接使用 Pod IP，还是仅使用 Kubernetes Service 的 clusterIP；Kubernetes Service 自身负责到 Pod 的负载均衡。默认 false"
+            nodePortLB:
+              type: boolean
+              description: "创建负载均衡时，当 Service 类型为 NodePort 时，NodePortLB 决定 LB 后端是否直接使用节点内网 IP 的 nodePort。适用于 Traefik 运行在集群外但与节点同网络的场景。默认 false"
+            passHostHeader:
+              type: boolean
+              description: "是否把客户端 Host 头转发给上游 Kubernetes Service。默认 true"
+            passiveHealthCheck:
+              type: object
+              description: "ExternalName 服务的被动健康检查配置"
+              properties:
+                failureWindow:
+                  type: [integer, string]
+                  description: "integer 或 string（IntOrString）；被动健康检查的失败窗口：失败尝试必须落在该时间窗内才会把服务器标记为不健康，同时也决定标记后的持续时间"
+                maxFailedAttempts:
+                  type: [integer, string]
+                  description: "在失败窗口内允许的连续失败次数，超过后把服务器标记为不健康"
+            percent:
+              type: [integer, string]
+              description: "需要镜像的流量比例，支持 0 到 100"
+            port:
+              type: [integer, string]
+              description: "integer 或 string（IntOrString）；Kubernetes Service 的端口，可引用命名端口"
+            responseForwarding:
+              type: object
+              description: "Traefik 如何把上游 Kubernetes Service 的响应转发给客户端"
+              properties:
+                flushInterval:
+                  type: string
+                  description: "API 默认 100ms，不注入；复制响应体时向客户端刷新的间隔（毫秒）；负值表示每次写入后立即刷新。当 ReverseProxy 识别为流式响应时忽略该配置，直接立即刷新"
+            scheme:
+              type: string
+              description: "向上游 Kubernetes Service 发起请求使用的协议；Service 端口为 443 时默认 https，否则 http"
+            serversTransport:
+              type: string
+              description: "要使用的 ServersTransport 资源名称，用于配置 Traefik 与服务器之间的传输；只能用于 Kubernetes Service"
+            sticky:
+              type: object
+              description: "粘性会话配置"
+              properties:
+                cookie:
+                  type: object
+                  description: "粘性会话 Cookie 配置"
+                  properties:
+                    domain:
+                      type: string
+                      description: "Cookie 发送的目标主机"
+                    httpOnly:
+                      type: boolean
+                      description: "HTTPOnly 决定 Cookie 是否禁止客户端 API（如 JavaScript）访问"
+                    maxAge:
+                      type: [integer, string]
+                      description: "Cookie 过期秒数；负值表示立即过期，0 表示永不过期"
+                    name:
+                      type: string
+                      description: "Cookie 名称"
+                    path:
+                      type: string
+                      description: "请求 URL 中必须存在的路径前缀，满足时才发送 Cookie 头；未设置时对该域名的所有请求都会发送"
+                    sameSite:
+                      type: string
+                      description: "枚举 none / lax / strict（输入可写 None、Lax、Strict 等任意大小写，输出统一小写）；SameSite 策略"
+                    secure:
+                      type: boolean
+                      description: "Secure 决定 Cookie 是否仅在加密连接（HTTPS）上传输"
+            strategy:
+              type: string
+              description: "枚举 wrr / p2c / hrw / leasttime / RoundRobin（忽略大小写归一化）；服务器间的负载均衡策略。支持值： wrr（加权轮询）、p2c（二选一随机）、hrw（最高随机权重）、leasttime（最短响应时间）；RoundRobin 已弃用，仅为向后兼容保留"
+            weight:
+              type: [integer, string]
+              description: "最小值 0；权重；仅当 name 引用的是 TraefikService 对象（且内嵌加权轮询）时指定"
+      name:
+        type: string
+        description: "所引用的 Kubernetes Service 或 TraefikService 名称；具体类型由 kind 字段区分"
+      namespace:
+        type: string
+        description: "所引用的 Kubernetes Service 或 TraefikService 所在命名空间"
+      nativeLB:
+        type: boolean
+        description: "创建负载均衡时，NativeLB 决定 LB 后端直接使用 Pod IP，还是仅使用 Kubernetes Service 的 clusterIP；Kubernetes Service 自身负责到 Pod 的负载均衡。默认 false"
+      nodePortLB:
+        type: boolean
+        description: "创建负载均衡时，当 Service 类型为 NodePort 时，NodePortLB 决定 LB 后端是否直接使用节点内网 IP 的 nodePort。适用于 Traefik 运行在集群外但与节点同网络的场景。默认 false"
+      passHostHeader:
+        type: boolean
+        description: "是否把客户端 Host 头转发给上游 Kubernetes Service。默认 true"
+      passiveHealthCheck:
+        type: object
+        description: "ExternalName 服务的被动健康检查配置"
+        properties:
+          failureWindow:
+            type: [integer, string]
+            description: "integer 或 string（IntOrString）；被动健康检查的失败窗口：失败尝试必须落在该时间窗内才会把服务器标记为不健康，同时也决定标记后的持续时间"
+          maxFailedAttempts:
+            type: [integer, string]
+            description: "在失败窗口内允许的连续失败次数，超过后把服务器标记为不健康"
+      port:
+        type: [integer, string]
+        description: "integer 或 string（IntOrString）；Kubernetes Service 的端口，可引用命名端口"
+      responseForwarding:
+        type: object
+        description: "Traefik 如何把上游 Kubernetes Service 的响应转发给客户端"
+        properties:
+          flushInterval:
+            type: string
+            description: "API 默认 100ms，不注入；复制响应体时向客户端刷新的间隔（毫秒）；负值表示每次写入后立即刷新。当 ReverseProxy 识别为流式响应时忽略该配置，直接立即刷新"
+      scheme:
+        type: string
+        description: "向上游 Kubernetes Service 发起请求使用的协议；Service 端口为 443 时默认 https，否则 http"
+      serversTransport:
+        type: string
+        description: "要使用的 ServersTransport 资源名称，用于配置 Traefik 与服务器之间的传输；只能用于 Kubernetes Service"
+      sticky:
+        type: object
+        description: "粘性会话配置"
+        properties:
+          cookie:
+            type: object
+            description: "粘性会话 Cookie 配置"
+            properties:
+              domain:
+                type: string
+                description: "Cookie 发送的目标主机"
+              httpOnly:
+                type: boolean
+                description: "HTTPOnly 决定 Cookie 是否禁止客户端 API（如 JavaScript）访问"
+              maxAge:
+                type: [integer, string]
+                description: "Cookie 过期秒数；负值表示立即过期，0 表示永不过期"
+              name:
+                type: string
+                description: "Cookie 名称"
+              path:
+                type: string
+                description: "请求 URL 中必须存在的路径前缀，满足时才发送 Cookie 头；未设置时对该域名的所有请求都会发送"
+              sameSite:
+                type: string
+                description: "枚举 none / lax / strict（输入可写 None、Lax、Strict 等任意大小写，输出统一小写）；SameSite 策略"
+              secure:
+                type: boolean
+                description: "Secure 决定 Cookie 是否仅在加密连接（HTTPS）上传输"
+      strategy:
+        type: string
+        description: "枚举 wrr / p2c / hrw / leasttime / RoundRobin（忽略大小写归一化）；服务器间的负载均衡策略。支持值： wrr（加权轮询）、p2c（二选一随机）、hrw（最高随机权重）、leasttime（最短响应时间）；RoundRobin 已弃用，仅为向后兼容保留"
+      streamBody:
+        type: boolean
+        description: "请求体是否在主服务读取时同时流式发送给镜像，而非先缓冲在内存再发往主服务。读取过慢的镜像会被中止，避免拖慢主请求。mirrorBody 为 false 时无效，且不能与 maxBodySize 同时使用。默认 false"
+      weight:
+        type: [integer, string]
+        description: "最小值 0；权重；仅当 name 引用的是 TraefikService 对象（且内嵌加权轮询）时指定"
+  weighted:
+    type: object
+    description: "加权轮询（Weighted Round Robin）配置"
+    properties:
+      services:
+        type: array
+        description: "代理流量到上游的 HTTP 服务定义"
+        items:
+          type: object
+          required: [name]
+          properties:
+            healthCheck:
+              type: object
+              description: "ExternalName 服务的健康检查配置"
+              properties:
+                followRedirects:
+                  type: boolean
+                  description: "API 默认 true，不注入；健康检查请求是否跟随重定向"
+                headers:
+                  type: object
+                  description: "object（string 到 string 的映射）；逐项校验值为 string，非 string 时中断；发送到健康检查端点的自定义请求头"
+                  additionalProperties:
+                    type: string
+                hostname:
+                  type: string
+                  description: "健康检查请求 Host 头中的主机名"
+                interval:
+                  type: [integer, string]
+                  description: "integer 或 string（IntOrString）；API 默认 30s，不注入；对健康目标执行健康检查的频率"
+                method:
+                  type: string
+                  description: "健康检查使用的 HTTP 方法"
+                mode:
+                  type: string
+                  description: "API 默认 http，不注入；健康检查模式；设为 grpc 时使用 gRPC 健康检查协议探测服务器"
+                path:
+                  type: string
+                  description: "健康检查端点的服务器 URL 路径"
+                port:
+                  type: [integer, string]
+                  description: "健康检查端点的服务器 URL 端口"
+                scheme:
+                  type: string
+                  description: "替换健康检查端点的服务器 URL 协议"
+                status:
+                  type: [integer, string]
+                  description: "健康检查响应期望的 HTTP 状态码"
+                timeout:
+                  type: [integer, string]
+                  description: "integer 或 string（IntOrString）；API 默认 5s，不注入；Traefik 等待健康检查请求的最长时间，超时则视为服务器不健康"
+                unhealthyInterval:
+                  type: [integer, string]
+                  description: "integer 或 string（IntOrString）；API 默认 30s，不注入；对不健康目标执行健康检查的频率；未设置时默认取 interval 的值"
+            kind:
+              type: string
+              description: "枚举 Service / TraefikService（忽略大小写归一化）；所引用 Service 的类型（Service 或 TraefikService）"
+            middlewares:
+              type: array
+              description: "对 Middleware 资源的引用"
+              items:
+                type: object
+                required: [name]
+                properties:
+                  name:
+                    type: string
+                    description: "所引用 Middleware 资源的名称"
+                  namespace:
+                    type: string
+                    description: "所引用 Middleware 资源所在命名空间"
+            name:
+              type: string
+              description: "所引用的 Kubernetes Service 或 TraefikService 名称；具体类型由 kind 字段区分"
+            namespace:
+              type: string
+              description: "所引用的 Kubernetes Service 或 TraefikService 所在命名空间"
+            nativeLB:
+              type: boolean
+              description: "创建负载均衡时，NativeLB 决定 LB 后端直接使用 Pod IP，还是仅使用 Kubernetes Service 的 clusterIP；Kubernetes Service 自身负责到 Pod 的负载均衡。默认 false"
+            nodePortLB:
+              type: boolean
+              description: "创建负载均衡时，当 Service 类型为 NodePort 时，NodePortLB 决定 LB 后端是否直接使用节点内网 IP 的 nodePort。适用于 Traefik 运行在集群外但与节点同网络的场景。默认 false"
+            passHostHeader:
+              type: boolean
+              description: "是否把客户端 Host 头转发给上游 Kubernetes Service。默认 true"
+            passiveHealthCheck:
+              type: object
+              description: "ExternalName 服务的被动健康检查配置"
+              properties:
+                failureWindow:
+                  type: [integer, string]
+                  description: "integer 或 string（IntOrString）；被动健康检查的失败窗口：失败尝试必须落在该时间窗内才会把服务器标记为不健康，同时也决定标记后的持续时间"
+                maxFailedAttempts:
+                  type: [integer, string]
+                  description: "在失败窗口内允许的连续失败次数，超过后把服务器标记为不健康"
+            port:
+              type: [integer, string]
+              description: "integer 或 string（IntOrString）；Kubernetes Service 的端口，可引用命名端口"
+            responseForwarding:
+              type: object
+              description: "Traefik 如何把上游 Kubernetes Service 的响应转发给客户端"
+              properties:
+                flushInterval:
+                  type: string
+                  description: "API 默认 100ms，不注入；复制响应体时向客户端刷新的间隔（毫秒）；负值表示每次写入后立即刷新。当 ReverseProxy 识别为流式响应时忽略该配置，直接立即刷新"
+            scheme:
+              type: string
+              description: "向上游 Kubernetes Service 发起请求使用的协议；Service 端口为 443 时默认 https，否则 http"
+            serversTransport:
+              type: string
+              description: "要使用的 ServersTransport 资源名称，用于配置 Traefik 与服务器之间的传输；只能用于 Kubernetes Service"
+            sticky:
+              type: object
+              description: "粘性会话配置"
+              properties:
+                cookie:
+                  type: object
+                  description: "粘性会话 Cookie 配置"
+                  properties:
+                    domain:
+                      type: string
+                      description: "Cookie 发送的目标主机"
+                    httpOnly:
+                      type: boolean
+                      description: "HTTPOnly 决定 Cookie 是否禁止客户端 API（如 JavaScript）访问"
+                    maxAge:
+                      type: [integer, string]
+                      description: "Cookie 过期秒数；负值表示立即过期，0 表示永不过期"
+                    name:
+                      type: string
+                      description: "Cookie 名称"
+                    path:
+                      type: string
+                      description: "请求 URL 中必须存在的路径前缀，满足时才发送 Cookie 头；未设置时对该域名的所有请求都会发送"
+                    sameSite:
+                      type: string
+                      description: "枚举 none / lax / strict（输入可写 None、Lax、Strict 等任意大小写，输出统一小写）；SameSite 策略"
+                    secure:
+                      type: boolean
+                      description: "Secure 决定 Cookie 是否仅在加密连接（HTTPS）上传输"
+            strategy:
+              type: string
+              description: "枚举 wrr / p2c / hrw / leasttime / RoundRobin（忽略大小写归一化）；服务器间的负载均衡策略。支持值： wrr（加权轮询）、p2c（二选一随机）、hrw（最高随机权重）、leasttime（最短响应时间）；RoundRobin 已弃用，仅为向后兼容保留"
+            weight:
+              type: [integer, string]
+              description: "最小值 0；权重；仅当 name 引用的是 TraefikService 对象（且内嵌加权轮询）时指定"
+      sticky:
+        type: object
+        description: "是否启用粘性会话"
+        properties:
+          cookie:
+            type: object
+            description: "粘性会话 Cookie 配置"
+            properties:
+              domain:
+                type: string
+                description: "Cookie 发送的目标主机"
+              httpOnly:
+                type: boolean
+                description: "HTTPOnly 决定 Cookie 是否禁止客户端 API（如 JavaScript）访问"
+              maxAge:
+                type: [integer, string]
+                description: "Cookie 过期秒数；负值表示立即过期，0 表示永不过期"
+              name:
+                type: string
+                description: "Cookie 名称"
+              path:
+                type: string
+                description: "请求 URL 中必须存在的路径前缀，满足时才发送 Cookie 头；未设置时对该域名的所有请求都会发送"
+              sameSite:
+                type: string
+                description: "枚举 none / lax / strict（输入可写 None、Lax、Strict 等任意大小写，输出统一小写）；SameSite 策略"
+              secure:
+                type: boolean
+                description: "Secure 决定 Cookie 是否仅在加密连接（HTTPS）上传输"

@@ -1,0 +1,126 @@
+# kube-chart / schemas / metallb/L2Advertisement.schema.yaml
+# template: metallb.l2.l2Advertisement
+# 来源：templates/extensions/metallb/L2/_L2Advertisement.tpl、examples/metallb/L2Advertisement.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: metallb.l2.l2Advertisement
+root: L2Advertisement
+apiVersion: "metallb.io/v1beta1"
+kind: L2Advertisement
+description: "支持 `preferredNodeSelectors`。"
+type: object
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  name:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  namespace:
+    type: string
+    description: "默认 default"
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "添加 Helm 标准标签"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签"
+  annotations:
+    type: object
+    description: "注解值必须为字符串；metadata.annotations 原样输出"
+    additionalProperties:
+      type: string
+  ipAddressPools:
+    type: array
+    description: "按名称选择要通告的 IPAddressPool"
+    items:
+      type: string
+  ipAddressPoolSelectors:
+    type: array
+    description: "每项为对象，matchLabels 必填且非空"
+    items:
+      type: object
+      required: [matchLabels]
+      properties:
+        matchLabels:
+          type: object
+          description: "且非空"
+          additionalProperties:
+            type: string
+        matchExpressions:
+          type: array
+          description: "LabelSelectorRequirement 数组"
+          items:
+            type: object
+            required: [key, operator]
+            properties:
+              key:
+                type: string
+                description: "标签键"
+              operator:
+                type: string
+                description: "In | NotIn | Exists | DoesNotExist（忽略大小写）"
+                enum: ["In", "NotIn", "Exists", "DoesNotExist"]
+              values:
+                type: array
+                description: "In/NotIn 时必填且非空；Exists/DoesNotExist 时不得设置"
+                items:
+                  type: string
+  nodeSelectors:
+    type: array
+    description: "为空或未设置时所有节点均可通告"
+    items:
+      type: object
+      properties:
+        matchLabels:
+          type: object
+          additionalProperties:
+            type: string
+  preferredNodeSelectors:
+    type: array
+    description: "PreferredNodeSelector 数组；用于 L2 leader 选举的软偏好"
+    items:
+      type: object
+      required: [preference, weight]
+      properties:
+        preference:
+          type: object
+          description: "LabelSelector（对象，matchLabels 必填且非空）"
+          required: [matchLabels]
+          properties:
+            matchLabels:
+              type: object
+              description: "且非空）"
+              additionalProperties:
+                type: string
+        weight:
+          type: [integer, string]
+          description: "闭区间 1-100；越界或缺失时中断"
+  interfaces:
+    type: array
+    description: "不设置时使用主机全部接口"
+    items:
+      type: string
+  serviceSelectors:
+    type: array
+    description: "匹配的服务不能使用 allow-shared-ip"
+    items:
+      type: object
+      properties:
+        matchLabels:
+          type: object
+          additionalProperties:
+            type: string

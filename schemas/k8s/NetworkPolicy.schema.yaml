@@ -1,0 +1,167 @@
+# kube-chart / schemas / k8s/NetworkPolicy.schema.yaml
+# template: networking.networkPolicy
+# 来源：templates/api-resources/Networking/_NetworkPolicy.tpl、examples/k8s/NetworkPolicy.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: networking.networkPolicy
+root: NetworkPolicy
+apiVersion: "networking.k8s.io/v1"
+kind: NetworkPolicy
+description: "`podSelector` 为空对象时输出 `{}`；`egress`/`ingress` 支持对象与抽象行混排。"
+type: object
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "资源全名，优先级高于 name"
+  name:
+    type: string
+    description: "NetworkPolicy 名称"
+  namespace:
+    type: string
+    description: "命名空间；缺失或为空时输出 default，取值统一转小写并去空白"
+  generateName:
+    type: string
+    description: "按 definitions.objectMeta 契约生成名称，但本模板要求；metadata 必须含 name，因此仅提供 generateName 时仍以 metadata.name 缺失中断；与 name 同时提供时被忽略。校验：RFC1035 标签，≤ 63"
+  labels:
+    type: object
+    description: "通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签；名称不满足标签值规则时不输出该标签。值必须为 string，非法值中断"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "输出 Helm 标准标签；同名键由 labels 覆盖"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签，忽略 labels 与 helmLabels"
+  annotations:
+    type: object
+    description: "NetworkPolicy 注解；值必须为 string，非 string 中断"
+    additionalProperties:
+      type: string
+  egress:
+    type: array
+    description: "出向规则；缺失、为 null 或为空数组时不输出该字段"
+    items:
+      type: object
+      properties:
+        ports:
+          type: array
+          description: "目的端口集合；元素必须为非空 object"
+          items:
+            type: object
+            properties:
+              endPort:
+                type: [integer, string]
+                description: "端口范围上界，1..65535"
+              port:
+                type: [integer, string]
+                description: "端口号或命名端口"
+              protocol:
+                type: string
+                description: "协议"
+                enum: ["SCTP", "TCP", "UDP"]
+        to:
+          type: array
+          description: "目的对端集合；元素必须为非空 object"
+          items:
+            type: object
+            properties:
+              ipBlock:
+                type: object
+                description: "网段来源。完整子项：`#ipblock-v1-networking-k8s-io`"
+                required: [cidr]
+                properties:
+                  cidr:
+                    type: string
+                    description: "网段，必须带 /prefix"
+                  except:
+                    type: array
+                    description: "排除网段"
+                    items:
+                      type: string
+              namespaceSelector:
+                type: object
+                description: "命名空间选择器"
+                properties:
+                  matchLabels:
+                    type: object
+                    additionalProperties:
+                      type: string
+              podSelector:
+                type: object
+                description: "Pod 选择器；空对象与非空对象的处理同上"
+                properties:
+                  matchLabels:
+                    type: object
+                    additionalProperties:
+                      type: string
+  ingress:
+    type: array
+    description: "入向规则；缺失、为 null 或为空数组时不输出该字段"
+    items:
+      type: object
+      properties:
+        from:
+          type: array
+          description: "来源对端集合；元素必须为非空 object"
+          items:
+            type: object
+            properties:
+              ipBlock:
+                type: object
+                properties:
+                  cidr:
+                    type: string
+                  except:
+                    type: array
+                    items:
+                      type: string
+              namespaceSelector:
+                type: object
+                properties:
+                  matchLabels:
+                    type: object
+                    additionalProperties:
+                      type: string
+              podSelector:
+                type: object
+                properties:
+                  matchLabels:
+                    type: object
+                    additionalProperties:
+                      type: string
+        ports:
+          type: array
+          description: "目的端口集合；元素必须为非空 object"
+          items:
+            type: object
+            properties:
+              endPort:
+                type: [integer, string]
+              port:
+                type: [integer, string]
+              protocol:
+                type: string
+  podSelector:
+    type: object
+    description: "选中 Pod 的标签选择器"
+    required: [matchLabels]
+    properties:
+      matchLabels:
+        type: object
+        description: "精确匹配标签"
+        additionalProperties:
+          type: string
+  policyTypes:
+    type: array
+    description: "该策略影响的规则类型"
+    items:
+      type: string

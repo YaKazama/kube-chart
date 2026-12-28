@@ -1,0 +1,115 @@
+# kube-chart / schemas / gateway-api/TLSRoute.schema.yaml
+# template: gateway-api.routing.tlsRoute
+# 来源：templates/extensions/gateway-api/Routing/_TLSRoute.tpl、examples/gateway-api/TLSRoute.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: gateway-api.routing.tlsRoute
+root: TLSRoute
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: TLSRoute
+description: "`hostnames` 与 `rules` 必填。"
+type: object
+required: [hostnames, rules]
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name，缺少 name 时可用 generateName 生成名称"
+  name:
+    type: string
+    description: "fullname 优先于 name，缺少 name 时可用 generateName 生成名称"
+  generateName:
+    type: string
+  namespace:
+    type: string
+    description: "默认 default"
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "添加 Helm 标准标签"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签"
+  annotations:
+    type: object
+    description: "注解值必须为字符串"
+    additionalProperties:
+      type: string
+  parentRefs:
+    type: array
+    description: "最多 32 项。每项可写为字符串或下列对象"
+    items:
+      type: [string, object]
+      required: [name]
+      properties:
+        group:
+          type: string
+          description: "默认 gateway.networking.k8s.io"
+        kind:
+          type: string
+          description: "默认 Gateway"
+        namespace:
+          type: string
+        name:
+          type: string
+          description: "父资源名称"
+        sectionName:
+          type: string
+          description: "引用 Gateway 时为监听器名称"
+        port:
+          type: [integer, string]
+          description: "1～65535，同时指定 sectionName 时须匹配两者"
+  useDefaultGateways:
+    type: string
+    description: "枚举 All | None（忽略大小写，输出官方拼写）"
+    enum: ["All", "None"]
+  hostnames:
+    type: array
+    description: "1～1024 项 SNI 主机名，支持精确域名或单个通配符首标签，如 \"*.example.com\""
+    items:
+      type: string
+  rules:
+    type: [string, array]
+    description: "。可写为一条字符串或恰好含一个对象的数组"
+    items:
+      type: object
+      required: [backendRefs]
+      properties:
+        name:
+          type: string
+          description: "规则名"
+        backendRefs:
+          type: array
+          description: "1～16 项"
+          items:
+            type: object
+            required: [name, port]
+            properties:
+              group:
+                type: string
+                description: "默认核心 API 组"
+              kind:
+                type: string
+                description: "默认 Service"
+              name:
+                type: string
+                description: "后端名称"
+              namespace:
+                type: string
+              port:
+                type: [integer, string]
+                description: "核心组 Service 必填，取 Service 的 port，范围 1～65535"
+              weight:
+                type: [integer, string]
+                description: "相对权重 0～1000000，默认 1，0 表示不分配流量"

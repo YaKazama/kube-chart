@@ -1,0 +1,266 @@
+# kube-chart / schemas / k8s/HorizontalPodAutoscaler.schema.yaml
+# template: autoscaling.horizontalPodAutoscaler
+# 来源：templates/api-resources/Autoscaling/_HorizontalPodAutoscaler.tpl、examples/k8s/HorizontalPodAutoscaler.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: autoscaling.horizontalPodAutoscaler
+root: HorizontalPodAutoscaler
+apiVersion: "autoscaling/v2"
+kind: HorizontalPodAutoscaler
+description: "`maxReplicas`、`scaleTargetRef` 必填；支持 `metrics`、`behavior`、`minReplicas`。"
+type: object
+required: [maxReplicas, scaleTargetRef]
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "资源全名，优先级高于 name"
+  name:
+    type: string
+    description: "HorizontalPodAutoscaler 名称"
+  namespace:
+    type: string
+    description: "命名空间；缺失或为空时输出 default，取值统一转小写并去空白"
+  generateName:
+    type: string
+    description: "按 definitions.objectMeta 契约生成名称，但本模板要求；metadata 必须含 name，因此仅提供 generateName 时仍以名称缺失中断；与 name 同时提供时被忽略。校验：RFC1035 标签，≤ 63"
+  labels:
+    type: object
+    description: "通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签；名称不满足标签值规则时不输出该标签。值必须为 string，非法值中断"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "输出 Helm 标准标签；同名键由 labels 覆盖"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签，忽略 labels 与 helmLabels"
+  annotations:
+    type: object
+    description: "HorizontalPodAutoscaler 注解；值必须为 string，非 string 中断"
+    additionalProperties:
+      type: string
+  behavior:
+    type: object
+    description: "扩缩容行为"
+    properties:
+      scaleDown:
+        type: [string, object]
+        description: "缩容规则"
+        required: [policies]
+        properties:
+          policies:
+            type: array
+            description: "缩容策略列表"
+            items:
+              type: [string, object]
+              required: [periodSeconds, type, value]
+              properties:
+                periodSeconds:
+                  type: [integer, string]
+                  description: "策略生效周期秒数；取值范围 1..1800；缺失、null、空值、小数、越界或非整数时中断"
+                type:
+                  type: string
+                  description: "策略类型"
+                  enum: ["Pods", "Percent"]
+                value:
+                  type: [integer, string]
+                  description: "策略值"
+          selectPolicy:
+            type: string
+            description: "策略选择方式"
+            enum: ["Max", "Min", "Disabled"]
+          stabilizationWindowSeconds:
+            type: [integer, string]
+            description: "稳定窗口秒数"
+          tolerance:
+            type: [number, string]
+            description: "容忍度"
+      scaleUp:
+        type: [string, object]
+        description: "扩容规则"
+        required: [policies]
+        properties:
+          policies:
+            type: array
+            description: "结构与约束同 scaleDown.policies"
+            items:
+              type: [string, object]
+              required: [periodSeconds, type, value]
+              properties:
+                periodSeconds:
+                  type: [integer, string]
+                type:
+                  type: string
+                  enum: ["Pods", "Percent"]
+                value:
+                  type: [integer, string]
+          tolerance:
+            type: [number, string]
+  maxReplicas:
+    type: [integer, string]
+    description: "副本数上限"
+  metrics:
+    type: array
+    description: "指标规格列表"
+    items:
+      type: object
+      required: [type]
+      properties:
+        resource:
+          type: [string, object]
+          required: [name, target]
+          properties:
+            name:
+              type: string
+              description: "资源名称，非空"
+            target:
+              type: [string, object]
+              description: "目标值，接受 MetricTarget 对象或抽象字符串"
+              required: [type]
+              properties:
+                type:
+                  type: string
+                  description: "枚举 Utilization | Value | AverageValue（大小写不敏感，输出官方拼写）"
+                  enum: ["Utilization", "Value", "AverageValue"]
+                averageUtilization:
+                  type: [integer, string]
+                  description: "0..2147483647，显式 0 保留"
+                averageValue:
+                  type: [number, string]
+                value:
+                  type: [number, string]
+        type:
+          type: string
+          description: "指标类型"
+          enum: ["ContainerResource", "External", "Object", "Pods", "Resource"]
+        containerResource:
+          type: [string, object]
+          required: [container, name, target]
+          properties:
+            container:
+              type: string
+            name:
+              type: string
+            target:
+              type: [string, object]
+              required: [type]
+              properties:
+                type:
+                  type: string
+                  enum: ["Utilization", "Value", "AverageValue"]
+                averageUtilization:
+                  type: [integer, string]
+                averageValue:
+                  type: [number, string]
+                value:
+                  type: [number, string]
+        external:
+          type: object
+          required: [metric, target]
+          properties:
+            metric:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                selector:
+                  type: object
+            target:
+              type: [string, object]
+              required: [type]
+              properties:
+                type:
+                  type: string
+                  enum: ["Utilization", "Value", "AverageValue"]
+                averageUtilization:
+                  type: [integer, string]
+                averageValue:
+                  type: [number, string]
+                value:
+                  type: [number, string]
+        object:
+          type: object
+          required: [describedObject, metric, target]
+          properties:
+            describedObject:
+              type: [string, object]
+              required: [kind, name]
+              properties:
+                apiVersion:
+                  type: string
+                kind:
+                  type: string
+                name:
+                  type: string
+            metric:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                selector:
+                  type: object
+            target:
+              type: [string, object]
+              required: [type]
+              properties:
+                type:
+                  type: string
+                  enum: ["Utilization", "Value", "AverageValue"]
+                averageUtilization:
+                  type: [integer, string]
+                averageValue:
+                  type: [number, string]
+                value:
+                  type: [number, string]
+        pods:
+          type: object
+          required: [metric, target]
+          properties:
+            metric:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                selector:
+                  type: object
+            target:
+              type: [string, object]
+              required: [type]
+              properties:
+                type:
+                  type: string
+                  enum: ["Utilization", "Value", "AverageValue"]
+                averageUtilization:
+                  type: [integer, string]
+                averageValue:
+                  type: [number, string]
+                value:
+                  type: [number, string]
+  minReplicas:
+    type: [integer, string]
+    description: "副本数下限"
+  scaleTargetRef:
+    type: [string, object]
+    description: "扩缩容目标引用"
+    required: [kind, name]
+    properties:
+      apiVersion:
+        type: string
+        description: "被引用对象的 API 版本"
+      kind:
+        type: string
+        description: "被引用对象的类型，非空 string"
+      name:
+        type: string
+        description: "被引用对象的名称，非空 string"

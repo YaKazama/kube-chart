@@ -1,0 +1,896 @@
+# kube-chart / schemas / nginx-config/ConfigMap.schema.yaml
+# template: nginx-config.configMap
+# 来源：templates/extensions/nginx-config/_ConfigMap.tpl、examples/nginx-config/ConfigMap.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: nginx-config.configMap
+root: NginxConfig
+apiVersion: "v1"
+kind: ConfigMap
+description: "将 `files` 中每个配置上下文经 `nginx-config.config` 渲染为 ConfigMap `data`。"
+type: object
+required: [files]
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  name:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  namespace:
+    type: string
+    description: "默认 default"
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  annotations:
+    type: object
+    description: "注解值必须为字符串"
+    additionalProperties:
+      type: string
+  immutable:
+    type: boolean
+    description: "显式 false 也输出"
+  files:
+    type: object
+    description: "非空 map；键为 ConfigMap 数据键（如 nginx.conf、default.conf）"
+    additionalProperties:
+      type: object
+      description: "值对应 nginx-config.config 的配置上下文"
+      properties:
+        main:
+          type: object
+          properties:
+            workerProcesses:
+              type: [string, integer]
+              description: "\"auto\" 或 >=1 的整数"
+            workerRlimitNofile:
+              type: [integer, string]
+              description: ">=0"
+            loadModules:
+              type: array
+              description: "string 数组"
+              items:
+                type: string
+            custom:
+              type: array
+              description: "原样追加，需自带分号"
+              items:
+                type: string
+        events:
+          type: object
+          properties:
+            workerConnections:
+              type: [integer, string]
+              description: ">=1"
+            use:
+              type: string
+              description: "/dev/poll | epoll | eventport | kqueue | poll | select"
+              enum: ["/dev/poll", "epoll", "eventport", "kqueue", "poll", "select"]
+            multiAccept:
+              type: boolean
+            custom:
+              type: array
+              items:
+                type: string
+        http:
+          type: object
+          properties:
+            logFormats:
+              type: object
+              description: "格式名 -> 格式串"
+              additionalProperties:
+                type: string
+            accessLog:
+              type: object
+              required: [path]
+              properties:
+                path:
+                  type: string
+                  description: "路径或 off"
+                format:
+                  type: string
+                  description: "格式名"
+            errorLog:
+              type: object
+              required: [path]
+              properties:
+                path:
+                  type: string
+                  description: "路径或 stderr"
+                level:
+                  type: string
+                  description: "debug | info | notice | warn | error | crit | alert | emerg"
+                  enum: ["debug", "info", "notice", "warn", "error", "crit", "alert", "emerg"]
+            includes:
+              type: array
+              items:
+                type: string
+            defaultType:
+              type: string
+            sendfile:
+              type: boolean
+            tcpNopush:
+              type: boolean
+            tcpNodelay:
+              type: boolean
+            serverTokens:
+              type: boolean
+            keepaliveTimeout:
+              type: string
+              description: "时长，如 65s"
+            keepaliveRequests:
+              type: [integer, string]
+              description: ">=0"
+            clientMaxBodySize:
+              type: string
+              description: "大小，如 100m"
+            clientBodyTimeout:
+              type: string
+            clientHeaderTimeout:
+              type: string
+            sendTimeout:
+              type: string
+            serverNamesHashBucketSize:
+              type: [integer, string]
+              description: ">=1"
+            typesHashMaxSize:
+              type: [integer, string]
+              description: ">=1"
+            tempPaths:
+              type: object
+              properties:
+                clientBody:
+                  type: string
+                proxy:
+                  type: string
+            realIp:
+              type: object
+              properties:
+                trusted:
+                  type: array
+                  description: "IP 或 CIDR"
+                  items:
+                    type: string
+                header:
+                  type: string
+                  description: "X-Real-IP | X-Forwarded-For | proxy_protocol"
+                  enum: ["X-Real-IP", "X-Forwarded-For", "proxy_protocol"]
+                recursive:
+                  type: boolean
+            openFileCache:
+              type: object
+              required: [max]
+              properties:
+                max:
+                  type: [integer, string]
+                  description: ">=0"
+                inactive:
+                  type: string
+                valid:
+                  type: string
+                minUses:
+                  type: [integer, string]
+                  description: ">=1"
+                errors:
+                  type: boolean
+            gzip:
+              type: object
+              properties:
+                minLength:
+                  type: [integer, string]
+                  description: ">=0"
+                compLevel:
+                  type: [integer, string]
+                  description: "1-9"
+                vary:
+                  type: boolean
+                proxied:
+                  type: string
+                  description: "空格分隔：off expired no-cache no-store private no_last_modified no_etag auth any"
+                types:
+                  type: string
+            limitReqZones:
+              type: array
+              items:
+                type: object
+                required: [name, key, size, rate]
+                properties:
+                  name:
+                    type: string
+                    description: "标识符"
+                  key:
+                    type: string
+                    description: "变量，如 $binary_remote_addr"
+                  size:
+                    type: string
+                    description: "如 10m"
+                  rate:
+                    type: string
+                    description: "<n>r/s 或 <n>r/m"
+            limitConnZones:
+              type: array
+              items:
+                type: object
+                required: [name, key, size]
+                properties:
+                  name:
+                    type: string
+                    description: "标识符"
+                  key:
+                    type: string
+                    description: "变量"
+                  size:
+                    type: string
+                    description: "如 10m"
+            limitReqStatus:
+              type: [integer, string]
+              description: "400-599"
+            limitConnStatus:
+              type: [integer, string]
+              description: "400-599"
+            limitReqLogLevel:
+              type: string
+              description: "同 errorLog.level 枚举"
+            ssl:
+              type: object
+              properties:
+                protocols:
+                  type: string
+                  description: "空格分隔：SSLv2 SSLv3 TLSv1 TLSv1.1 TLSv1.2 TLSv1.3"
+                ciphers:
+                  type: string
+                preferServerCiphers:
+                  type: boolean
+                sessionTimeout:
+                  type: string
+                sessionCache:
+                  type: string
+                sessionTickets:
+                  type: boolean
+                ocspStapling:
+                  type: boolean
+                ocspVerify:
+                  type: boolean
+                trustedCertificate:
+                  type: string
+                dhparam:
+                  type: string
+            resolver:
+              type: string
+            resolverValid:
+              type: string
+              description: "时长"
+            resolverTimeout:
+              type: string
+              description: "时长"
+            maps:
+              type: array
+              items:
+                type: object
+                required: [name, source, entries]
+                properties:
+                  name:
+                    type: string
+                    description: "目标变量，如 $connection_upgrade"
+                  source:
+                    type: string
+                    description: "源变量，如 $http_upgrade"
+                  entries:
+                    type: object
+                    description: "非空 map；键为匹配值，值为映射结果"
+                    additionalProperties:
+                      type: string
+                  custom:
+                    type: array
+                    items:
+                      type: string
+            proxyCachePaths:
+              type: array
+              items:
+                type: object
+                required: [path, keysZone]
+                properties:
+                  path:
+                    type: string
+                    description: "容器内可写路径"
+                  name:
+                    type: string
+                    description: "标识名"
+                  levels:
+                    type: string
+                    description: "如 1:2"
+                  keysZone:
+                    type: string
+                    description: "<zone 名>:<大小>"
+                  inactive:
+                    type: string
+                  maxSize:
+                    type: string
+                  useTempPath:
+                    type: boolean
+            upstreams:
+              type: array
+              items:
+                type: object
+                required: [name, servers]
+                properties:
+                  name:
+                    type: string
+                    description: "upstream 名称"
+                  strategy:
+                    type: string
+                    description: "默认轮询；ip_hash | least_conn | random | hash"
+                    enum: ["ip_hash", "least_conn", "random", "hash"]
+                  hashKey:
+                    type: string
+                    description: "strategy=hash 时必填"
+                  hashConsistent:
+                    type: boolean
+                  keepalive:
+                    type: [integer, string]
+                    description: ">=1"
+                  servers:
+                    type: array
+                    description: "非空数组"
+                    items:
+                      type: object
+                      required: [address]
+                      properties:
+                        address:
+                          type: string
+                          description: "host:port 或 unix:path"
+                        weight:
+                          type: [integer, string]
+                          description: ">=1"
+                        maxFails:
+                          type: [integer, string]
+                          description: ">=0"
+                        failTimeout:
+                          type: string
+                          description: "时长"
+                        backup:
+                          type: boolean
+                        down:
+                          type: boolean
+                  custom:
+                    type: array
+                    items:
+                      type: string
+            servers:
+              type: array
+              items:
+                type: object
+                required: [listen]
+                properties:
+                  listen:
+                    type: array
+                    description: "非空数组"
+                    items:
+                      type: object
+                      required: [port]
+                      properties:
+                        port:
+                          type: [integer, string]
+                          description: "1-65535"
+                        ipv6:
+                          type: boolean
+                          description: "true 时监听 [::]:port"
+                        defaultServer:
+                          type: boolean
+                        ssl:
+                          type: boolean
+                        proxyProtocol:
+                          type: boolean
+                        reuseport:
+                          type: boolean
+                        http2:
+                          type: boolean
+                          description: "server 级 http2 on"
+                        redirectToHttps:
+                          type: boolean
+                          description: "为该端口生成 301 跳转 server 块"
+                  serverName:
+                    type: string
+                    description: "字符串或字符串数组"
+                  charset:
+                    type: string
+                  root:
+                    type: string
+                  clientMaxBodySize:
+                    type: string
+                  ssl:
+                    type: object
+                    required: [certificate, certificateKey]
+                    properties:
+                      certificate:
+                        type: string
+                      certificateKey:
+                        type: string
+                      clientCertificate:
+                        type: string
+                      verifyClient:
+                        type: string
+                        description: "on | off | optional | optional_no_ca"
+                        enum: ["on", "off", "optional", "optional_no_ca"]
+                      verifyDepth:
+                        type: [integer, string]
+                        description: ">=1"
+                  errorPages:
+                    type: array
+                    items:
+                      type: object
+                      required: [codes, uri]
+                      properties:
+                        codes:
+                          type: array
+                          description: "400-599"
+                          items:
+                            type: [integer, string]
+                        uri:
+                          type: string
+                          description: "错误页 URI"
+                  headers:
+                    type: object
+                    description: "头名 -> 头值；输出 add_header ... always"
+                    additionalProperties:
+                      type: string
+                  allow:
+                    type: array
+                    description: "all、IP 或 CIDR"
+                    items:
+                      type: string
+                  deny:
+                    type: array
+                    items:
+                      type: string
+                  return:
+                    type: string
+                    description: "直接返回，如 \"444\""
+                  limitReq:
+                    type: object
+                    required: [zone]
+                    properties:
+                      zone:
+                        type: string
+                        description: "标识符"
+                      burst:
+                        type: [integer, string]
+                        description: ">=0"
+                      nodelay:
+                        type: boolean
+                  limitConn:
+                    type: object
+                    required: [zone, limit]
+                    properties:
+                      zone:
+                        type: string
+                        description: "标识符"
+                      limit:
+                        type: [integer, string]
+                        description: ">=1"
+                  accessLog:
+                    type: object
+                    properties:
+                      path:
+                        type: string
+                      format:
+                        type: string
+                  errorLog:
+                    type: object
+                    properties:
+                      path:
+                        type: string
+                      level:
+                        type: string
+                  proxyDefaults:
+                    type: object
+                    description: "代理默认值；location.proxy 按字段覆盖"
+                    properties:
+                      httpVersion:
+                        type: string
+                        description: "1.0 | 1.1"
+                        enum: ["1.0", "1.1"]
+                      redirect:
+                        type: boolean
+                        description: "true -> default，false -> off"
+                      headers:
+                        type: object
+                        description: "proxy_set_header"
+                        additionalProperties:
+                          type: string
+                      connectTimeout:
+                        type: string
+                        description: "时长"
+                      readTimeout:
+                        type: string
+                        description: "时长"
+                      sendTimeout:
+                        type: string
+                        description: "时长"
+                      nextUpstream:
+                        type: string
+                        description: "空格分隔的 proxy_next_upstream 值"
+                      buffering:
+                        type: boolean
+                      interceptErrors:
+                        type: boolean
+                      ssl:
+                        type: object
+                        properties:
+                          serverName:
+                            type: boolean
+                          verify:
+                            type: boolean
+                          trustedCertificate:
+                            type: string
+                          name:
+                            type: string
+                          verifyDepth:
+                            type: [integer, string]
+                            description: ">=1"
+                  locations:
+                    type: array
+                    items:
+                      type: object
+                      required: [path]
+                      properties:
+                        path:
+                          type: string
+                        modifier:
+                          type: string
+                          description: "= | ~ | ~* | ^~"
+                          enum: ["=", "~", "~*", "^~"]
+                        root:
+                          type: string
+                        alias:
+                          type: string
+                        index:
+                          type: string
+                        tryFiles:
+                          type: string
+                        expires:
+                          type: string
+                          description: "off | max | epoch | @时间 或时长"
+                          enum: ["off", "max", "epoch"]
+                        return:
+                          type: string
+                        internal:
+                          type: boolean
+                        rewrite:
+                          type: array
+                          description: "string 数组"
+                          items:
+                            type: string
+                        authBasic:
+                          type: object
+                          required: [realm, userFile]
+                          properties:
+                            realm:
+                              type: string
+                            userFile:
+                              type: string
+                        authRequest:
+                          type: object
+                          required: [uri]
+                          properties:
+                            uri:
+                              type: string
+                            set:
+                              type: object
+                              description: "变量名 -> 值"
+                              additionalProperties:
+                                type: string
+                        proxyCache:
+                          type: object
+                          required: [zone]
+                          properties:
+                            zone:
+                              type: string
+                              description: "标识符"
+                            valid:
+                              type: array
+                              description: "string 数组"
+                              items:
+                                type: string
+                            key:
+                              type: string
+                            bypass:
+                              type: string
+                            noCache:
+                              type: string
+                        proxyPass:
+                          type: string
+                          description: "与 grpcPass 互斥"
+                        grpcPass:
+                          type: string
+                          description: "与 proxyPass 互斥"
+                        proxy:
+                          type: object
+                          description: "与 server.proxyDefaults 同结构，按字段覆盖"
+                        headers:
+                          type: object
+                          additionalProperties:
+                            type: string
+                        allow:
+                          type: array
+                          items:
+                            type: string
+                        deny:
+                          type: array
+                          items:
+                            type: string
+                        limitReq:
+                          type: object
+                          properties:
+                            zone:
+                              type: string
+                            burst:
+                              type: [integer, string]
+                            nodelay:
+                              type: boolean
+                        limitConn:
+                          type: object
+                          properties:
+                            zone:
+                              type: string
+                            limit:
+                              type: [integer, string]
+                        stubStatus:
+                          type: boolean
+                        custom:
+                          type: array
+                          items:
+                            type: string
+                  custom:
+                    type: array
+                    items:
+                      type: string
+            custom:
+              type: array
+              items:
+                type: string
+        stream:
+          type: object
+          properties:
+            logFormats:
+              type: object
+              additionalProperties:
+                type: string
+            accessLog:
+              type: object
+              properties:
+                path:
+                  type: string
+                format:
+                  type: string
+            errorLog:
+              type: object
+              properties:
+                path:
+                  type: string
+                level:
+                  type: string
+            proxyConnectTimeout:
+              type: string
+              description: "proxy_connect_timeout，时长"
+            proxyTimeout:
+              type: string
+              description: "proxy_timeout，时长"
+            proxyProtocol:
+              type: boolean
+              description: "proxy_protocol on"
+            tcpNodelay:
+              type: boolean
+            resolver:
+              type: string
+            resolverTimeout:
+              type: string
+            limitConnZones:
+              type: array
+              items:
+                type: object
+                required: [name, key, size]
+                properties:
+                  name:
+                    type: string
+                    description: "标识符"
+                  key:
+                    type: string
+                    description: "变量"
+                  size:
+                    type: string
+            maps:
+              type: array
+              items:
+                type: object
+                required: [name, source]
+                properties:
+                  name:
+                    type: string
+                    description: "目标变量"
+                  source:
+                    type: string
+                    description: "源变量"
+                  entries:
+                    type: object
+                    additionalProperties:
+                      type: string
+                  custom:
+                    type: array
+                    items:
+                      type: string
+            upstreams:
+              type: array
+              items:
+                type: object
+                required: [name, servers]
+                properties:
+                  name:
+                    type: string
+                  strategy:
+                    type: string
+                    description: "least_conn | random | hash"
+                    enum: ["least_conn", "random", "hash"]
+                  hashKey:
+                    type: string
+                    description: "strategy=hash 时必填"
+                  hashConsistent:
+                    type: boolean
+                  servers:
+                    type: array
+                    description: "非空数组"
+                    items:
+                      type: object
+                      required: [address]
+                      properties:
+                        address:
+                          type: string
+                        weight:
+                          type: [integer, string]
+                          description: ">=1"
+                        maxFails:
+                          type: [integer, string]
+                          description: ">=0"
+                        failTimeout:
+                          type: string
+                          description: "时长"
+                        backup:
+                          type: boolean
+                        down:
+                          type: boolean
+                  custom:
+                    type: array
+                    items:
+                      type: string
+            servers:
+              type: array
+              items:
+                type: object
+                required: [listen, proxyPass]
+                properties:
+                  listen:
+                    type: array
+                    description: "非空数组"
+                    items:
+                      type: object
+                      required: [port]
+                      properties:
+                        port:
+                          type: [integer, string]
+                          description: "1-65535"
+                        ipv6:
+                          type: boolean
+                          description: "true 时监听 [::]:port"
+                        udp:
+                          type: boolean
+                          description: "listen ... udp"
+                        ssl:
+                          type: boolean
+                          description: "listen ... ssl"
+                        proxyProtocol:
+                          type: boolean
+                          description: "listen ... proxy_protocol"
+                  proxyPass:
+                    type: string
+                    description: "upstream 名或 host:port"
+                  proxyTimeout:
+                    type: string
+                    description: "时长"
+                  proxyResponses:
+                    type: [integer, string]
+                    description: ">=0，0 表示不限"
+                  proxyProtocol:
+                    type: boolean
+                    description: "向上游发送 proxy_protocol"
+                  sslPreread:
+                    type: boolean
+                    description: "按 SNI 分流"
+                  tcpNodelay:
+                    type: boolean
+                  ssl:
+                    type: object
+                    required: [certificate, certificateKey]
+                    properties:
+                      certificate:
+                        type: string
+                      certificateKey:
+                        type: string
+                      clientCertificate:
+                        type: string
+                      verifyClient:
+                        type: string
+                        description: "on | off | optional | optional_no_ca"
+                        enum: ["on", "off", "optional", "optional_no_ca"]
+                      verifyDepth:
+                        type: [integer, string]
+                        description: ">=1"
+                  allow:
+                    type: array
+                    items:
+                      type: string
+                  deny:
+                    type: array
+                    items:
+                      type: string
+                  limitConn:
+                    type: object
+                    required: [zone, limit]
+                    properties:
+                      zone:
+                        type: string
+                        description: "标识符"
+                      limit:
+                        type: [integer, string]
+                        description: ">=1"
+                  custom:
+                    type: array
+                    items:
+                      type: string
+            custom:
+              type: array
+              items:
+                type: string
+        mail:
+          type: object
+          properties:
+            authHttp:
+              type: string
+            servers:
+              type: array
+              items:
+                type: object
+                required: [listen, proxyPass]
+                properties:
+                  listen:
+                    type: array
+                    description: "非空数组"
+                    items:
+                      type: object
+                      required: [port]
+                      properties:
+                        port:
+                          type: [integer, string]
+                          description: "1-65535"
+                        ssl:
+                          type: boolean
+                  proxyPass:
+                    type: string
+                  custom:
+                    type: array
+                    items:
+                      type: string
+            custom:
+              type: array
+              items:
+                type: string

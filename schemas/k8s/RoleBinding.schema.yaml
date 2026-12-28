@@ -1,0 +1,83 @@
+# kube-chart / schemas / k8s/RoleBinding.schema.yaml
+# template: rbac.roleBinding
+# 来源：templates/api-resources/Rbac/_RoleBinding.tpl、examples/k8s/RoleBinding.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: rbac.roleBinding
+root: RoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: RoleBinding
+description: "命名空间级；`roleRef` 必填。"
+type: object
+required: [roleRef]
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "资源全名，优先级高于 name"
+  name:
+    type: string
+    description: "RoleBinding 名称"
+  namespace:
+    type: string
+    description: "命名空间；缺失或为空时输出 default，取值统一转小写并去空白"
+  generateName:
+    type: string
+    description: "按 definitions.objectMeta 契约生成名称，但本模板要求；metadata 必须含 name，因此仅提供 generateName 时仍以 metadata.name 缺失中断；与 name 同时提供时被忽略。校验：RFC1035 标签，≤ 63"
+  labels:
+    type: object
+    description: "通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签；名称含 `:`、超过 63 字符或首尾非字母数字等不满足标签值规则时不输出该标签；值必须为 string，非法值中断"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "输出 Helm 标准标签；同名键由 labels 覆盖"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签，忽略 labels 与 helmLabels"
+  annotations:
+    type: object
+    description: "RoleBinding 注解；值必须为 string，非 string 中断"
+    additionalProperties:
+      type: string
+  roleRef:
+    type: object
+    description: "引用的 Role 或 ClusterRole"
+    required: [apiGroup, kind, name]
+    properties:
+      apiGroup:
+        type: string
+        description: "被引用资源所属 API 组，固定为 `rbac.authorization.k8s.io`；缺失、null、为空、含 `*` 或其他值中断，不补默认值"
+      kind:
+        type: string
+        description: "被引用资源类型"
+      name:
+        type: string
+        description: "被引用资源名称"
+  subjects:
+    type: array
+    description: "权限适用的主体集合"
+    items:
+      type: object
+      required: [kind, name]
+      properties:
+        apiGroup:
+          type: string
+          description: "被引用主体所属 API 组；缺失、null、为空或仅空白时不输出"
+        kind:
+          type: string
+          description: "被引用主体类型"
+          enum: ["User", "Group", "ServiceAccount"]
+        name:
+          type: string
+          description: "被引用主体名称"
+        namespace:
+          type: string
+          description: "被引用主体所在命名空间"

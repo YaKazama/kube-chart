@@ -1,0 +1,147 @@
+# kube-chart / schemas / traefik/ServersTransport.schema.yaml
+# template: traefik.http.serversTransport
+# 来源：templates/extensions/traefik/HTTP/_ServersTransport.tpl、examples/traefik/ServersTransport.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: traefik.http.serversTransport
+root: ServersTransport
+apiVersion: "traefik.io/v1alpha1"
+kind: ServersTransport
+description: "至少一个有效 spec 字段。"
+type: object
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  name:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  namespace:
+    type: string
+    description: "默认 default"
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "添加 Helm 标准标签"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签"
+  annotations:
+    type: object
+    description: "注解值必须为字符串；metadata.annotations 原样输出"
+    additionalProperties:
+      type: string
+  certificatesSecrets:
+    type: array
+    description: "用于 mTLS 的客户端证书 Secret 列表"
+    items:
+      type: string
+  cipherSuites:
+    type: array
+    description: "与后端服务器通信时使用的加密套件列表"
+    items:
+      type: string
+  curvePreferences:
+    type: array
+    description: "与后端服务器通信时提供的密钥交换（椭圆曲线）列表"
+    items:
+      type: string
+  disableHTTP2:
+    type: boolean
+    description: "是否为与后端服务器的连接禁用 HTTP/2"
+  forwardingTimeouts:
+    type: object
+    description: "转发到后端服务器的请求超时配置"
+    properties:
+      dialTimeout:
+        type: [integer, string]
+        description: "integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；建立到后端服务器的连接的最长等待时间"
+      idleConnTimeout:
+        type: [integer, string]
+        description: "integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；空闲 HTTP keep-alive 连接关闭前的最大保持时间"
+      pingTimeout:
+        type: [integer, string]
+        description: "integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；HTTP/2 连接在收不到 ping 响应时被关闭的超时时间"
+      readIdleTimeout:
+        type: [integer, string]
+        description: "integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；HTTP/2 连接上收不到帧时，执行基于 ping 帧的健康检查的超时时间"
+      readTimeout:
+        type: [integer, string]
+        description: "integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；读取代理服务器响应的超时，即两次连续读操作之间的间隔；期间无数据传输则关闭连接"
+      responseHeaderTimeout:
+        type: [integer, string]
+        description: "integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；完整写入请求（含请求体）后等待服务器响应头的时间"
+      writeTimeout:
+        type: [integer, string]
+        description: "integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；发送请求到代理服务器的超时，即两次连续写操作之间的间隔；期间无数据传输则关闭连接"
+  insecureSkipVerify:
+    type: boolean
+    description: "禁用 SSL 证书校验"
+  maxIdleConnsPerHost:
+    type: [integer, string]
+    description: "最小值 -1；每个主机保留的最大空闲（keep-alive）连接数"
+  maxVersion:
+    type: string
+    description: "与后端服务器通信时使用的最高 TLS 版本"
+  minVersion:
+    type: string
+    description: "与后端服务器通信时使用的最低 TLS 版本"
+  peerCertSANs:
+    type: array
+    description: "主体备用名称（SAN）项"
+    items:
+      type: object
+      properties:
+        type:
+          type: string
+          description: "主体备用名称的类型"
+        value:
+          type: string
+          description: "字段含义见上级字段"
+  peerCertURI:
+    type: string
+    description: "对端证书校验时用于匹配 SAN URI 的对端证书 URI。已弃用：请改用 peerCertSANs"
+  rootCAs:
+    type: array
+    description: "secret 与 configMap 不可同时设置；保存 CA 证书的 Secret 或 ConfigMap 引用"
+    items:
+      type: object
+      properties:
+        configMap:
+          type: string
+          description: "保存 CA 证书的 ConfigMap 名称；该 ConfigMap 必须包含 `tls.ca` 或 `ca.crt` 键"
+        secret:
+          type: string
+          description: "保存 CA 证书的 Secret 名称；该 Secret 必须包含 `tls.ca` 或 `ca.crt` 键"
+  rootCAsSecrets:
+    type: array
+    description: "用于校验自签名证书的 CA Secret 列表。已弃用：请改用 rootCAs"
+    items:
+      type: string
+  serverName:
+    type: string
+    description: "联系服务器时使用的服务器名称（SNI）"
+  spiffe:
+    type: object
+    description: "SPIFFE 配置"
+    properties:
+      ids:
+        type: array
+        description: "允许的 SPIFFE ID 列表（优先于 spiffe.trustDomain）"
+        items:
+          type: string
+      trustDomain:
+        type: string
+        description: "允许的 SPIFFE 信任域"

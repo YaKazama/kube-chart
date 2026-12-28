@@ -1,0 +1,116 @@
+# kube-chart / schemas / gateway-api/BackendTLSPolicy.schema.yaml
+# template: gateway-api.policySecurity.backendTLSPolicy
+# 来源：templates/extensions/gateway-api/PolicySecurity/_BackendTLSPolicy.tpl、examples/gateway-api/BackendTLSPolicy.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: gateway-api.policySecurity.backendTLSPolicy
+root: BackendTLSPolicy
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: BackendTLSPolicy
+description: "`targetRefs`、`validation` 必填；`validation` 支持字符串简写。"
+type: object
+required: [targetRefs, validation]
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name，缺少 name 时可用 generateName 生成名称"
+  name:
+    type: string
+    description: "fullname 优先于 name，缺少 name 时可用 generateName 生成名称"
+  generateName:
+    type: string
+  namespace:
+    type: string
+    description: "默认 default"
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "添加 Helm 标准标签"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签"
+  annotations:
+    type: object
+    description: "注解值必须为字符串"
+    additionalProperties:
+      type: string
+  targetRefs:
+    type: array
+    description: "只接受数组，1～16 项。每项可写为字符串或下列对象，二者可混写"
+    items:
+      type: [string, object]
+      required: [group, kind, name]
+      properties:
+        group:
+          type: string
+          description: "允许空字符串（核心 API 组），如 gateway.networking.k8s.io"
+        kind:
+          type: string
+          description: "如 Service"
+        name:
+          type: string
+          description: "如 backend"
+        sectionName:
+          type: string
+          description: "目标资源中的分区名，如 https"
+  validation:
+    type: [string, object]
+    description: "。可写为字符串简写或下列对象"
+    required: [caCertificateRefs, hostname]
+    properties:
+      caCertificateRefs:
+        type: array
+        description: "与 wellKnownCACertificates 互斥必填：恰有一个生效"
+        items:
+          type: object
+          required: [group, kind, name]
+          properties:
+            group:
+              type: string
+              description: "允许空字符串（核心 API 组）"
+            kind:
+              type: string
+              description: "如 ConfigMap"
+            name:
+              type: string
+              description: "如 ca"
+      wellKnownCACertificates:
+        type: string
+        description: "只接受枚举值 System，忽略大小写；与 caCertificateRefs 互斥"
+      hostname:
+        type: string
+        description: "1～253 字符的精确主机名，不接受 IP 地址或通配符"
+      subjectAltNames:
+        type: array
+        description: "最多 5 项，只接受对象数组；空项丢弃并去重，空结果省略"
+        items:
+          type: object
+          required: [type, hostname, uri]
+          properties:
+            type:
+              type: string
+              description: "Hostname | URI"
+              enum: ["Hostname", "URI"]
+            hostname:
+              type: string
+              description: "条件必填，type 为 Hostname 时使用，支持单个通配符首标签"
+            uri:
+              type: string
+              description: "条件必填，type 为 URI 时使用，如 spiffe://cluster.example.com/ns/default/sa/api"
+  options:
+    type: object
+    description: "字符串键值对象，最多 16 项；空对象、null 或未提供时省略"
+    additionalProperties:
+      type: string

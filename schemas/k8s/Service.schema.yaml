@@ -1,0 +1,148 @@
+# kube-chart / schemas / k8s/Service.schema.yaml
+# template: core.service
+# 来源：templates/api-resources/Core/_Service.tpl、examples/k8s/Service.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: core.service
+root: Service
+apiVersion: "v1"
+kind: Service
+description: "支持 `.Context.service` 覆盖合并；`spec` 委托 `core.serviceSpec` 渲染全部 ServiceSpec 字段，`ports` 支持对象与字符串简写混排，`sessionAffinityConfig` 支持整数简写。"
+type: object
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "资源全名"
+  name:
+    type: string
+    description: "Service 名称"
+  namespace:
+    type: string
+    description: "命名空间；缺失或为空时输出 default，取值统一转小写并去空白"
+  generateName:
+    type: string
+    description: "name 为空时生成名称；RFC1035 标签，≤ 63"
+  labels:
+    type: object
+    description: "通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "输出 Helm 标准标签；同名键由 labels 覆盖"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签，忽略 labels 与 helmLabels"
+  annotations:
+    type: object
+    description: "Service 注解；值必须为 string"
+    additionalProperties:
+      type: string
+  allocateLoadBalancerNodePorts:
+    type: boolean
+    description: "是否自动分配 LoadBalancer 节点端口"
+  clusterIP:
+    type: string
+    description: "Service 的虚拟 IP"
+  clusterIPs:
+    type: array
+    description: "Service 的虚拟 IP 列表"
+    items:
+      type: string
+  externalIPs:
+    type: array
+    description: "外部 IP 列表"
+    items:
+      type: string
+  externalName:
+    type: string
+    description: "ExternalName 类型对应的外部域名"
+  externalTrafficPolicy:
+    type: string
+    description: "外部流量策略"
+    enum: ["Cluster", "Local"]
+  healthCheckNodePort:
+    type: [integer, string]
+    description: "LoadBalancer 健康检查节点端口"
+  internalTrafficPolicy:
+    type: string
+    description: "内部流量策略"
+    enum: ["Cluster", "Local"]
+  ipFamilies:
+    type: array
+    description: "IP 地址族列表"
+    items:
+      type: string
+  ipFamilyPolicy:
+    type: string
+    description: "IP 地址族策略"
+    enum: ["SingleStack", "PreferDualStack", "RequireDualStack"]
+  loadBalancerClass:
+    type: string
+    description: "LoadBalancer 实现类标识"
+  loadBalancerIP:
+    type: string
+    description: "请求的 LoadBalancer IP"
+  loadBalancerSourceRanges:
+    type: array
+    description: "允许访问 LoadBalancer 的客户端地址范围列表"
+    items:
+      type: string
+  ports:
+    type: array
+    description: "ServicePort 数组；每项为端口对象或字符串简写"
+    items:
+      type: [string, object]
+      required: [port]
+      properties:
+        port:
+          type: [integer, string]
+          description: "Service 暴露的端口"
+        appProtocol:
+          type: string
+          description: "应用层协议标识"
+        name:
+          type: string
+          description: "端口名称"
+        nodePort:
+          type: [integer, string]
+          description: "节点上暴露的端口"
+        protocol:
+          type: string
+          description: "传输协议"
+          enum: ["SCTP", "TCP", "UDP"]
+        targetPort:
+          type: [integer, string]
+          description: "后端 Pod 上的目标端口号或端口名"
+  publishNotReadyAddresses:
+    type: boolean
+    description: "是否发布未就绪 Pod 的地址"
+  sessionAffinity:
+    type: string
+    description: "会话亲和性"
+    enum: ["ClientIP", "None"]
+  sessionAffinityConfig:
+    type: object
+    description: "会话亲和配置"
+    properties:
+      clientIP:
+        type: object
+        properties:
+          timeoutSeconds:
+            type: [integer, string]
+  trafficDistribution:
+    type: string
+    description: "流量分布偏好"
+    enum: ["PreferClose", "PreferSameZone", "PreferSameNode"]
+  type:
+    type: string
+    description: "Service 类型"
+    enum: ["ClusterIP", "ExternalName", "LoadBalancer", "NodePort"]

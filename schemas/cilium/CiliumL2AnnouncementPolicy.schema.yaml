@@ -1,0 +1,107 @@
+# kube-chart / schemas / cilium/CiliumL2AnnouncementPolicy.schema.yaml
+# template: cilium.l2AnnouncementPolicy
+# 来源：templates/extensions/cilium/L2/_CiliumL2AnnouncementPolicy.tpl、examples/cilium/CiliumL2AnnouncementPolicy.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: cilium.l2AnnouncementPolicy
+root: CiliumL2AnnouncementPolicy
+apiVersion: "cilium.io/v2alpha1"
+kind: CiliumL2AnnouncementPolicy
+description: "集群级；全部字段可选。"
+type: object
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  name:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "添加 Helm 标准标签"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签"
+  annotations:
+    type: object
+    description: "注解值必须为字符串；metadata.annotations 原样输出"
+    additionalProperties:
+      type: string
+  externalIPs:
+    type: boolean
+    description: "显式 false 也输出；缺失、null、空字符串与仅空白字符串省略"
+  interfaces:
+    type: array
+    description: "每项为正则表达式字符串，模板不校验正则内容；缺失、null 或空数组省略"
+    items:
+      type: string
+  loadBalancerIPs:
+    type: boolean
+    description: "显式 false 也输出；缺失、null、空字符串与仅空白字符串省略"
+  nodeSelector:
+    type: object
+    description: "缺失、null 或空对象时省略"
+    properties:
+      matchLabels:
+        type: object
+        additionalProperties:
+          type: string
+      matchExpressions:
+        type: array
+        description: "LabelSelectorRequirement 数组"
+        items:
+          type: object
+          required: [key, operator]
+          properties:
+            key:
+              type: string
+              description: "标签键"
+            operator:
+              type: string
+              description: "In | NotIn | Exists | DoesNotExist（忽略大小写）"
+              enum: ["In", "NotIn", "Exists", "DoesNotExist"]
+            values:
+              type: array
+              description: "In/NotIn 时必填且非空；Exists/DoesNotExist 时不得设置"
+              items:
+                type: string
+  serviceSelector:
+    type: object
+    description: "缺失、null 或空对象时省略"
+    properties:
+      matchLabels:
+        type: object
+        additionalProperties:
+          type: string
+      matchExpressions:
+        type: array
+        description: "LabelSelectorRequirement 数组"
+        items:
+          type: object
+          required: [key, operator]
+          properties:
+            key:
+              type: string
+              description: "标签键"
+            operator:
+              type: string
+              description: "In | NotIn | Exists | DoesNotExist（忽略大小写）"
+              enum: ["In", "NotIn", "Exists", "DoesNotExist"]
+            values:
+              type: array
+              description: "In/NotIn 时必填且非空；Exists/DoesNotExist 时不得设置"
+              items:
+                type: string

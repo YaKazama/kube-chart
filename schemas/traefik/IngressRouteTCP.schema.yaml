@@ -1,0 +1,173 @@
+# kube-chart / schemas / traefik/IngressRouteTCP.schema.yaml
+# template: traefik.tcp.ingressRouteTCP
+# 来源：templates/extensions/traefik/TCP/_IngressRouteTCP.tpl、examples/traefik/IngressRouteTCP.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: traefik.tcp.ingressRouteTCP
+root: IngressRouteTCP
+apiVersion: "traefik.io/v1alpha1"
+kind: IngressRouteTCP
+description: "`routes` 必填，支持 `proxyProtocol`、`passthrough` 等。"
+type: object
+required: [routes]
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  name:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  namespace:
+    type: string
+    description: "默认 default"
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "添加 Helm 标准标签"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签"
+  annotations:
+    type: object
+    description: "注解值必须为字符串；metadata.annotations 原样输出"
+    additionalProperties:
+      type: string
+  entryPoints:
+    type: array
+    description: "API 默认 all，不注入；要绑定的 entry point 名称列表；entry point 需在静态配置中定义"
+    items:
+      type: string
+  ingressClassName:
+    type: string
+    description: "IngressClass 集群资源的名称"
+  routes:
+    type: array
+    description: "TCP 路由配置"
+    items:
+      type: object
+      required: [match]
+      properties:
+        match:
+          type: string
+          description: "路由器的匹配规则"
+        middlewares:
+          type: array
+          description: "对 Traefik 资源的通用引用"
+          items:
+            type: object
+            required: [name]
+            properties:
+              name:
+                type: string
+                description: "所引用 Traefik 资源的名称"
+              namespace:
+                type: string
+                description: "所引用 Traefik 资源所在命名空间"
+        priority:
+          type: [integer, string]
+          description: "最大值 9223372036854775000；整数字符串与原生 int64 按原值校验并输出，保持 int64 精度；路由器的优先级"
+        services:
+          type: array
+          description: "代理流量到上游的 TCP 服务定义"
+          items:
+            type: object
+            required: [name, port]
+            properties:
+              name:
+                type: string
+                description: "所引用 Kubernetes Service 的名称"
+              namespace:
+                type: string
+                description: "所引用 Kubernetes Service 所在命名空间"
+              nativeLB:
+                type: boolean
+                description: "创建负载均衡时，NativeLB 决定 LB 后端直接使用 Pod IP，还是仅使用 Kubernetes Service 的 clusterIP；Kubernetes Service 自身负责到 Pod 的负载均衡。默认 false"
+              nodePortLB:
+                type: boolean
+                description: "创建负载均衡时，当 Service 类型为 NodePort 时，NodePortLB 决定 LB 后端是否直接使用节点内网 IP 的 nodePort。适用于 Traefik 运行在集群外但与节点同网络的场景。默认 false"
+              port:
+                type: [integer, string]
+                description: "integer 或 string（IntOrString）；Kubernetes Service 的端口，可引用命名端口"
+              proxyProtocol:
+                type: object
+                description: "PROXY protocol 配置。已弃用：未来 API 版本不再支持，请改用 serversTransport 配置 ProxyProtocol"
+                properties:
+                  version:
+                    type: [integer, string]
+                    description: "闭区间 1-2；使用的 PROXY Protocol 版本"
+              serversTransport:
+                type: string
+                description: "要使用的 ServersTransportTCP 资源名称，用于配置 Traefik 与服务器之间的传输；只能用于 Kubernetes Service"
+              terminationDelay:
+                type: [integer, string]
+                description: "对端关闭写能力后，代理等待关闭读能力从而完全终止连接的截止时间。单位为毫秒，默认 100；负值表示无限期（读能力永不关闭）。已弃用：未来 API 版本不再支持，请改用 ServersTransport 配置 terminationDelay"
+              tls:
+                type: boolean
+                description: "拨号后端时是否使用 TLS"
+              weight:
+                type: [integer, string]
+                description: "最小值 0；在多个 Kubernetes Service 之间负载均衡时使用的权重"
+        syntax:
+          type: string
+          description: "枚举 v3 / v2（忽略大小写归一化）；路由规则语法。已弃用：请改用 v3 语法重写路由规则"
+  tls:
+    type: object
+    description: "四层 / TCP 路由上的 TLS 配置"
+    properties:
+      certResolver:
+        type: string
+        description: "要使用的证书解析器名称；证书解析器需在静态配置中定义"
+      domains:
+        type: array
+        description: "带 SAN 的域名定义"
+        items:
+          type: object
+          properties:
+            main:
+              type: string
+              description: "主域名"
+            sans:
+              type: array
+              description: "主体备用域名列表"
+              items:
+                type: string
+      options:
+        type: object
+        description: "所引用 TLSOption 的名称，用于指定 TLS 连接参数；未定义时使用 `default` TLSOption"
+        required: [name]
+        properties:
+          name:
+            type: string
+            description: "所引用 Traefik 资源的名称"
+          namespace:
+            type: string
+            description: "所引用 Traefik 资源所在命名空间"
+      passthrough:
+        type: boolean
+        description: "是否为 TLS 路由器终止 TLS 连接"
+      secretName:
+        type: string
+        description: "所引用 Kubernetes Secret 的名称，用于指定证书"
+      store:
+        type: object
+        description: "保存证书所用 TLSStore 的引用；仅支持 `default` TLSStore"
+        required: [name]
+        properties:
+          name:
+            type: string
+            description: "所引用 Traefik 资源的名称"
+          namespace:
+            type: string
+            description: "所引用 Traefik 资源所在命名空间"

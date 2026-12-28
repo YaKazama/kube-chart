@@ -1,0 +1,125 @@
+# kube-chart / schemas / metallb/BGPAdvertisement.schema.yaml
+# template: metallb.bgp.bgpAdvertisement
+# 来源：templates/extensions/metallb/BGP/_BGPAdvertisement.tpl、examples/metallb/BGPAdvertisement.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: metallb.bgp.bgpAdvertisement
+root: BGPAdvertisement
+apiVersion: "metallb.io/v1beta1"
+kind: BGPAdvertisement
+description: "全部字段可选；`serviceSelectors` 非空时聚合长度有约束。"
+type: object
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  name:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  namespace:
+    type: string
+    description: "默认 default"
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "添加 Helm 标准标签"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签"
+  annotations:
+    type: object
+    description: "注解值必须为字符串；metadata.annotations 原样输出"
+    additionalProperties:
+      type: string
+  aggregationLength:
+    type: [integer, string]
+    description: "最小 1；IPv4 聚合长度，API 默认 32"
+  aggregationLengthV6:
+    type: [integer, string]
+    description: "不设业务范围；IPv6 聚合长度，API 默认 128"
+  localPref:
+    type: [integer, string]
+    description: "int64 范围内不设业务范围；值越大越优先"
+  asPathPrepend:
+    type: [integer, string]
+    description: "闭区间 1-10；仅 frr-k8s 模式支持"
+  communities:
+    type: array
+    description: "标准团体 1234:1234、大团体 large:1234:1234:1234 或 Community 别名"
+    items:
+      type: string
+  ipAddressPools:
+    type: array
+    description: "按名称选择要通告的 IPAddressPool"
+    items:
+      type: string
+  ipAddressPoolSelectors:
+    type: array
+    description: "每项为对象，matchLabels 必填且非空"
+    items:
+      type: object
+      required: [matchLabels]
+      properties:
+        matchLabels:
+          type: object
+          description: "且非空"
+          additionalProperties:
+            type: string
+        matchExpressions:
+          type: array
+          description: "LabelSelectorRequirement 数组"
+          items:
+            type: object
+            required: [key, operator]
+            properties:
+              key:
+                type: string
+                description: "标签键"
+              operator:
+                type: string
+                description: "In | NotIn | Exists | DoesNotExist（忽略大小写）"
+                enum: ["In", "NotIn", "Exists", "DoesNotExist"]
+              values:
+                type: array
+                description: "In/NotIn 时必填且非空；Exists/DoesNotExist 时不得设置"
+                items:
+                  type: string
+  peers:
+    type: array
+    description: "为空时通告给全部 BGPPeer"
+    items:
+      type: string
+  nodeSelectors:
+    type: array
+    description: "每项为对象，matchLabels 必填且非空"
+    items:
+      type: object
+      required: [matchLabels]
+      properties:
+        matchLabels:
+          type: object
+          description: "且非空"
+          additionalProperties:
+            type: string
+  serviceSelectors:
+    type: array
+    description: "非空时 aggregationLength 必须为 32 且"
+    items:
+      type: object
+      properties:
+        matchLabels:
+          type: object
+          additionalProperties:
+            type: string

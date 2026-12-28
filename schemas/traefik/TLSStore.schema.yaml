@@ -1,0 +1,82 @@
+# kube-chart / schemas / traefik/TLSStore.schema.yaml
+# template: traefik.tls.tlsStore
+# 来源：templates/extensions/traefik/TLS/_TLSStore.tpl、examples/traefik/TLSStore.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: traefik.tls.tlsStore
+root: TLSStore
+apiVersion: "traefik.io/v1alpha1"
+kind: TLSStore
+description: "至少一个有效 spec 字段。"
+type: object
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  name:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  namespace:
+    type: string
+    description: "默认 default"
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "添加 Helm 标准标签"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签"
+  annotations:
+    type: object
+    description: "注解值必须为字符串；metadata.annotations 原样输出"
+    additionalProperties:
+      type: string
+  certificates:
+    type: array
+    description: "TLSStore 资源中保存证书的 Secret 名称"
+    items:
+      type: object
+      required: [secretName]
+      properties:
+        secretName:
+          type: string
+          description: "所引用 Kubernetes Secret 的名称，用于指定证书"
+  defaultCertificate:
+    type: object
+    description: "默认证书配置"
+    required: [secretName]
+    properties:
+      secretName:
+        type: string
+        description: "所引用 Kubernetes Secret 的名称，用于指定证书"
+  defaultGeneratedCert:
+    type: object
+    description: "默认生成的证书配置"
+    properties:
+      domain:
+        type: object
+        description: "默认证书的域名定义"
+        properties:
+          main:
+            type: string
+            description: "主域名"
+          sans:
+            type: array
+            description: "主体备用域名列表"
+            items:
+              type: string
+      resolver:
+        type: string
+        description: "用于签发默认证书的解析器名称"

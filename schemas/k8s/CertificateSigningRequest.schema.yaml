@@ -1,0 +1,60 @@
+# kube-chart / schemas / k8s/CertificateSigningRequest.schema.yaml
+# template: certificates.certificateSigningRequest
+# 来源：templates/api-resources/Certificates/_CertificateSigningRequest.tpl、examples/k8s/CertificateSigningRequest.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: certificates.certificateSigningRequest
+root: CertificateSigningRequest
+apiVersion: "certificates.k8s.io/v1"
+kind: CertificateSigningRequest
+description: "集群级；`request`、`signerName` 必填；`usages` 按官方 KeyUsage 归一化。"
+type: object
+required: [request, signerName]
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "资源全名"
+  name:
+    type: string
+    description: "CertificateSigningRequest 名称"
+  generateName:
+    type: string
+    description: "name 为空时生成名称"
+  labels:
+    type: object
+    description: "通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "输出 Helm 标准标签；同名键由 labels 覆盖"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签，忽略 labels 与 helmLabels"
+  annotations:
+    type: object
+    description: "CertificateSigningRequest 注解；值必须为 string"
+    additionalProperties:
+      type: string
+  expirationSeconds:
+    type: [integer, string]
+    description: "请求的证书有效期；显式 0 与负值无效"
+  request:
+    type: string
+    description: "PEM 编码的 x509 CSR，YAML 中为 base64 字符串"
+  signerName:
+    type: string
+    description: "请求的签名者名称"
+  usages:
+    type: array
+    description: "请求的 KeyUsage；缺失、null 或空数组时不输出"
+    items:
+      type: string

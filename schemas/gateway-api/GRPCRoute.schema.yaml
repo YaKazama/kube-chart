@@ -1,0 +1,324 @@
+# kube-chart / schemas / gateway-api/GRPCRoute.schema.yaml
+# template: gateway-api.routing.grpcRoute
+# 来源：templates/extensions/gateway-api/Routing/_GRPCRoute.tpl、examples/gateway-api/GRPCRoute.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: gateway-api.routing.grpcRoute
+root: GRPCRoute
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: GRPCRoute
+description: "支持 `ParentReference`、`HTTPHeaderMatch`、过滤器简写等。"
+type: object
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name，缺少 name 时可用 generateName 生成名称"
+  name:
+    type: string
+    description: "fullname 优先于 name，缺少 name 时可用 generateName 生成名称"
+  generateName:
+    type: string
+  namespace:
+    type: string
+    description: "默认 default"
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "添加 Helm 标准标签"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签"
+  annotations:
+    type: object
+    description: "注解值必须为字符串"
+    additionalProperties:
+      type: string
+  parentRefs:
+    type: array
+    description: "只接受数组，最多 32 项。每项可写为字符串或下列对象，二者可混写"
+    items:
+      type: [string, object]
+      required: [name]
+      properties:
+        group:
+          type: string
+          description: "默认 gateway.networking.k8s.io"
+        kind:
+          type: string
+          description: "默认 Gateway"
+        namespace:
+          type: string
+        name:
+          type: string
+          description: "父资源名称"
+        sectionName:
+          type: string
+          description: "引用 Gateway 时为监听器名称"
+        port:
+          type: [integer, string]
+          description: "1～65535"
+  useDefaultGateways:
+    type: string
+    description: "枚举 All | None（忽略大小写，输出官方拼写）"
+    enum: ["All", "None"]
+  hostnames:
+    type: array
+    description: "只接受字符串数组，最多 16 项"
+    items:
+      type: string
+  rules:
+    type: array
+    description: "只接受对象数组，最多 16 项；数组元素必须为对象（字符串简写不被接受）"
+    items:
+      type: object
+      properties:
+        name:
+          type: string
+          description: "规则名"
+        matches:
+          type: array
+          description: "只接受对象数组，最多 64 项"
+          items:
+            type: object
+            properties:
+              method:
+                type: [string, object]
+                description: "可写为对象或字符串简写 [type] [service] [method]"
+                properties:
+                  type:
+                    type: string
+                    description: "Exact | RegularExpression"
+                    enum: ["Exact", "RegularExpression"]
+                  service:
+                    type: string
+                    description: "最长 1024 字符"
+                  method:
+                    type: string
+                    description: "最长 1024 字符"
+              headers:
+                type: array
+                description: "最多 16 项。元素可写为对象或字符串简写，二者可混写"
+                items:
+                  type: [string, object]
+                  required: [name, value]
+                  properties:
+                    type:
+                      type: string
+                      description: "Exact | RegularExpression"
+                      enum: ["Exact", "RegularExpression"]
+                    name:
+                      type: string
+                      description: "header 名称"
+                    value:
+                      type: string
+                      description: "header 值"
+        filters:
+          type: array
+          description: "最多 16 项。元素可写为对象或字符串简写，二者可混写"
+          items:
+            type: [string, object]
+            required: [type]
+            properties:
+              type:
+                type: string
+                description: "过滤器类型"
+              requestHeaderModifier:
+                type: object
+                description: "当 type 为 RequestHeaderModifier 时必填且唯一"
+                properties:
+                  set:
+                    type: array
+                    description: "最多 16 项"
+                    items:
+                      type: object
+                      required: [name, value]
+                      properties:
+                        name:
+                          type: string
+                          description: "1～256 字符合法 header 名称"
+                        value:
+                          type: string
+                          description: "1～4096 字符"
+                  add:
+                    type: array
+                    description: "最多 16 项"
+                    items:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                          description: "转小写并校验 SectionName（1～253 字符 DNS 子域名），同一 GRPCRoute 内须唯一"
+                        value:
+                          type: string
+                  remove:
+                    type: array
+                    description: "最多 16 项 header 名称"
+                    items:
+                      type: string
+              responseHeaderModifier:
+                type: object
+                description: "当 type 为 ResponseHeaderModifier 时必填且唯一，结构同 requestHeaderModifier"
+                properties:
+                  set:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                          description: "转小写并校验 SectionName（1～253 字符 DNS 子域名），同一 GRPCRoute 内须唯一"
+                        value:
+                          type: string
+                  add:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                          description: "转小写并校验 SectionName（1～253 字符 DNS 子域名），同一 GRPCRoute 内须唯一"
+                        value:
+                          type: string
+                  remove:
+                    type: array
+                    items:
+                      type: string
+              requestMirror:
+                type: object
+                description: "当 type 为 RequestMirror 时必填且唯一"
+                required: [backendRef]
+                properties:
+                  backendRef:
+                    type: object
+                    description: "BackendObjectReference；核心组 Service 必须指定 port"
+                    required: [name, port]
+                    properties:
+                      group:
+                        type: string
+                        description: "允许空字符串（核心 API 组）"
+                      kind:
+                        type: string
+                        description: "默认 Service"
+                      name:
+                        type: string
+                        description: "转小写并校验 SectionName（1～253 字符 DNS 子域名），同一 GRPCRoute 内须唯一"
+                      namespace:
+                        type: string
+                      port:
+                        type: [integer, string]
+                        description: "核心组 Service 必填，1～65535"
+                  percent:
+                    type: [integer, string]
+                    description: "0～100；与 fraction 互斥"
+                  fraction:
+                    type: object
+                    description: "与 percent 互斥"
+                    required: [numerator]
+                    properties:
+                      numerator:
+                        type: [integer, string]
+                        description: "≥ 0"
+                      denominator:
+                        type: [integer, string]
+                        description: "≥ 1，省略时不输出"
+              extensionRef:
+                type: object
+                description: "当 type 为 ExtensionRef 时必填且唯一"
+                required: [group, kind, name]
+                properties:
+                  group:
+                    type: string
+                    description: "允许空字符串（核心 API 组）"
+                  kind:
+                    type: string
+                  name:
+                    type: string
+                    description: "转小写并校验 SectionName（1～253 字符 DNS 子域名），同一 GRPCRoute 内须唯一"
+        backendRefs:
+          type: array
+          description: "最多 16 项。元素可写为对象或字符串简写，二者可混写"
+          items:
+            type: [string, object]
+            required: [name, port]
+            properties:
+              group:
+                type: string
+                description: "允许空字符串（核心 API 组）"
+              kind:
+                type: string
+                description: "默认 Service"
+              name:
+                type: string
+                description: "转小写并校验 SectionName（1～253 字符 DNS 子域名），同一 GRPCRoute 内须唯一"
+              namespace:
+                type: string
+              port:
+                type: [integer, string]
+                description: "核心组 Service 必填，1～65535"
+              weight:
+                type: [integer, string]
+                description: "0～1000000"
+              filters:
+                type: array
+                description: "最多 16 项，结构与 rules[].filters 相同"
+                items:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                    extensionRef:
+                      type: object
+                      description: "四选一字段示例"
+                      properties:
+                        group:
+                          type: string
+                        kind:
+                          type: string
+                        name:
+                          type: string
+                          description: "转小写并校验 SectionName（1～253 字符 DNS 子域名），同一 GRPCRoute 内须唯一"
+        sessionPersistence:
+          type: [string, object]
+          description: "接受对象或字符串简写；缺失、null、空白字符串或归一化后无字段时省略"
+          properties:
+            absoluteTimeout:
+              type: string
+              description: "如 1h30m"
+            type:
+              type: string
+              description: "Cookie | Header"
+              enum: ["Cookie", "Header"]
+            cookie:
+              type: object
+              description: "与 header 互斥"
+              properties:
+                lifetimeType:
+                  type: string
+                  description: "Permanent | Session"
+                  enum: ["Permanent", "Session"]
+                name:
+                  type: string
+                  description: "1～256 字符合法 CookieName"
+                path:
+                  type: string
+                  description: "最长 1024 字符"
+            header:
+              type: object
+              description: "与 cookie 互斥"
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  description: "1～256 字符合法 HeaderName"

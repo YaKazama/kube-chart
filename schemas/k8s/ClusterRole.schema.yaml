@@ -1,0 +1,92 @@
+# kube-chart / schemas / k8s/ClusterRole.schema.yaml
+# template: rbac.clusterRole
+# 来源：templates/api-resources/Rbac/_ClusterRole.tpl、examples/k8s/ClusterRole.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: rbac.clusterRole
+root: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: ClusterRole
+description: "集群级；名称按 RBAC 规则；`aggregationRule` 与 `rules` 支持对象。"
+type: object
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "资源全名，优先级高于 name"
+  name:
+    type: string
+    description: "ClusterRole 名称"
+  generateName:
+    type: string
+    description: "按 definitions.objectMeta 契约生成名称，但本模板要求；metadata 必须含 name，因此仅提供 generateName 时仍以 metadata.name 缺失中断；与 name 同时提供时被忽略。校验：RFC1035 标签，≤ 63"
+  labels:
+    type: object
+    description: "通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签；名称含 `:`、超过 63 字符或首尾非字母数字等不满足标签值规则时不输出该标签；值必须为 string，非法值中断"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "输出 Helm 标准标签；同名键由 labels 覆盖"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签，忽略 labels 与 helmLabels"
+  annotations:
+    type: object
+    description: "ClusterRole 注解；值必须为 string，非 string 中断"
+    additionalProperties:
+      type: string
+  aggregationRule:
+    type: object
+    description: "描述如何聚合其他 ClusterRole 的规则"
+    properties:
+      clusterRoleSelectors:
+        type: array
+        description: "用于选择被聚合 ClusterRole 的标签选择器集合"
+        items:
+          type: object
+          required: [matchLabels]
+          properties:
+            matchLabels:
+              type: object
+              description: "精确匹配标签"
+              additionalProperties:
+                type: string
+  rules:
+    type: array
+    description: "ClusterRole 的权限规则集合"
+    items:
+      type: object
+      properties:
+        apiGroups:
+          type: array
+          description: "包含规则的 API 组；`\"\"` 表示 core API group"
+          items:
+            type: string
+        nonResourceURLs:
+          type: array
+          description: "非资源 URL 路径集合"
+          items:
+            type: string
+        resourceNames:
+          type: array
+          description: "规则适用的资源名称白名单"
+          items:
+            type: string
+        resources:
+          type: array
+          description: "规则适用的资源列表；`\"*\"` 表示所有资源"
+          items:
+            type: string
+        verbs:
+          type: array
+          description: "规则适用的动作列表；`\"*\"` 表示所有动作"
+          items:
+            type: string

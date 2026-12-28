@@ -1,0 +1,112 @@
+# kube-chart / schemas / k8s/PersistentVolumeClaim.schema.yaml
+# template: core.persistentVolumeClaim
+# 来源：templates/api-resources/Core/_PersistentVolumeClaim.tpl、examples/k8s/PersistentVolumeClaim.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: core.persistentVolumeClaim
+root: PersistentVolumeClaim
+apiVersion: "v1"
+kind: PersistentVolumeClaim
+description: "扁平输入；`generateName` 使用规则见样例；`pvcAnnotations` / `pvcLabels` 仅 StatefulSet 嵌入形态使用。"
+type: object
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "资源全名候选"
+  name:
+    type: string
+    description: "PersistentVolumeClaim 名称"
+  namespace:
+    type: string
+    description: "命名空间；缺失或为空时使用 default"
+  generateName:
+    type: string
+    description: "name 为空时生成名称；此时 fullname 被忽略，不输出名称；仅使用 generateName 时必须同时提供非空 labels 或启用 helmLabels；否则 name 标签派生失败并中断"
+  labels:
+    type: object
+    description: "通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签；名称不满足标签值规则（首尾非字母数字、含非法字符或超过 63 字符等）时不输出该标签"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "输出 Helm 标准标签；同名键由 labels 覆盖"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签，忽略 labels 与 helmLabels"
+  annotations:
+    type: object
+    description: "顶层形态唯一注解来源；值必须为 string；顶层不读取 pvcAnnotations；该键仅供 apps.statefulSetSpec.volumeClaimTemplates 嵌入形态使用"
+    additionalProperties:
+      type: string
+  accessModes:
+    type: array
+    description: "访问模式，按输入顺序输出"
+    items:
+      type: string
+  dataSource:
+    type: object
+    description: "卷数据源；只接受原生 map"
+    properties:
+      kind:
+        type: string
+      name:
+        type: string
+      apiGroup:
+        type: string
+  dataSourceRef:
+    type: object
+    description: "卷数据源引用；只接受原生 map"
+    properties:
+      kind:
+        type: string
+      name:
+        type: string
+      apiGroup:
+        type: string
+      namespace:
+        type: string
+  resources:
+    type: object
+    description: "卷资源需求"
+    properties:
+      limits:
+        type: object
+        additionalProperties:
+          type: string
+      requests:
+        type: object
+        additionalProperties:
+          type: string
+  selector:
+    type: object
+    description: "卷标签选择器；只接受原生 map"
+    properties:
+      matchLabels:
+        type: object
+        additionalProperties:
+          type: string
+      matchExpressions:
+        type: array
+        items:
+          type: [string, object]
+  storageClassName:
+    type: string
+    description: "存储类名称；去除首尾空白后非空时输出"
+  volumeAttributesClassName:
+    type: string
+    description: "VolumeAttributesClass 名称；非空时输出"
+  volumeMode:
+    type: string
+    description: "卷模式"
+    enum: ["Filesystem", "Block"]
+  volumeName:
+    type: string
+    description: "绑定的 PersistentVolume 名称；非空时输出"

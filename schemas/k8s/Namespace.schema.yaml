@@ -1,0 +1,45 @@
+# kube-chart / schemas / k8s/Namespace.schema.yaml
+# template: core.namespace
+# 来源：templates/api-resources/Core/_Namespace.tpl、examples/k8s/Namespace.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: core.namespace
+root: Namespace
+apiVersion: "v1"
+kind: Namespace
+description: "名称按 `namespace` > `fullname` > `name` 解析，拒绝 `default` 与 `kube-*` 前缀。"
+type: object
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  namespace:
+    type: string
+    description: "Namespace 对象名称候选，优先级最高"
+  fullname:
+    type: string
+    description: "Namespace 对象名称候选，优先级低于 namespace、高于 name"
+  name:
+    type: string
+    description: "Namespace 对象名称候选，优先级最低"
+  labels:
+    type: object
+    description: "通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "输出 Helm 标准标签；同名键由 labels 覆盖"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签，忽略 labels 与 helmLabels"
+  annotations:
+    type: object
+    description: "Namespace 注解；值必须为 string"
+    additionalProperties:
+      type: string

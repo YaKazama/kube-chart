@@ -1,0 +1,110 @@
+# kube-chart / schemas / metallb/IPAddressPool.schema.yaml
+# template: metallb.pools.ipAddressPool
+# 来源：templates/extensions/metallb/Pools/_IPAddressPool.tpl、examples/metallb/IPAddressPool.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: metallb.pools.ipAddressPool
+root: IPAddressPool
+apiVersion: "metallb.io/v1beta1"
+kind: IPAddressPool
+description: "`addresses` 必填；支持 `serviceAllocation`。"
+type: object
+required: [addresses]
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  name:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  namespace:
+    type: string
+    description: "默认 default"
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "添加 Helm 标准标签"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签"
+  annotations:
+    type: object
+    description: "注解值必须为字符串；metadata.annotations 原样输出"
+    additionalProperties:
+      type: string
+  addresses:
+    type: array
+    description: "非空 string 数组；每个元素为 CIDR 前缀或 start-end 地址范围，元素转为字符串"
+    items:
+      type: string
+  autoAssign:
+    type: boolean
+    description: "缺失、null、空字符串或仅空白时省略，显式 false 也输出；API 默认 true"
+  avoidBuggyIPs:
+    type: boolean
+    description: "缺失、null、空字符串或仅空白时省略，显式 false 也输出；API 默认 false"
+  serviceAllocation:
+    type: object
+    description: "只接受原生对象；缺失、null、空字符串、仅空白或空对象时省略"
+    properties:
+      priority:
+        type: [integer, string]
+        description: "int64 范围内整数，不设业务范围"
+      namespaces:
+        type: array
+        description: "缺失、null 或空数组时省略"
+        items:
+          type: string
+      namespaceSelectors:
+        type: array
+        description: "每项为对象，matchLabels 必填且非空"
+        items:
+          type: object
+          required: [matchLabels]
+          properties:
+            matchLabels:
+              type: object
+              description: "且非空"
+              additionalProperties:
+                type: string
+            matchExpressions:
+              type: array
+              description: "LabelSelectorRequirement 数组"
+              items:
+                type: object
+                required: [key, operator]
+                properties:
+                  key:
+                    type: string
+                    description: "标签键"
+                  operator:
+                    type: string
+                    description: "In | NotIn | Exists | DoesNotExist（忽略大小写）"
+                    enum: ["In", "NotIn", "Exists", "DoesNotExist"]
+                  values:
+                    type: array
+                    description: "In/NotIn 时必填且非空；Exists/DoesNotExist 时不得设置"
+                    items:
+                      type: string
+      serviceSelectors:
+        type: array
+        description: "结构同 namespaceSelectors"
+        items:
+          type: object
+          properties:
+            matchLabels:
+              type: object
+              additionalProperties:
+                type: string

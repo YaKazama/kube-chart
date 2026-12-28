@@ -1,0 +1,220 @@
+# kube-chart / schemas / gcp/BackendConfig.schema.yaml
+# template: gcp.gke.backendConfig.backendConfig
+# 来源：templates/cloud/gcp/GKE/BackendConfig/_BackendConfig.tpl、examples/gcp/BackendConfig.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: gcp.gke.backendConfig.backendConfig
+root: BackendConfig
+apiVersion: "cloud.google.com/v1"
+kind: BackendConfig
+description: "GKE Ingress 后端配置，覆盖 `cdn`、`healthCheck`、`iap`、`logging`、`securityPolicy` 等。"
+type: object
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  name:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  namespace:
+    type: string
+    description: "默认 default"
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "添加 Helm 标准标签"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签"
+  annotations:
+    type: object
+    description: "注解值必须为字符串；metadata.annotations 原样输出"
+    additionalProperties:
+      type: string
+  timeoutSec:
+    type: [integer, string]
+    description: "后端服务超时时间（秒）；缺失、null、空字符串或仅空白时省略，显式 0 输出"
+  cdn:
+    type: object
+    description: "只接受原生对象；缺失、null、空字符串、仅空白或空对象时省略"
+    required: [enabled]
+    properties:
+      enabled:
+        type: boolean
+        description: "显式 true/false 输出"
+      cachePolicy:
+        type: object
+        description: "只接受原生对象"
+        properties:
+          includeHost:
+            type: boolean
+            description: "显式 true/false 输出"
+          includeProtocol:
+            type: boolean
+            description: "显式 true/false 输出"
+          includeQueryString:
+            type: boolean
+            description: "显式 true/false 输出"
+          queryStringBlacklist:
+            type: array
+            description: "与 queryStringWhitelist 二选一，同时设置非空数组时中断"
+            items:
+              type: string
+          queryStringWhitelist:
+            type: array
+            items:
+              type: string
+      cacheMode:
+        type: string
+        description: "CACHE_ALL_STATIC | USE_ORIGIN_HEADERS | FORCE_CACHE_ALL"
+        enum: ["CACHE_ALL_STATIC", "USE_ORIGIN_HEADERS", "FORCE_CACHE_ALL"]
+      clientTtl:
+        type: [integer, string]
+        description: "客户端 TTL（秒）；显式 0 输出"
+      defaultTtl:
+        type: [integer, string]
+        description: "默认 TTL（秒）；显式 0 输出"
+      maxTtl:
+        type: [integer, string]
+        description: "最大 TTL（秒）；显式 0 输出"
+      negativeCaching:
+        type: boolean
+        description: "显式 true/false 输出"
+      negativeCachingPolicy:
+        type: object
+        description: "只接受原生对象"
+        properties:
+          code:
+            type: [integer, string]
+            description: "负缓存 HTTP 状态码"
+          ttl:
+            type: [integer, string]
+            description: "负缓存 TTL"
+      requestCoalescing:
+        type: boolean
+        description: "显式 true/false 输出"
+      serveWhileStale:
+        type: [integer, string]
+        description: "响应过期后继续服务的时间（秒）；显式 0 输出"
+      signedUrlCacheMaxAgeSec:
+        type: [integer, string]
+        description: "可缓存响应的最长时间（秒）；显式 0 输出"
+      signedUrlKeys:
+        type: object
+        description: "只接受原生对象；三个字段均为可选 string，非空时输出"
+        properties:
+          keyName:
+            type: string
+          keyValue:
+            type: string
+          secretName:
+            type: string
+  connectionDraining:
+    type: object
+    description: "只接受原生对象；drainingTimeoutSec 为 0～3600 的整数（秒）"
+    properties:
+      drainingTimeoutSec:
+        type: [integer, string]
+  healthCheck:
+    type: object
+    description: "只接受原生对象；type 必填：HTTP | HTTP2 | HTTPS（忽略大小写归一化为官方拼写）"
+    required: [type]
+    properties:
+      checkIntervalSec:
+        type: [integer, string]
+        description: "探测间隔（秒）"
+      timeoutSec:
+        type: [integer, string]
+        description: "探测超时（秒）"
+      healthyThreshold:
+        type: [integer, string]
+        description: "连续成功次数阈值"
+      unhealthyThreshold:
+        type: [integer, string]
+        description: "连续失败次数阈值"
+      type:
+        type: string
+        description: "HTTP | HTTP2 | HTTPS"
+        enum: ["HTTP", "HTTP2", "HTTPS"]
+      requestPath:
+        type: string
+        description: "探测请求路径；非空时去除首尾空白输出"
+      port:
+        type: [integer, string]
+        description: "1～65535"
+  securityPolicy:
+    type: object
+    description: "只接受原生对象；name 必填 string，显式空字符串渲染为 \"\"（移除已配置策略）"
+    required: [name]
+    properties:
+      name:
+        type: string
+        description: "显式空字符串渲染为 \"\"（移除已配置策略）"
+  logging:
+    type: object
+    description: "只接受原生对象；enable 必填 boolean"
+    required: [enable]
+    properties:
+      enable:
+        type: boolean
+        description: "boolean"
+      sampleRate:
+        type: number
+        description: "0.0～1.0"
+  iap:
+    type: object
+    description: "只接受原生对象；enabled 必填 boolean；不能与 cdn.enabled: true 同时启用"
+    required: [enabled]
+    properties:
+      enabled:
+        type: boolean
+        description: "boolean"
+      oauthclientCredentials:
+        type: object
+        description: "只接受原生对象"
+        required: [secretName]
+        properties:
+          secretName:
+            type: string
+            description: "非空时去除首尾空白输出"
+  sessionAffinity:
+    type: object
+    description: "只接受原生对象；affinityType 必填：CLIENT_IP | GENERATED_COOKIE"
+    required: [affinityType]
+    properties:
+      affinityType:
+        type: string
+        description: "CLIENT_IP | GENERATED_COOKIE"
+        enum: ["CLIENT_IP", "GENERATED_COOKIE"]
+      affinityCookieTtlSec:
+        type: [integer, string]
+        description: "用于 GENERATED_COOKIE"
+  customRequestHeaders:
+    type: object
+    description: "/ customResponseHeaders 可选，只接受原生对象；headers 必填非空字符串数组"
+    required: [headers]
+    properties:
+      headers:
+        type: array
+        description: "非空字符串数组"
+        items:
+          type: string
+  customResponseHeaders:
+    type: object
+    properties:
+      headers:
+        type: array
+        items:
+          type: string

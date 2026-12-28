@@ -1,0 +1,187 @@
+# kube-chart / schemas / loxilb/BGPPolicyDefinitionService.schema.yaml
+# template: loxilb.bgpPolicyDefinitionService
+# 来源：templates/extensions/loxilb/BGP/_BGPPolicyDefinitionService.tpl、examples/loxilb/BGPPolicyDefinitionService.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: loxilb.bgpPolicyDefinitionService
+root: BGPPolicyDefinitionService
+apiVersion: "bgppolicydefinition.loxilb.io/v1"
+kind: BGPPolicyDefinitionService
+description: "集群级；`statements` 对象数组。"
+type: object
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  name:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "添加 Helm 标准标签"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签"
+  annotations:
+    type: object
+    description: "注解值必须为字符串；metadata.annotations 原样输出"
+    additionalProperties:
+      type: string
+  statements:
+    type: array
+    description: "Statement 数组；元素只接受对象，空对象项清洗后省略，空数组省略"
+    items:
+      type: object
+      properties:
+        name:
+          type: string
+          description: "语句名称"
+        conditions:
+          type: object
+          description: "StatementConditions 对象"
+          properties:
+            bgpConditions:
+              type: object
+              description: "BGPConditions 对象"
+              properties:
+                afiSafiIn:
+                  type: array
+                  description: "string 数组"
+                  items:
+                    type: string
+                asPathLength:
+                  type: object
+                  properties:
+                    operator:
+                      type: string
+                      description: "string"
+                    value:
+                      type: [integer, string]
+                      description: "integer"
+                matchAsPathSet:
+                  type: object
+                  properties:
+                    asPathSet:
+                      type: string
+                    matchSetOptions:
+                      type: string
+                      description: "复数"
+                matchCommunitySet:
+                  type: object
+                  properties:
+                    communitySet:
+                      type: string
+                    matchSetOptions:
+                      type: string
+                      description: "复数"
+                matchExtCommunitySet:
+                  type: object
+                  properties:
+                    communitySet:
+                      type: string
+                    matchSetOptions:
+                      type: string
+                      description: "复数"
+                matchLargeCommunitySet:
+                  type: object
+                  properties:
+                    communitySet:
+                      type: string
+                    matchSetOptions:
+                      type: string
+                      description: "复数"
+                nextHopInList:
+                  type: array
+                  description: "string 数组"
+                  items:
+                    type: string
+                rpki:
+                  type: string
+                  description: "string"
+                routeType:
+                  type: string
+                  description: "string"
+            matchNeighborSet:
+              type: object
+              properties:
+                matchSetOption:
+                  type: string
+                  description: "单数"
+                neighborSet:
+                  type: string
+            matchPrefixSet:
+              type: object
+              properties:
+                matchSetOption:
+                  type: string
+                  description: "单数"
+                prefixSet:
+                  type: string
+        actions:
+          type: object
+          description: "StatementActions 对象"
+          properties:
+            routeDisposition:
+              type: string
+              description: "string"
+            bgpActions:
+              type: object
+              properties:
+                setMed:
+                  type: string
+                  description: "string（CRD 中为 string，不是 integer）"
+                setNextHop:
+                  type: string
+                  description: "string"
+                setLocalPref:
+                  type: [integer, string]
+                  description: "integer"
+                setCommunity:
+                  type: object
+                  properties:
+                    options:
+                      type: string
+                    setCommunityMethod:
+                      type: array
+                      items:
+                        type: string
+                setExtCommunity:
+                  type: object
+                  properties:
+                    options:
+                      type: string
+                    setCommunityMethod:
+                      type: array
+                      items:
+                        type: string
+                setLargeCommunity:
+                  type: object
+                  properties:
+                    options:
+                      type: string
+                    setCommunityMethod:
+                      type: array
+                      items:
+                        type: string
+                setAsPathPrepend:
+                  type: object
+                  properties:
+                    as:
+                      type: string
+                      description: "string"
+                    repeatN:
+                      type: [integer, string]
+                      description: "integer"

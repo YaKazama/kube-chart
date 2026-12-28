@@ -1,0 +1,51 @@
+# kube-chart / schemas / gcp/ManagedCertificate.schema.yaml
+# template: gcp.gke.managedCertificate.managedCertificate
+# 来源：templates/cloud/gcp/GKE/ManagedCertificate/_ManagedCertificate.tpl、examples/gcp/ManagedCertificate.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: gcp.gke.managedCertificate.managedCertificate
+root: ManagedCertificate
+apiVersion: "networking.gke.io/v1"
+kind: ManagedCertificate
+description: "`domains` 必填 FQDN 数组。"
+type: object
+required: [domains]
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  name:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  namespace:
+    type: string
+    description: "默认 default"
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "添加 Helm 标准标签"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签"
+  annotations:
+    type: object
+    description: "注解值必须为字符串；metadata.annotations 原样输出"
+    additionalProperties:
+      type: string
+  domains:
+    type: array
+    description: "非空字符串数组，保持输入顺序；逐项去除首尾空白后每项必须为完整限定域名（FQDN）"
+    items:
+      type: string

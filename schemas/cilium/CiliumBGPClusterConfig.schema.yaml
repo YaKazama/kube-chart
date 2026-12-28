@@ -1,0 +1,127 @@
+# kube-chart / schemas / cilium/CiliumBGPClusterConfig.schema.yaml
+# template: cilium.bgpClusterConfig
+# 来源：templates/extensions/cilium/BGP/_CiliumBGPClusterConfig.tpl、examples/cilium/CiliumBGPClusterConfig.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: cilium.bgpClusterConfig
+root: CiliumBGPClusterConfig
+apiVersion: "cilium.io/v2"
+kind: CiliumBGPClusterConfig
+description: "集群级；`bgpInstances` 必填 1–16 项，支持对象/字符串简写。"
+type: object
+required: [bgpInstances]
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  name:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "添加 Helm 标准标签"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签"
+  annotations:
+    type: object
+    description: "注解值必须为字符串；metadata.annotations 原样输出"
+    additionalProperties:
+      type: string
+  nodeSelector:
+    type: object
+    description: "缺失、null 或空对象时省略"
+    properties:
+      matchLabels:
+        type: object
+        additionalProperties:
+          type: string
+      matchExpressions:
+        type: array
+        description: "LabelSelectorRequirement 数组"
+        items:
+          type: object
+          required: [key, operator]
+          properties:
+            key:
+              type: string
+              description: "标签键"
+            operator:
+              type: string
+              description: "In | NotIn | Exists | DoesNotExist（忽略大小写）"
+              enum: ["In", "NotIn", "Exists", "DoesNotExist"]
+            values:
+              type: array
+              description: "In/NotIn 时必填且非空；Exists/DoesNotExist 时不得设置"
+              items:
+                type: string
+  bgpInstances:
+    type: array
+    description: "CiliumBGPInstance 数组，1～16 项；每项可写为对象或字符串简写，二者可混写"
+    items:
+      type: [string, object]
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: "1～255 字符"
+        localASN:
+          type: [integer, string]
+          description: "闭区间 1-4294967295"
+        localPort:
+          type: [integer, string]
+          description: "闭区间 1-65535"
+        peers:
+          type: array
+          description: "CiliumBGPPeer 数组"
+          items:
+            type: object
+            required: [name]
+            properties:
+              name:
+                type: string
+                description: "1～255 字符"
+              peerASN:
+                type: [integer, string]
+                description: "闭区间 0-4294967295"
+              peerAddress:
+                type: string
+              peerConfigRef:
+                type: object
+                required: [name]
+                properties:
+                  name:
+                    type: string
+                    description: "1～255 字符"
+              autoDiscovery:
+                type: object
+                properties:
+                  mode:
+                    type: string
+                    description: "DefaultGateway | Unnumbered"
+                    enum: ["DefaultGateway", "Unnumbered"]
+                  defaultGateway:
+                    type: object
+                    properties:
+                      addressFamily:
+                        type: string
+                        description: "ipv4 | ipv6"
+                        enum: ["ipv4", "ipv6"]
+                  unnumbered:
+                    type: object
+                    properties:
+                      interface:
+                        type: string

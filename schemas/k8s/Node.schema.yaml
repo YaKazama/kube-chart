@@ -1,0 +1,82 @@
+# kube-chart / schemas / k8s/Node.schema.yaml
+# template: core.node
+# 来源：templates/api-resources/Core/_Node.tpl、examples/k8s/Node.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: core.node
+root: Node
+apiVersion: "v1"
+kind: Node
+description: "集群级；集群级不输出 `namespace`；支持 `podCIDR`、`podCIDRs`、`providerID`、`taints`、`unschedulable`。"
+type: object
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "资源全名候选"
+  name:
+    type: string
+    description: "Node 名称"
+  namespace:
+    type: string
+    description: "该值会按 RFC1123 标签校验，但 Node 为集群级资源；校验后不进入 metadata 输出；集群级资源通常省略该字段"
+  generateName:
+    type: string
+    description: "name 为空时生成名称；RFC1035 标签，≤ 63"
+  labels:
+    type: object
+    description: "通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "输出 Helm 标准标签；同名键由 labels 覆盖"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签，忽略 labels 与 helmLabels"
+  annotations:
+    type: object
+    description: "Node 注解；值必须为 string"
+    additionalProperties:
+      type: string
+  podCIDR:
+    type: string
+    description: "节点 Pod 网段；解码并去除首尾空白后非空时输出"
+  podCIDRs:
+    type: array
+    description: "节点 Pod 网段列表；元素必须为 string"
+    items:
+      type: string
+  providerID:
+    type: string
+    description: "云厂商节点标识；非空时输出"
+  taints:
+    type: array
+    description: "节点污点"
+    items:
+      type: object
+      required: [effect, key]
+      properties:
+        effect:
+          type: string
+          description: "污点效果"
+          enum: ["NoExecute", "NoSchedule", "PreferNoSchedule"]
+        key:
+          type: string
+          description: "污点键；不校验 qualified-name 语法"
+        timeAdded:
+          type: string
+          description: "污点添加时间；接受整数秒、整数文本、Go duration 或 RFC3339"
+        value:
+          type: string
+          description: "污点值；去除首尾空白后为空时省略"
+  unschedulable:
+    type: boolean
+    description: "是否禁止调度；接受原生 boolean 或任意大小写字符串 true / false；归一化为小写布尔值；显式 false 同样输出；缺失、null、空字符串或仅空白字符串时省略；其他值中断"

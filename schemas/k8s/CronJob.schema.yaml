@@ -1,0 +1,783 @@
+# kube-chart / schemas / k8s/CronJob.schema.yaml
+# template: batch.cronJob
+# 来源：templates/api-resources/Batch/_CronJob.tpl、模板契约（当前无 examples 结构参考）
+# 简化 YAML 类型结构；依据模板与规格生成，JobSpec / CronJobSpec 与 PodTemplateSpec 字段同层扁平书写。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: batch.cronJob
+root: CronJob
+apiVersion: "batch/v1"
+kind: CronJob
+description: "支持 CronJobSpec；`schedule` 必填（时间宏或 5 字段 crontab），`jobTemplate` 必填。"
+type: object
+required: [schedule, containers]
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "资源全名"
+  name:
+    type: string
+    description: "Job 名称"
+  namespace:
+    type: string
+    description: "命名空间；缺失或为空时使用 default"
+  generateName:
+    type: string
+    description: "name 为空时生成名称"
+  labels:
+    type: object
+    description: "通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签；名称不满足标签值规则（首尾非字母数字、含非法字符或超过 63 字符等）时不输出该标签"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "输出 Helm 标准标签；同名键由 labels 覆盖"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签，忽略 labels 与 helmLabels"
+  annotations:
+    type: object
+    description: "Job 注解；值必须为 string"
+    additionalProperties:
+      type: string
+  podAnnotations:
+    type: object
+    description: "PodTemplateSpec 注解；值必须为 string"
+    additionalProperties:
+      type: string
+  concurrencyPolicy:
+    type: string
+    description: "大小写不敏感归一化为 Allow、Forbid 或 Replace"
+    enum: ["Allow", "Forbid", "Replace"]
+  failedJobsHistoryLimit:
+    type: [integer, string]
+    description: "非负 int32；显式 0 输出"
+  schedule:
+    type: string
+    description: "必填；7 个时间宏或 5 字段 Linux crontab，经正则校验"
+  startingDeadlineSeconds:
+    type: [integer, string]
+    description: "非负 int64；显式 0 输出"
+  successfulJobsHistoryLimit:
+    type: [integer, string]
+    description: "非负 int32；显式 0 输出"
+  suspend:
+    type: boolean
+    description: "CronJob 与 Job 共用；大小写不敏感布尔值，显式 false 输出"
+  timeZone:
+    type: string
+    description: "可选；非空时按带引号标量输出"
+  activeDeadlineSeconds:
+    type: [integer, string]
+    description: "正整数 int64；缺失或 null 不输出"
+  backoffLimit:
+    type: [integer, string]
+    description: "非负 int32；显式 0 输出"
+  backoffLimitPerIndex:
+    type: [integer, string]
+    description: "非负 int32；显式 0 输出"
+  completionMode:
+    type: string
+    description: "大小写不敏感归一化为 NonIndexed 或 Indexed"
+    enum: ["NonIndexed", "Indexed"]
+  completions:
+    type: [integer, string]
+    description: "非负 int32；显式 0 输出"
+  managedBy:
+    type: string
+    description: "官方 domain-prefixed path；最长 63 字符"
+  manualSelector:
+    type: boolean
+    description: "大小写不敏感布尔值；显式 false 输出"
+  maxFailedIndexes:
+    type: [integer, string]
+    description: "非负 int32；显式 0 输出"
+  parallelism:
+    type: [integer, string]
+    description: "非负 int32；显式 0 输出"
+  podFailurePolicy:
+    type: object
+    description: "PodFailurePolicy；委托 definitions.podFailurePolicy 渲染，恢复为空 map 时省略"
+    required: [rules]
+    properties:
+      rules:
+        type: array
+        description: "1 - 20 个规则"
+        items:
+          type: object
+          required: [action]
+          properties:
+            action:
+              type: string
+              description: "大小写不敏感归一化为 Count、FailIndex、FailJob、Ignore"
+              enum: ["Count", "FailIndex", "FailJob", "Ignore"]
+            onExitCodes:
+              type: object
+              description: "与 onPodConditions 互斥"
+              required: [operator, values]
+              properties:
+                containerName:
+                  type: string
+                  description: "可选；非空时按 RFC1123 label 校验"
+                operator:
+                  type: string
+                  description: "大小写不敏感归一化为 In 或 NotIn"
+                  enum: ["In", "NotIn"]
+                values:
+                  type: array
+                  description: "1 - 255 个正整数，归一化后严格递增；operator 为 In 时禁止 0"
+                  items:
+                    type: [integer, string]
+            onPodConditions:
+              type: array
+              description: "1 - 20 个条件模式；与 onExitCodes 互斥"
+              items:
+                type: object
+                required: [type]
+                properties:
+                  status:
+                    type: string
+                    description: "可选；严格区分大小写，仅接受 True、False、Unknown"
+                    enum: ["True", "False", "Unknown"]
+                  type:
+                    type: string
+                    description: "必填；可选 [前缀/]名称 语法"
+  podReplacementPolicy:
+    type: string
+    description: "大小写不敏感归一化为 Failed 或 TerminatingOrFailed"
+    enum: ["Failed", "TerminatingOrFailed"]
+  selector:
+    type: object
+    description: "Pod 标签选择器；matchLabels 会与基础标签合并，用户值优先"
+    required: [matchLabels]
+    properties:
+      matchLabels:
+        type: object
+        description: "精确匹配标签；缺失时由基础标签补齐"
+        additionalProperties:
+          type: string
+      matchExpressions:
+        type: array
+        description: "标签表达式；字符串简写或原生对象"
+        items:
+          type: [string, object]
+  successPolicy:
+    type: object
+    description: "SuccessPolicy；委托 definitions.successPolicy 渲染，恢复为空 map 时省略"
+    required: [rules]
+    properties:
+      rules:
+        type: array
+        description: "1 - 20 个规则"
+        items:
+          type: object
+          properties:
+            succeededCount:
+              type: [integer, string]
+              description: "可选；非空时归一化为不小于 1 的整数"
+            succeededIndexes:
+              type: string
+              description: "可选；逗号分隔的非负整数或 a-b 索引区间，上界受 completions 约束"
+  ttlSecondsAfterFinished:
+    type: [integer, string]
+    description: "非负 int32；显式 0 输出"
+  automountServiceAccountToken:
+    type: boolean
+    description: "显式 true/false 输出，未设置省略"
+  dnsPolicy:
+    type: string
+    description: "DNS 策略；大小写不敏感"
+    enum: ["ClusterFirstWithHostNet", "ClusterFirst", "Default", "None"]
+  hostname:
+    type: string
+    description: "Pod 主机名"
+  hostnameOverride:
+    type: string
+    description: "覆盖 Pod 主机名；与 hostNetwork、setHostnameAsFQDN 互斥"
+  subdomain:
+    type: string
+    description: "Pod 子域名；模板不校验"
+  hostIPC:
+    type: boolean
+    description: "显式 true/false 输出，未设置省略"
+  hostNetwork:
+    type: boolean
+    description: "hostIPC / hostNetwork / hostPID（boolean，可选）：显式 true/false 输出，未设置省略"
+  hostPID:
+    type: boolean
+    description: "hostIPC / hostNetwork / hostPID（boolean，可选）：显式 true/false 输出，未设置省略"
+  hostUsers:
+    type: boolean
+    description: "显式 true/false 输出，未设置省略"
+  setHostnameAsFQDN:
+    type: boolean
+    description: "显式 true/false 输出，未设置省略；为 true 时与 hostnameOverride 互斥"
+  shareProcessNamespace:
+    type: boolean
+    description: "显式 true/false 输出，未设置省略；为 true 时与 hostPID 不能同时为 true"
+  hostAliases:
+    type: array
+    description: "/etc/hosts 条目；字符串项或原生对象"
+    items:
+      type: [string, object]
+      properties:
+        ip:
+          type: string
+        hostnames:
+          type: array
+          items:
+            type: string
+  imagePullSecrets:
+    type: array
+    description: "镜像拉取凭据；字符串项补齐 name"
+    items:
+      type: [string, object]
+      properties:
+        name:
+          type: string
+  nodeName:
+    type: string
+    description: "直接调度到指定节点；模板不校验"
+  nodeSelector:
+    type: object
+    description: "节点标签选择器；模板不校验键值语法"
+    additionalProperties:
+      type: string
+  os:
+    type: [string, object]
+    description: "Pod 操作系统；字符串为抽象格式或包含 name 的对象"
+    properties:
+      name:
+        type: string
+        enum: ["linux", "windows"]
+  preemptionPolicy:
+    type: string
+    description: "抢占策略；大小写不敏感"
+    enum: ["Never", "PreemptLowerPriority"]
+  priorityClassName:
+    type: string
+    description: "优先级类名；模板不校验"
+  readinessGates:
+    type: array
+    description: "就绪门；字符串项补齐 conditionType"
+    items:
+      type: [string, object]
+      properties:
+        conditionType:
+          type: string
+  resourceClaims:
+    type: array
+    description: "Pod 级资源声明"
+    items:
+      type: object
+      properties:
+        name:
+          type: string
+        resourceClaimName:
+          type: string
+        resourceClaimTemplateName:
+          type: string
+  resourcesFileRefs:
+    type: array
+    description: "从 Chart 内文件读取 Pod 级资源"
+    items:
+      type: object
+      required: [filePath]
+      properties:
+        filePath:
+          type: string
+          description: "Chart 内相对路径（必填）"
+        fieldPaths:
+          type: array
+          description: "点分路径数组（可选）；缺省取文件名去掉最后一个扩展名"
+          items:
+            type: string
+  resources:
+    type: object
+    description: "Pod 级资源"
+    properties:
+      limits:
+        type: [string, object]
+      requests:
+        type: [string, object]
+  restartPolicy:
+    type: string
+    description: "Pod 重启策略；大小写不敏感"
+    enum: ["Always", "OnFailure", "Never"]
+  runtimeClassName:
+    type: string
+    description: "运行时类；模板不校验"
+  schedulerName:
+    type: string
+    description: "调度器名；模板不校验"
+  securityContext:
+    type: object
+    description: "Pod 安全上下文，同时作为容器安全上下文的默认值"
+    properties:
+      fsGroup:
+        type: [integer, string]
+      fsGroupChangePolicy:
+        type: string
+      runAsNonRoot:
+        type: boolean
+      runAsUser:
+        type: [integer, string]
+      supplementalGroups:
+        type: array
+        items:
+          type: [integer, string]
+      seccompProfile:
+        type: object
+        properties:
+          type:
+            type: string
+          localhostProfile:
+            type: string
+  serviceAccountName:
+    type: string
+    description: "服务账号名；模板不校验"
+  terminationGracePeriodSeconds:
+    type: [integer, string]
+    description: "优雅终止秒数；显式 0 有效"
+  tolerations:
+    type: array
+    description: "污点容忍；每项为对象"
+    items:
+      type: object
+      properties:
+        key:
+          type: string
+        operator:
+          type: string
+        effect:
+          type: string
+        tolerationSeconds:
+          type: [integer, string]
+        value:
+          type: string
+  topologySpreadConstraints:
+    type: array
+    description: "拓扑分布约束；每项为对象"
+    items:
+      type: object
+      properties:
+        maxSkew:
+          type: [integer, string]
+        topologyKey:
+          type: string
+        whenUnsatisfiable:
+          type: string
+        minDomains:
+          type: [integer, string]
+        nodeAffinityPolicy:
+          type: string
+        nodeTaintsPolicy:
+          type: string
+        matchLabelKeys:
+          type: array
+          items:
+            type: string
+        labelSelector:
+          type: object
+          properties:
+            matchLabels:
+              type: object
+              additionalProperties:
+                type: string
+  affinity:
+    type: object
+    description: "调度亲和性；支持原生长键和 preferred/required 短键"
+    properties:
+      podAntiAffinity:
+        type: object
+        description: "Pod 反亲和性"
+        properties:
+          preferred:
+            type: array
+            description: "软性反亲和；长键为 preferredDuringSchedulingIgnoredDuringExecution"
+            items:
+              type: object
+              required: [weight, topologyKey]
+              properties:
+                weight:
+                  type: [integer, string]
+                  description: "权重 1..100"
+                topologyKey:
+                  type: string
+                  description: "拓扑域节点标签键"
+                labelSelector:
+                  type: object
+                  description: "Pod 标签选择器，写法同 CronJob selector"
+                  properties:
+                    matchLabels:
+                      type: object
+                      additionalProperties:
+                        type: string
+          required:
+            type: array
+            description: "硬性反亲和；长键为 requiredDuringSchedulingIgnoredDuringExecution"
+            items:
+              type: object
+  initContainers:
+    type: array
+    description: "初始化容器；容器字段规则与 containers 相同"
+    items:
+      type: object
+      properties:
+        name:
+          type: string
+        image:
+          type: string
+        command:
+          type: array
+          items:
+            type: string
+        resources:
+          type: object
+          properties:
+            requests:
+              type: [string, object]
+  containers:
+    type: array
+    description: "容器列表；每项字段直接位于容器对象内"
+    items:
+      type: object
+      required: [name, image]
+      properties:
+        name:
+          type: string
+          description: "容器名；规范化为小写"
+        _alias:
+          type: object
+          description: "当前容器对象的显式别名映射表；键相对容器对象，候选路径单跳解析；容器内同源优先级 `_alias` 表项 > `<字段>Alias` > `<字段>`"
+        imageFileRefs:
+          type: array
+          description: "从 Chart 内文件读取镜像引用"
+          items:
+            type: object
+            required: [filePath]
+            properties:
+              filePath:
+                type: string
+                description: "Chart 内相对路径（必填）"
+              fieldPaths:
+                type: array
+                description: "点分路径数组（可选）；缺省取文件名去掉最后一个扩展名"
+                items:
+                  type: string
+        image:
+          type: string
+          description: "镜像引用"
+        imagePullPolicy:
+          type: string
+          description: "镜像拉取策略；大小写不敏感"
+          enum: ["Always", "Never", "IfNotPresent"]
+        command:
+          type: array
+          description: "容器入口命令；按数组原样输出"
+          items:
+            type: string
+        args:
+          type: array
+          description: "容器启动参数；按数组原样输出"
+          items:
+            type: string
+        ports:
+          type: array
+          description: "容器端口；字符串为抽象格式"
+          items:
+            type: [string, object]
+            properties:
+              containerPort:
+                type: [integer, string]
+              hostIP:
+                type: string
+              hostPort:
+                type: [integer, string]
+              name:
+                type: string
+              protocol:
+                type: string
+        envFileRefs:
+          type: array
+          description: "从 Chart 内文件读取 env 数组"
+          items:
+            type: object
+            required: [filePath]
+            properties:
+              filePath:
+                type: string
+                description: "Chart 内相对路径（必填）"
+              fieldPaths:
+                type: array
+                description: "点分路径数组（可选）；缺省取文件名去掉最后一个扩展名"
+                items:
+                  type: string
+        env:
+          type: array
+          description: "环境变量；每项 name 必填，value 与 valueFrom 互斥"
+          items:
+            type: object
+            required: [name]
+            properties:
+              name:
+                type: string
+                description: "value 与 valueFrom 互斥"
+              value:
+                type: string
+              valueFrom:
+                type: [string, object]
+        envFromFileRefs:
+          type: array
+          description: "从 Chart 内文件读取 envFrom 数组"
+          items:
+            type: object
+            required: [filePath]
+            properties:
+              filePath:
+                type: string
+                description: "Chart 内相对路径（必填）"
+              fieldPaths:
+                type: array
+                description: "点分路径数组（可选）；缺省取文件名去掉最后一个扩展名"
+                items:
+                  type: string
+        envFrom:
+          type: array
+          description: "批量环境变量来源；字符串为抽象格式"
+          items:
+            type: [string, object]
+            properties:
+              configMapRef:
+                type: [string, object]
+              prefix:
+                type: string
+              secretRef:
+                type: [string, object]
+        resourcesFileRefs:
+          type: array
+          description: "从 Chart 内文件读取容器资源"
+          items:
+            type: object
+            required: [filePath]
+            properties:
+              filePath:
+                type: string
+                description: "Chart 内相对路径（必填）"
+              fieldPaths:
+                type: array
+                description: "点分路径数组（可选）；缺省取文件名去掉最后一个扩展名"
+                items:
+                  type: string
+        resources:
+          type: object
+          description: "容器资源请求/限制"
+          properties:
+            claims:
+              type: array
+              description: "资源声明"
+              items:
+                type: object
+                properties:
+                  name:
+                    type: string
+                  request:
+                    type: string
+            limits:
+              type: [string, object]
+            requests:
+              type: [string, object]
+        livenessProbe:
+          type: object
+          description: "存活探针；exec/grpc/httpGet/tcpSocket 四选一"
+          properties:
+            httpGet:
+              type: [string, object]
+            exec:
+              type: array
+              items:
+                type: string
+            grpc:
+              type: [string, object]
+            tcpSocket:
+              type: [string, object]
+            initialDelaySeconds:
+              type: [integer, string]
+              description: "/ periodSeconds / timeoutSeconds / failureThreshold"
+            periodSeconds:
+              type: [integer, string]
+            timeoutSeconds:
+              type: [integer, string]
+            failureThreshold:
+              type: [integer, string]
+            successThreshold:
+              type: [integer, string]
+            terminationGracePeriodSeconds:
+              type: [integer, string]
+        readinessProbe:
+          type: object
+          description: "就绪探针；动作规则同 livenessProbe"
+          properties:
+            tcpSocket:
+              type: [string, object]
+            periodSeconds:
+              type: [integer, string]
+        startupProbe:
+          type: object
+          description: "启动探针；动作规则同 livenessProbe"
+          properties:
+            exec:
+              type: array
+              items:
+                type: string
+            failureThreshold:
+              type: [integer, string]
+        lifecycle:
+          type: object
+          description: "生命周期回调；postStart/preStop 各只能有一个动作"
+          properties:
+            postStart:
+              type: object
+              properties:
+                exec:
+                  type: array
+                  items:
+                    type: string
+            preStop:
+              type: object
+              properties:
+                sleep:
+                  type: [integer, string]
+            stopSignal:
+              type: string
+        securityContext:
+          type: object
+          description: "容器安全上下文；未定义的键回退到 Pod 级同名键"
+          properties:
+            allowPrivilegeEscalation:
+              type: boolean
+            privileged:
+              type: boolean
+            readOnlyRootFilesystem:
+              type: boolean
+            runAsNonRoot:
+              type: boolean
+            runAsUser:
+              type: [integer, string]
+            capabilities:
+              type: object
+              properties:
+                add:
+                  type: array
+                  items:
+                    type: string
+                drop:
+                  type: array
+                  description: "元素可写多个能力，用空白或逗号分隔"
+                  items:
+                    type: string
+            procMount:
+              type: string
+            seccompProfile:
+              type: object
+              properties:
+                type:
+                  type: string
+        volumeMounts:
+          type: array
+          description: "卷挂载；字符串为抽象格式"
+          items:
+            type: [string, object]
+            properties:
+              name:
+                type: string
+              mountPath:
+                type: string
+              subPath:
+                type: string
+              subPathExpr:
+                type: string
+              readOnly:
+                type: boolean
+              recursiveReadOnly:
+                type: string
+              mountPropagation:
+                type: string
+        volumeDevices:
+          type: array
+          description: "块设备映射；字符串为抽象格式"
+          items:
+            type: [string, object]
+            properties:
+              name:
+                type: string
+              devicePath:
+                type: string
+        resizePolicy:
+          type: array
+          description: "资源调整策略；字符串为抽象格式"
+          items:
+            type: [string, object]
+            properties:
+              resourceName:
+                type: string
+              restartPolicy:
+                type: string
+        restartPolicyRules:
+          type: array
+          description: "重启规则；字符串为抽象格式"
+          items:
+            type: [string, object]
+            properties:
+              action:
+                type: string
+              exitCodes:
+                type: object
+                properties:
+                  operator:
+                    type: string
+                  values:
+                    type: array
+                    items:
+                      type: [integer, string]
+        restartPolicy:
+          type: string
+          description: "容器重启策略；大小写不敏感"
+          enum: ["Always", "OnFailure", "Never"]
+        stdin:
+          type: boolean
+          description: "标准输入与 TTY；显式 false 也输出，未设置省略"
+        stdinOnce:
+          type: boolean
+          description: "stdin / stdinOnce / tty（boolean，可选）：标准输入与 TTY；显式 false 也输出，未设置省略"
+        tty:
+          type: boolean
+          description: "stdin / stdinOnce / tty（boolean，可选）：标准输入与 TTY；显式 false 也输出，未设置省略"
+        terminationMessagePath:
+          type: string
+          description: "终止消息文件路径"
+        terminationMessagePolicy:
+          type: string
+          description: "终止消息策略；大小写不敏感"
+          enum: ["File", "FallbackToLogsOnError"]
+        workingDir:
+          type: string
+          description: "工作目录"
+  volumes:
+    type: array
+    description: "卷定义；字符串为抽象格式"
+    items:
+      type: [string, object]
+      properties:
+        name:
+          type: string
+        configMap:
+          type: [string, object]
+          description: "/ csi / downwardAPI / emptyDir / fc / hostPath / image / iscsi /"

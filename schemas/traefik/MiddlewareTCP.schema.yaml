@@ -1,0 +1,70 @@
+# kube-chart / schemas / traefik/MiddlewareTCP.schema.yaml
+# template: traefik.tcp.middlewareTCP
+# 来源：templates/extensions/traefik/TCP/_MiddlewareTCP.tpl、examples/traefik/MiddlewareTCP.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: traefik.tcp.middlewareTCP
+root: MiddlewareTCP
+apiVersion: "traefik.io/v1alpha1"
+kind: MiddlewareTCP
+description: "3 个互斥分支（`inFlightConn`、`ipAllowList`、`ipWhiteList`）。"
+type: object
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  name:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  namespace:
+    type: string
+    description: "默认 default"
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "添加 Helm 标准标签"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签"
+  annotations:
+    type: object
+    description: "注解值必须为字符串；metadata.annotations 原样输出"
+    additionalProperties:
+      type: string
+  inFlightConn:
+    type: object
+    description: "inFlightConn 中间件配置"
+    properties:
+      amount:
+        type: [integer, string]
+        description: "最小值 0；允许的最大并发连接数；已有 amount 个连接时中间件会关闭新连接"
+  ipAllowList:
+    type: object
+    description: "IPAllowList 中间件配置；按客户端 IP 接受或拒绝连接"
+    properties:
+      sourceRange:
+        type: array
+        description: "允许的 IP 或 IP 范围（支持 CIDR 表示法）"
+        items:
+          type: string
+  ipWhiteList:
+    type: object
+    description: "IPWhiteList 中间件配置；按客户端 IP 接受或拒绝连接。已弃用：请改用 ipAllowList"
+    properties:
+      sourceRange:
+        type: array
+        description: "允许的 IP 或 IP 范围（支持 CIDR 表示法）"
+        items:
+          type: string

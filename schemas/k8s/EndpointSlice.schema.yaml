@@ -1,0 +1,123 @@
+# kube-chart / schemas / k8s/EndpointSlice.schema.yaml
+# template: discovery.endpointSlice
+# 来源：templates/api-resources/Discovery/_EndpointSlice.tpl、examples/k8s/EndpointSlice.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: discovery.endpointSlice
+root: EndpointSlice
+apiVersion: "discovery.k8s.io/v1"
+kind: EndpointSlice
+description: "`addressType` 与 `endpoints` 必填；`ports` 支持字符串简写。"
+type: object
+required: [addressType, endpoints]
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "资源全名"
+  name:
+    type: string
+    description: "EndpointSlice 名称"
+  namespace:
+    type: string
+    description: "命名空间；缺失或为空时使用 default"
+  generateName:
+    type: string
+    description: "name 为空时生成名称"
+  labels:
+    type: object
+    description: "通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签；名称不满足标签值规则（首尾非字母数字、含非法字符或超过 63 字符等）时不输出该标签"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "输出 Helm 标准标签；同名键由 labels 覆盖"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签，忽略 labels 与 helmLabels"
+  annotations:
+    type: object
+    description: "EndpointSlice 注解；值必须为 string"
+    additionalProperties:
+      type: string
+  addressType:
+    type: string
+    description: "Endpoints 的地址类型"
+    enum: ["IPv4", "IPv6", "FQDN"]
+  endpoints:
+    type: array
+    description: "Endpoint 数组；元素为 Endpoint map"
+    items:
+      type: object
+      required: [addresses]
+      properties:
+        addresses:
+          type: array
+          description: "Endpoint 地址；清洗后保留 1–100 项"
+          items:
+            type: string
+        conditions:
+          type: object
+          description: "Endpoint 状态；完整子项 `#endpointconditions-v1-discovery-k8s-io`"
+          properties:
+            ready:
+              type: boolean
+            serving:
+              type: boolean
+            terminating:
+              type: boolean
+        deprecatedTopology:
+          type: object
+          description: "非空 map 原样渲染，不做键值校验"
+          additionalProperties:
+            type: string
+        hints:
+          type: object
+          description: "Endpoint 消费提示；完整子项 `#endpointhints-v1-discovery-k8s-io`"
+          properties:
+            forNodes:
+              type: array
+              description: "缺失或空数组不输出"
+              items:
+                type: [object, string]
+                properties:
+                  name:
+                    type: string
+            forZones:
+              type: array
+              description: "缺失或空数组不输出"
+              items:
+                type: [object, string]
+                properties:
+                  name:
+                    type: string
+        hostname:
+          type: string
+          description: "Endpoint 主机名；trim 后必须为小写 RFC1123 DNS Label"
+        nodeName:
+          type: string
+          description: "承载 Endpoint 的 Node 名称；只做非空 string 渲染，不校验格式"
+        zone:
+          type: string
+          description: "Endpoint 所在可用区；只做非空 string 渲染，不校验格式"
+  ports:
+    type: array
+    description: "EndpointPort 数组；缺失、null 或空数组时不输出"
+    items:
+      type: [string, object]
+      properties:
+        port:
+          type: [integer, string]
+        appProtocol:
+          type: string
+        name:
+          type: string
+        protocol:
+          type: string

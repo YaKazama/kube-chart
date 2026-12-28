@@ -1,0 +1,1224 @@
+# kube-chart / schemas / traefik/Middleware.schema.yaml
+# template: traefik.http.middleware
+# 来源：templates/extensions/traefik/HTTP/_Middleware.tpl、examples/traefik/Middleware.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: traefik.http.middleware
+root: Middleware
+apiVersion: "traefik.io/v1alpha1"
+kind: Middleware
+description: "27 个互斥分支恰选一个，每分支由独立 definitions 模板校验。"
+type: object
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  name:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  namespace:
+    type: string
+    description: "默认 default"
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "添加 Helm 标准标签"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签"
+  annotations:
+    type: object
+    description: "注解值必须为字符串；metadata.annotations 原样输出"
+    additionalProperties:
+      type: string
+  addPrefix:
+    type: object
+    description: "addPrefix 中间件配置；在转发请求前更新请求路径"
+    properties:
+      prefix:
+        type: string
+        description: "必须以 / 开头；添加到请求 URL 当前路径前的字符串，应包含前导斜杠（/）"
+  basicAuth:
+    type: object
+    description: "basicAuth 中间件配置；把服务访问限制为已知用户"
+    properties:
+      headerField:
+        type: string
+        description: "存放已认证用户的请求头字段名"
+      realm:
+        type: string
+        description: "API 默认 traefik，不注入；领域（realm），用于把服务器上受保护的资源划分成各自独立的保护空间，各自拥有认证方案"
+      removeHeader:
+        type: boolean
+        description: "API 默认 false，不注入；removeHeader 设为 true 时，在转发到服务前移除 authorization 头"
+      secret:
+        type: string
+        description: "保存用户凭据的 Kubernetes Secret 名称"
+  buffering:
+    type: object
+    description: "buffering 中间件配置；对可转发到后端的请求进行重试或大小限制"
+    properties:
+      disableRequestBuffer:
+        type: boolean
+        description: "API 默认 false，不注入；禁用请求体缓冲，请求体会直接流式发送到后端；为 true 时不强制 maxRequestBodyBytes"
+      disableResponseBuffer:
+        type: boolean
+        description: "API 默认 false，不注入；禁用响应体缓冲，响应体会直接流式发送到客户端；SSE、gRPC streaming、长轮询等流式响应必须启用；为 true 时不强制 maxResponseBodyBytes"
+      maxRequestBodyBytes:
+        type: [integer, string]
+        description: "API 默认 0 (no maximum)，不注入；请求允许的最大响应体大小（字节）；超过则不转发给服务，客户端收到 413"
+      maxResponseBodyBytes:
+        type: [integer, string]
+        description: "API 默认 0 (no maximum)，不注入；服务响应允许的最大字节数；超过则不转发给客户端，客户端收到 500"
+      memRequestBodyBytes:
+        type: [integer, string]
+        description: "API 默认 1048576 (1Mi)，不注入；请求体从内存缓冲切换为磁盘缓冲的阈值（字节）"
+      memResponseBodyBytes:
+        type: [integer, string]
+        description: "API 默认 1048576 (1Mi)，不注入；响应体从内存缓冲切换为磁盘缓冲的阈值（字节）"
+      retryExpression:
+        type: string
+        description: "重试条件，是函数与 AND（&&）、OR（||）运算符组成的逻辑组合"
+  chain:
+    type: object
+    description: "chain 中间件配置；用于定义可复用的中间件组合"
+    properties:
+      middlewares:
+        type: array
+        description: "对 Middleware 资源的引用"
+        items:
+          type: object
+          required: [name]
+          properties:
+            name:
+              type: string
+              description: "所引用 Middleware 资源的名称"
+            namespace:
+              type: string
+              description: "所引用 Middleware 资源所在命名空间"
+  circuitBreaker:
+    type: object
+    description: "熔断器配置"
+    properties:
+      checkPeriod:
+        type: [integer, string]
+        description: "integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；处于待命状态时连续检查熔断条件的间隔时间"
+      expression:
+        type: string
+        description: "触发熔断进入跳闸状态的条件表达式"
+      fallbackDuration:
+        type: [integer, string]
+        description: "integer 或 string（IntOrString）；熔断器从跳闸状态恢复前等待的时长"
+      recoveryDuration:
+        type: [integer, string]
+        description: "integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；熔断器进入恢复状态后尝试恢复的持续时长"
+      responseCode:
+        type: [integer, string]
+        description: "闭区间 100-599；熔断器处于打开状态时返回的状态码"
+  compress:
+    type: object
+    description: "compress 中间件配置；使用 gzip、brotli 或 zstd 压缩后发送响应"
+    properties:
+      defaultEncoding:
+        type: string
+        description: "请求中没有 `Accept-Encoding` 头或包含通配符 `*` 时使用的默认编码"
+      encodings:
+        type: array
+        description: "支持的压缩算法列表"
+        items:
+          type: string
+      excludedContentTypes:
+        type: array
+        description: "压缩前用于比对请求与响应 Content-Type 头的内容类型列表；`application/grpc` 始终被排除"
+        items:
+          type: string
+      includedContentTypes:
+        type: array
+        description: "压缩前用于比对响应 Content-Type 头的内容类型列表"
+        items:
+          type: string
+      minResponseBodyBytes:
+        type: [integer, string]
+        description: "最小值 0；API 默认 1024，不注入；响应体要被压缩所需的最小字节数"
+  contentType:
+    type: object
+    description: "contentType 中间件配置；在默认行为可变更前的兼容性开关"
+    properties:
+      autoDetect:
+        type: boolean
+        description: "后端未设置 `Content-Type` 时，是否根据响应内容自动推导。已弃用：Content-Type 中间件仅用于开启内容类型检测，请移除该选项"
+  digestAuth:
+    type: object
+    description: "digestAuth 中间件配置；把服务访问限制为已知用户"
+    properties:
+      headerField:
+        type: string
+        description: "存放已认证用户的请求头字段名"
+      realm:
+        type: string
+        description: "API 默认 traefik，不注入；领域（realm），用于把服务器上受保护的资源划分成各自独立的保护空间，各自拥有认证方案"
+      removeHeader:
+        type: boolean
+        description: "转发请求到后端前是否移除 authorization 头"
+      secret:
+        type: string
+        description: "保存用户凭据的 Kubernetes Secret 名称"
+  encodedCharacters:
+    type: object
+    description: "请求路径中允许编码字符的配置"
+    properties:
+      allowEncodedBackSlash:
+        type: boolean
+        description: "是否允许路径中包含编码后的反斜杠字符的请求"
+      allowEncodedHash:
+        type: boolean
+        description: "是否允许路径中包含编码后的井号字符的请求"
+      allowEncodedNullCharacter:
+        type: boolean
+        description: "是否允许路径中包含编码后的空字符的请求"
+      allowEncodedPercent:
+        type: boolean
+        description: "是否允许路径中包含编码后的百分号字符的请求"
+      allowEncodedQuestionMark:
+        type: boolean
+        description: "是否允许路径中包含编码后的问号字符的请求"
+      allowEncodedSemicolon:
+        type: boolean
+        description: "是否允许路径中包含编码后的分号字符的请求"
+      allowEncodedSlash:
+        type: boolean
+        description: "是否允许路径中包含编码后的斜杠字符的请求"
+  errors:
+    type: object
+    description: "errorPage 中间件配置；按 HTTP 状态码区间返回自定义错误页"
+    properties:
+      errorRequestHeaders:
+        type: array
+        description: "转发到错误页服务的请求头列表。未设置（nil）时转发全部原始请求头；设为空数组则不转发任何头；列出具体头则只转发这些"
+        items:
+          type: string
+      query:
+        type: string
+        description: "错误页 URL（由 service 承载），可用 `{status}` 插入状态码、`{originalStatus}` 插入上游状态码、`{url}` 插入转义后的请求 URL"
+      service:
+        type: object
+        description: "承载错误页的 Kubernetes Service 引用"
+        required: [name]
+        properties:
+          healthCheck:
+            type: object
+            description: "ExternalName 服务的健康检查配置"
+            properties:
+              followRedirects:
+                type: boolean
+                description: "API 默认 true，不注入；健康检查请求是否跟随重定向"
+              headers:
+                type: object
+                description: "object（string 到 string 的映射）；逐项校验值为 string，非 string 时中断；发送到健康检查端点的自定义请求头"
+                additionalProperties:
+                  type: string
+              hostname:
+                type: string
+                description: "健康检查请求 Host 头中的主机名"
+              interval:
+                type: [integer, string]
+                description: "integer 或 string（IntOrString）；API 默认 30s，不注入；对健康目标执行健康检查的频率"
+              method:
+                type: string
+                description: "健康检查使用的 HTTP 方法"
+              mode:
+                type: string
+                description: "API 默认 http，不注入；健康检查模式；设为 grpc 时使用 gRPC 健康检查协议探测服务器"
+              path:
+                type: string
+                description: "健康检查端点的服务器 URL 路径"
+              port:
+                type: [integer, string]
+                description: "健康检查端点的服务器 URL 端口"
+              scheme:
+                type: string
+                description: "替换健康检查端点的服务器 URL 协议"
+              status:
+                type: [integer, string]
+                description: "健康检查响应期望的 HTTP 状态码"
+              timeout:
+                type: [integer, string]
+                description: "integer 或 string（IntOrString）；API 默认 5s，不注入；Traefik 等待健康检查请求的最长时间，超时则视为服务器不健康"
+              unhealthyInterval:
+                type: [integer, string]
+                description: "integer 或 string（IntOrString）；API 默认 30s，不注入；对不健康目标执行健康检查的频率；未设置时默认取 interval 的值"
+          kind:
+            type: string
+            description: "枚举 Service / TraefikService（忽略大小写归一化）；所引用 Service 的类型（Service 或 TraefikService）"
+          middlewares:
+            type: array
+            description: "对 Middleware 资源的引用"
+            items:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  description: "所引用 Middleware 资源的名称"
+                namespace:
+                  type: string
+                  description: "所引用 Middleware 资源所在命名空间"
+          name:
+            type: string
+            description: "所引用的 Kubernetes Service 或 TraefikService 名称；具体类型由 kind 字段区分"
+          namespace:
+            type: string
+            description: "所引用的 Kubernetes Service 或 TraefikService 所在命名空间"
+          nativeLB:
+            type: boolean
+            description: "创建负载均衡时，NativeLB 决定 LB 后端直接使用 Pod IP，还是仅使用 Kubernetes Service 的 clusterIP；Kubernetes Service 自身负责到 Pod 的负载均衡。默认 false"
+          nodePortLB:
+            type: boolean
+            description: "创建负载均衡时，当 Service 类型为 NodePort 时，NodePortLB 决定 LB 后端是否直接使用节点内网 IP 的 nodePort。适用于 Traefik 运行在集群外但与节点同网络的场景。默认 false"
+          passHostHeader:
+            type: boolean
+            description: "是否把客户端 Host 头转发给上游 Kubernetes Service。默认 true"
+          passiveHealthCheck:
+            type: object
+            description: "ExternalName 服务的被动健康检查配置"
+            properties:
+              failureWindow:
+                type: [integer, string]
+                description: "integer 或 string（IntOrString）；被动健康检查的失败窗口：失败尝试必须落在该时间窗内才会把服务器标记为不健康，同时也决定标记后的持续时间"
+              maxFailedAttempts:
+                type: [integer, string]
+                description: "在失败窗口内允许的连续失败次数，超过后把服务器标记为不健康"
+          port:
+            type: [integer, string]
+            description: "integer 或 string（IntOrString）；Kubernetes Service 的端口，可引用命名端口"
+          responseForwarding:
+            type: object
+            description: "Traefik 如何把上游 Kubernetes Service 的响应转发给客户端"
+            properties:
+              flushInterval:
+                type: string
+                description: "API 默认 100ms，不注入；复制响应体时向客户端刷新的间隔（毫秒）；负值表示每次写入后立即刷新。当 ReverseProxy 识别为流式响应时忽略该配置，直接立即刷新"
+          scheme:
+            type: string
+            description: "向上游 Kubernetes Service 发起请求使用的协议；Service 端口为 443 时默认 https，否则 http"
+          serversTransport:
+            type: string
+            description: "要使用的 ServersTransport 资源名称，用于配置 Traefik 与服务器之间的传输；只能用于 Kubernetes Service"
+          sticky:
+            type: object
+            description: "粘性会话配置"
+            properties:
+              cookie:
+                type: object
+                description: "粘性会话 Cookie 配置"
+                properties:
+                  domain:
+                    type: string
+                    description: "Cookie 发送的目标主机"
+                  httpOnly:
+                    type: boolean
+                    description: "HTTPOnly 决定 Cookie 是否禁止客户端 API（如 JavaScript）访问"
+                  maxAge:
+                    type: [integer, string]
+                    description: "Cookie 过期秒数；负值表示立即过期，0 表示永不过期"
+                  name:
+                    type: string
+                    description: "Cookie 名称"
+                  path:
+                    type: string
+                    description: "请求 URL 中必须存在的路径前缀，满足时才发送 Cookie 头；未设置时对该域名的所有请求都会发送"
+                  sameSite:
+                    type: string
+                    description: "枚举 none / lax / strict（输入可写 None、Lax、Strict 等任意大小写，输出统一小写）；SameSite 策略"
+                  secure:
+                    type: boolean
+                    description: "Secure 决定 Cookie 是否仅在加密连接（HTTPS）上传输"
+          strategy:
+            type: string
+            description: "枚举 wrr / p2c / hrw / leasttime / RoundRobin（忽略大小写归一化）；服务器间的负载均衡策略。支持值： wrr（加权轮询）、p2c（二选一随机）、hrw（最高随机权重）、leasttime（最短响应时间）；RoundRobin 已弃用，仅为向后兼容保留"
+          weight:
+            type: [integer, string]
+            description: "最小值 0；权重；仅当 name 引用的是 TraefikService 对象（且内嵌加权轮询）时指定"
+      status:
+        type: array
+        description: "逐元素校验状态码格式（三位状态码，可用逗号或短横线分隔）；触发错误页的状态码或状态码区间：单个数字（500）、逗号分隔的多个数字（500,502）、以短横线表示区间（500-599），或两者组合（404,418,500-599）"
+        items:
+          type: string
+      statusRewrites:
+        type: object
+        description: "object（string 到 integer 的映射）；逐项校验值为 integer，非 integer 时中断；把原始错误状态码改写为指定状态码的映射，例如 `\"418\": 404` 或 `\"410-418\": 404`"
+        additionalProperties:
+          type: [integer, string]
+  forwardAuth:
+    type: object
+    description: "forwardAuth 中间件配置；把请求认证委托给某个 Service"
+    properties:
+      addAuthCookiesToResponse:
+        type: array
+        description: "从认证服务器响应复制到客户端响应的 Cookie 列表"
+        items:
+          type: string
+      address:
+        type: string
+        description: "认证服务器地址"
+      authRequestHeaders:
+        type: array
+        description: "从请求复制到认证服务器的头列表；未设置或为空时透传所有请求头"
+        items:
+          type: string
+      authResponseHeaders:
+        type: array
+        description: "从认证服务器响应复制并设置到转发请求上的头列表，会替换已存在的同名头"
+        items:
+          type: string
+      authResponseHeadersRegex:
+        type: string
+        description: "匹配要复制的认证服务器响应头的正则；匹配到的头会被先剥离，再设置到转发请求上"
+      authSigninURL:
+        type: string
+        description: "认证服务器返回 401 Unauthorized 时重定向到的 URL"
+      forwardBody:
+        type: boolean
+        description: "是否把请求体发送给认证服务器"
+      headerField:
+        type: string
+        description: "存放已认证用户的请求头字段名"
+      maxBodySize:
+        type: [integer, string]
+        description: "允许转发到认证服务器的最大请求体字节数"
+      maxResponseBodySize:
+        type: [integer, string]
+        description: "认证服务器响应允许的最大字节数"
+      preserveLocationHeader:
+        type: boolean
+        description: "是否把 Location 头原样转发给客户端，还是用认证服务器域名加前缀"
+      preserveRequestMethod:
+        type: boolean
+        description: "转发请求到认证服务器时是否保留原始请求方法"
+      tls:
+        type: object
+        description: "保护与认证服务器连接的 TLS 配置"
+        properties:
+          caOptional:
+            type: boolean
+            description: "已弃用：TLS 客户端认证属于服务端选项（见 Go crypto/tls 源码）"
+          caSecret:
+            type: string
+            description: "用于校验服务端证书的 CA 所引用的 Kubernetes Secret 名称；CA 证书取自键 `tls.ca` 或 `ca.crt`"
+          certSecret:
+            type: string
+            description: "客户端证书所引用的 Kubernetes Secret 名称；客户端证书取自键 `tls.crt` 与 `tls.key`"
+          insecureSkipVerify:
+            type: boolean
+            description: "是否跳过服务端证书校验"
+      trustForwardHeader:
+        type: boolean
+        description: "是否信任（转发）所有 X-Forwarded-* 头。已弃用：请在 EntryPoint 级使用 forwardedHeaders.trustedIPs，并在本中间件设置 trustForwardHeader 为 true"
+  grpcWeb:
+    type: object
+    description: "grpcWeb 中间件配置；把 gRPC Web 请求转换为 HTTP/2 gRPC 请求"
+    properties:
+      allowOrigins:
+        type: array
+        description: "允许的来源列表，可为通配符 `*`"
+        items:
+          type: string
+  headers:
+    type: object
+    description: "headers 中间件配置；管理请求头与响应头"
+    properties:
+      accessControlAllowCredentials:
+        type: boolean
+        description: "请求是否可携带用户凭据"
+      accessControlAllowHeaders:
+        type: array
+        description: "预检响应中返回的 Access-Control-Request-Headers 允许值"
+        items:
+          type: string
+      accessControlAllowMethods:
+        type: array
+        description: "预检响应中返回的 Access-Control-Request-Method 允许值"
+        items:
+          type: string
+      accessControlAllowOriginList:
+        type: array
+        description: "允许的来源列表，可为通配符 `*`"
+        items:
+          type: string
+      accessControlAllowOriginListRegex:
+        type: array
+        description: "以正则表达式语法书写的允许来源列表（见 Go regexp）"
+        items:
+          type: string
+      accessControlExposeHeaders:
+        type: array
+        description: "预检响应中返回的 Access-Control-Expose-Headers 值"
+        items:
+          type: string
+      accessControlMaxAge:
+        type: [integer, string]
+        description: "预检请求可被缓存的时间"
+      addVaryHeader:
+        type: boolean
+        description: "设置 accessControlAllowOriginList 时是否自动添加/更新 Vary 头"
+      allowedHosts:
+        type: array
+        description: "允许的完全限定域名列表"
+        items:
+          type: string
+      browserXssFilter:
+        type: boolean
+        description: "是否添加值为 `1; mode=block` 的 X-XSS-Protection 头"
+      contentSecurityPolicy:
+        type: string
+        description: "Content-Security-Policy 头的值"
+      contentSecurityPolicyReportOnly:
+        type: string
+        description: "Content-Security-Policy-Report-Only 头的值"
+      contentTypeNosniff:
+        type: boolean
+        description: "是否添加值为 nosniff 的 X-Content-Type-Options 头"
+      customBrowserXSSValue:
+        type: string
+        description: "自定义 X-XSS-Protection 头值，优先级高于 browserXssFilter"
+      customFrameOptionsValue:
+        type: string
+        description: "自定义 X-Frame-Options 头值，优先级高于 frameDeny"
+      customRequestHeaders:
+        type: object
+        description: "object（string 到 string 的映射）；逐项校验值为 string，非 string 时中断；应用到请求的自定义头键值"
+        additionalProperties:
+          type: string
+      customResponseHeaders:
+        type: object
+        description: "object（string 到 string 的映射）；逐项校验值为 string，非 string 时中断；应用到响应的自定义头键值"
+        additionalProperties:
+          type: string
+      featurePolicy:
+        type: string
+        description: "FeaturePolicy 选项已弃用，请改用 permissionsPolicy"
+      forceSTSHeader:
+        type: boolean
+        description: "连接为 HTTP 时是否仍添加 STS 头"
+      frameDeny:
+        type: boolean
+        description: "是否添加值为 DENY 的 X-Frame-Options 头"
+      hostsProxyHeaders:
+        type: array
+        description: "可能携带代理主机名的请求头键列表"
+        items:
+          type: string
+      isDevelopment:
+        type: boolean
+        description: "开发时是否规避 allowedHosts、SSL、STS 等选项带来的影响。开发环境通常走 HTTP 且为 localhost；若要在开发环境模拟生产的完整 Host 阻断、SSL 重定向与 STS 头，保持 false"
+      permissionsPolicy:
+        type: string
+        description: "Permissions-Policy 头的值，用于控制浏览器特性"
+      publicKey:
+        type: string
+        description: "用于实现 HPKP 以防伪造证书 MITM 攻击的公钥"
+      referrerPolicy:
+        type: string
+        description: "Referrer-Policy 头的值，用于控制浏览器是否向其他站点转发 Referer 头"
+      sslForceHost:
+        type: boolean
+        description: "sslForceHost 选项已弃用，请改用 redirectRegex"
+      sslHost:
+        type: string
+        description: "sslHost 选项已弃用，请改用 redirectRegex"
+      sslProxyHeaders:
+        type: object
+        description: "object（string 到 string 的映射）；逐项校验值为 string，非 string 时中断；指示请求为有效 HTTPS 的请求头键值对，例如 `\"X-Forwarded-Proto\": \"https\"`"
+        additionalProperties:
+          type: string
+      sslRedirect:
+        type: boolean
+        description: "sslRedirect 选项已弃用，请使用 entry point 重定向或 redirectScheme"
+      sslTemporaryRedirect:
+        type: boolean
+        description: "sslTemporaryRedirect 选项已弃用，请使用 entry point 重定向或 redirectScheme"
+      stsIncludeSubdomains:
+        type: boolean
+        description: "是否在 Strict-Transport-Security 头中附加 includeSubDomains 指令"
+      stsPreload:
+        type: boolean
+        description: "是否在 Strict-Transport-Security 头中附加 preload 标记"
+      stsSeconds:
+        type: [integer, string]
+        description: "最小值 0；Strict-Transport-Security 头的 max-age；设为 0 时不输出该头"
+  inFlightReq:
+    type: object
+    description: "inFlightReq 中间件配置；限制并发处理请求数"
+    properties:
+      amount:
+        type: [integer, string]
+        description: "最小值 0；允许的最大并发在途请求数；已有 amount 个请求在处理（按同一 sourceCriterion 分组）时返回 HTTP 429"
+      sourceCriterion:
+        type: object
+        description: "请求分组依据：若同时定义多个策略会报错；都未设置时默认使用 requestHost"
+        properties:
+          ipStrategy:
+            type: object
+            description: "Traefik 确定客户端 IP 时使用的 IP 策略配置"
+            properties:
+              depth:
+                type: [integer, string]
+                description: "最小值 0；使用 X-Forwarded-For 头，从右往左第 depth 个 IP 作为客户端 IP"
+              excludedIPs:
+                type: array
+                description: "扫描 X-Forwarded-For 头并选取第一个不在列表中的 IP"
+                items:
+                  type: string
+              ipv6Subnet:
+                type: [integer, string]
+                description: "把来自该 IPv6 子网的所有 IPv6 地址视为同一 IP；适用于 remoteAddrStrategy 与 depthStrategy"
+          requestHeaderName:
+            type: string
+            description: "用于对入站请求分组的请求头名称"
+          requestHost:
+            type: boolean
+            description: "是否把请求 Host 作为来源依据"
+  ipAllowList:
+    type: object
+    description: "ipAllowList 中间件配置；按客户端 IP 限制允许的请求"
+    properties:
+      ipStrategy:
+        type: object
+        description: "Traefik 确定客户端 IP 时使用的 IP 策略配置"
+        properties:
+          depth:
+            type: [integer, string]
+            description: "最小值 0；使用 X-Forwarded-For 头，从右往左第 depth 个 IP 作为客户端 IP"
+          excludedIPs:
+            type: array
+            description: "扫描 X-Forwarded-For 头并选取第一个不在列表中的 IP"
+            items:
+              type: string
+          ipv6Subnet:
+            type: [integer, string]
+            description: "把来自该 IPv6 子网的所有 IPv6 地址视为同一 IP；适用于 remoteAddrStrategy 与 depthStrategy"
+      rejectStatusCode:
+        type: [integer, string]
+        description: "拒绝请求时使用的 HTTP 状态码；未设置时默认 403（Forbidden）"
+      sourceRange:
+        type: array
+        description: "允许的 IP 或 IP 范围（支持 CIDR 表示法）"
+        items:
+          type: string
+  ipWhiteList:
+    type: object
+    description: "已弃用：请改用 ipAllowList"
+    properties:
+      ipStrategy:
+        type: object
+        description: "Traefik 确定客户端 IP 时使用的 IP 策略配置"
+        properties:
+          depth:
+            type: [integer, string]
+            description: "最小值 0；使用 X-Forwarded-For 头，从右往左第 depth 个 IP 作为客户端 IP"
+          excludedIPs:
+            type: array
+            description: "扫描 X-Forwarded-For 头并选取第一个不在列表中的 IP"
+            items:
+              type: string
+          ipv6Subnet:
+            type: [integer, string]
+            description: "把来自该 IPv6 子网的所有 IPv6 地址视为同一 IP；适用于 remoteAddrStrategy 与 depthStrategy"
+      sourceRange:
+        type: array
+        description: "允许的 IP 或 IP 范围（支持 CIDR 表示法）"
+        items:
+          type: string
+  passTLSClientCert:
+    type: object
+    description: "passTLSClientCert 中间件配置；把客户端 TLS 证书中选定的数据加入请求头"
+    properties:
+      info:
+        type: object
+        description: "要加入 X-Forwarded-Tls-Client-Cert-Info 头的客户端证书具体信息"
+        properties:
+          issuer:
+            type: object
+            description: "要加入 X-Forwarded-Tls-Client-Cert-Info 头的客户端证书 issuer 信息"
+            properties:
+              commonName:
+                type: boolean
+                description: "是否向 issuer 添加 organizationalUnit 信息"
+              country:
+                type: boolean
+                description: "是否向 issuer 添加 country 信息"
+              domainComponent:
+                type: boolean
+                description: "是否向 issuer 添加 domainComponent 信息"
+              locality:
+                type: boolean
+                description: "是否向 issuer 添加 locality 信息"
+              organization:
+                type: boolean
+                description: "是否向 issuer 添加 organization 信息"
+              province:
+                type: boolean
+                description: "是否向 issuer 添加 province 信息"
+              serialNumber:
+                type: boolean
+                description: "是否向 issuer 添加 serialNumber 信息"
+          notAfter:
+            type: boolean
+            description: "是否加入 Validity 部分中的 Not After 信息"
+          notBefore:
+            type: boolean
+            description: "是否加入 Validity 部分中的 Not Before 信息"
+          sans:
+            type: boolean
+            description: "是否从 Subject Alternative Name 部分加入主体备用名称信息"
+          serialNumber:
+            type: boolean
+            description: "是否加入客户端 serialNumber 信息"
+          subject:
+            type: object
+            description: "要加入 X-Forwarded-Tls-Client-Cert-Info 头的客户端证书 subject 信息"
+            properties:
+              commonName:
+                type: boolean
+                description: "是否向 subject 添加 organizationalUnit 信息"
+              country:
+                type: boolean
+                description: "是否向 subject 添加 country 信息"
+              domainComponent:
+                type: boolean
+                description: "是否向 subject 添加 domainComponent 信息"
+              locality:
+                type: boolean
+                description: "是否向 subject 添加 locality 信息"
+              organization:
+                type: boolean
+                description: "是否向 subject 添加 organization 信息"
+              organizationalUnit:
+                type: boolean
+                description: "是否向 subject 添加 organizationalUnit 信息"
+              province:
+                type: boolean
+                description: "是否向 subject 添加 province 信息"
+              serialNumber:
+                type: boolean
+                description: "是否向 subject 添加 serialNumber 信息"
+      pem:
+        type: boolean
+        description: "PEM 设置是否以证书内容填充 X-Forwarded-Tls-Client-Cert 头"
+  plugin:
+    type: object
+    description: "任意结构，保留未知字段，不做值类型校验，原样输出；中间件插件配置"
+    additionalProperties:
+      type: string
+  rateLimit:
+    type: object
+    description: "限流配置；确保服务收到的请求量公平，并可自行定义公平标准"
+    properties:
+      average:
+        type: [integer, string]
+        description: "最小值 0；对给定来源允许的最大速率，默认单位请求/秒。默认 0 表示不限速；实际速率由 average/period 决定，低于 1 请求/秒时需把 period 设置得大于一秒"
+      burst:
+        type: [integer, string]
+        description: "最小值 0；在任意极短时间窗内允许到达的最大请求数，默认 1"
+      period:
+        type: [integer, string]
+        description: "integer 或 string（IntOrString）；与 average 共同决定实际最大速率：r = average / period，默认一秒"
+      redis:
+        type: object
+        description: "Redis 配置（限流器的存储桶）"
+        properties:
+          db:
+            type: [integer, string]
+            description: "连接 Redis 后要选择的数据库编号"
+          dialTimeout:
+            type: [integer, string]
+            description: "integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；建立新连接的超时时间，默认 5 秒"
+          endpoints:
+            type: array
+            description: "单个地址或 seed 列表形式的 `host:port` 地址，默认 `[\"localhost:6379\"]`"
+            items:
+              type: string
+          maxActiveConns:
+            type: [integer, string]
+            description: "给定时间点连接池分配的最大连接数，默认 0 表示不限制"
+          minIdleConns:
+            type: [integer, string]
+            description: "最小空闲连接数，默认 0 表示空闲连接不会被关闭"
+          poolSize:
+            type: [integer, string]
+            description: "初始 socket 连接数。连接池用尽时会继续创建新连接，可用 maxActiveConns 限制。默认 0 表示按 runtime.GOMAXPROCS 为每个可用 CPU 分配 10 个连接"
+          readTimeout:
+            type: [integer, string]
+            description: "integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；socket 读操作超时，默认 3 秒"
+          secret:
+            type: string
+            description: "保存 Redis 凭据的 Kubernetes Secret 名称"
+          tls:
+            type: object
+            description: "TLS 相关配置，包括 CA、证书与密钥，可用文件路径或文件内容提供"
+            properties:
+              caSecret:
+                type: string
+                description: "用于校验服务端证书的 CA 所引用的 Kubernetes Secret 名称；CA 证书取自键 `tls.ca` 或 `ca.crt`"
+              certSecret:
+                type: string
+                description: "客户端证书所引用的 Kubernetes Secret 名称；客户端证书取自键 `tls.crt` 与 `tls.key`"
+              insecureSkipVerify:
+                type: boolean
+                description: "是否跳过服务端证书校验"
+          writeTimeout:
+            type: [integer, string]
+            description: "integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；socket 写操作超时，默认 3 秒"
+      sourceCriterion:
+        type: object
+        description: "请求分组依据：若同时定义多个策略会报错；都未设置时默认使用请求的 remote address（按 ipStrategy 处理）"
+        properties:
+          ipStrategy:
+            type: object
+            description: "Traefik 确定客户端 IP 时使用的 IP 策略配置"
+            properties:
+              depth:
+                type: [integer, string]
+                description: "最小值 0；使用 X-Forwarded-For 头，从右往左第 depth 个 IP 作为客户端 IP"
+              excludedIPs:
+                type: array
+                description: "扫描 X-Forwarded-For 头并选取第一个不在列表中的 IP"
+                items:
+                  type: string
+              ipv6Subnet:
+                type: [integer, string]
+                description: "把来自该 IPv6 子网的所有 IPv6 地址视为同一 IP；适用于 remoteAddrStrategy 与 depthStrategy"
+          requestHeaderName:
+            type: string
+            description: "用于对入站请求分组的请求头名称"
+          requestHost:
+            type: boolean
+            description: "是否把请求 Host 作为来源依据"
+  redirectRegex:
+    type: object
+    description: "redirectRegex 中间件配置；基于正则匹配与替换进行重定向"
+    properties:
+      permanent:
+        type: boolean
+        description: "重定向是否永久（308）"
+      regex:
+        type: string
+        description: "用于匹配并捕获请求 URL 元素的正则"
+      replacement:
+        type: string
+        description: "如何修改 URL 以得到新的目标 URL"
+  redirectScheme:
+    type: object
+    description: "redirectScheme 中间件配置；把请求从一种协议/端口重定向到另一种"
+    properties:
+      permanent:
+        type: boolean
+        description: "重定向是否永久；HTTP GET 请求返回 301，其余返回 308"
+      port:
+        type: string
+        description: "新 URL 的端口"
+      scheme:
+        type: string
+        description: "新 URL 的协议"
+  replacePath:
+    type: object
+    description: "replacePath 中间件配置；替换请求 URL 路径，并把原路径保存到 X-Replaced-Path 头"
+    properties:
+      path:
+        type: string
+        description: "请求 URL 中用于替换的路径"
+  replacePathRegex:
+    type: object
+    description: "replacePathRegex 中间件配置；用正则匹配与替换修改 URL 路径"
+    properties:
+      regex:
+        type: string
+        description: "用于匹配并捕获请求 URL 路径的正则"
+      replacement:
+        type: string
+        description: "替换路径格式，可包含捕获变量"
+  retry:
+    type: object
+    description: "retry 中间件配置；在服务器未响应时按给定次数重新发起请求，服务器一旦响应即停止重试（与响应状态无关）"
+    properties:
+      attempts:
+        type: [integer, string]
+        description: "最小值 0；请求重试次数"
+      disableRetryOnNetworkError:
+        type: boolean
+        description: "传输请求到服务器出错时是否禁用重试"
+      initialInterval:
+        type: [integer, string]
+        description: "integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；指数退避系列中的首次等待时长，最大间隔为该值的两倍；未指定时立即重试。可使用秒数或合法时长格式（见 time#ParseDuration）"
+      maxRequestBodyBytes:
+        type: [integer, string]
+        description: "最小值 -1；请求体最大字节数，默认 `-1` 表示不限制"
+      retryNonIdempotentMethod:
+        type: boolean
+        description: "为非幂等方法（POST、LOCK、PATCH）启用重试"
+      status:
+        type: array
+        description: "逐元素校验状态码格式（三位状态码，可用逗号或短横线分隔）；需要重试的 HTTP 状态码范围"
+        items:
+          type: string
+      timeout:
+        type: [integer, string]
+        description: "integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；中间件重试请求的最长时间；可使用秒数或合法时长格式（见 time#ParseDuration）"
+  stripPrefix:
+    type: object
+    description: "stripPrefix 中间件配置；从 URL 路径中移除指定前缀"
+    properties:
+      forceSlash:
+        type: boolean
+        description: "API 默认 true，不注入；ForceSlash 选项已弃用，请移除该选项。其作用是在必要时代之以 `/` 以确保剥离后的路径不为空"
+      prefixes:
+        type: array
+        description: "要从请求 URL 中剥离的前缀列表"
+        items:
+          type: string
+  stripPrefixRegex:
+    type: object
+    description: "stripPrefixRegex 中间件配置；从 URL 路径中移除匹配的前缀"
+    properties:
+      regex:
+        type: array
+        description: "用于匹配请求 URL 中路径前缀的正则"
+        items:
+          type: string
+  tap:
+    type: object
+    description: "tap 中间件配置；把经过的请求与响应副本发送到 Kubernetes Service"
+    properties:
+      request:
+        type: object
+        description: "请求记录的发送位置与方式；省略时不记录请求"
+        properties:
+          maxRecordBodySize:
+            type: [integer, string]
+            description: "最小值 -1；记录中请求体的最大字节数；超出部分会被截断并标记为 truncated。记录体会占用内存，因此该值限制记录体占用的内存；无默认值，设置 recordBody 时必须指定；负值表示不限制"
+          path:
+            type: string
+            description: "向服务发送记录的请求路径，默认 `/`"
+          recordBody:
+            type: boolean
+            description: "是否记录请求体，默认 `false`"
+          rejectOnRecordError:
+            type: boolean
+            description: "是否在记录所描述的数据交付之前先发送记录：请求记录在请求到达后端之前发送，响应记录在响应到达客户端之前发送。记录发送失败时以 Internal Server Error 拒绝请求。默认 `false`"
+          service:
+            type: object
+            description: "记录发送的目标 Kubernetes Service 引用"
+            required: [name]
+            properties:
+              healthCheck:
+                type: object
+                description: "ExternalName 服务的健康检查配置"
+                properties:
+                  followRedirects:
+                    type: boolean
+                    description: "API 默认 true，不注入；健康检查请求是否跟随重定向"
+                  headers:
+                    type: object
+                    description: "object（string 到 string 的映射）；逐项校验值为 string，非 string 时中断；发送到健康检查端点的自定义请求头"
+                    additionalProperties:
+                      type: string
+                  hostname:
+                    type: string
+                    description: "健康检查请求 Host 头中的主机名"
+                  interval:
+                    type: [integer, string]
+                    description: "integer 或 string（IntOrString）；API 默认 30s，不注入；对健康目标执行健康检查的频率"
+                  method:
+                    type: string
+                    description: "健康检查使用的 HTTP 方法"
+                  mode:
+                    type: string
+                    description: "API 默认 http，不注入；健康检查模式；设为 grpc 时使用 gRPC 健康检查协议探测服务器"
+                  path:
+                    type: string
+                    description: "健康检查端点的服务器 URL 路径"
+                  port:
+                    type: [integer, string]
+                    description: "健康检查端点的服务器 URL 端口"
+                  scheme:
+                    type: string
+                    description: "替换健康检查端点的服务器 URL 协议"
+                  status:
+                    type: [integer, string]
+                    description: "健康检查响应期望的 HTTP 状态码"
+                  timeout:
+                    type: [integer, string]
+                    description: "integer 或 string（IntOrString）；API 默认 5s，不注入；Traefik 等待健康检查请求的最长时间，超时则视为服务器不健康"
+                  unhealthyInterval:
+                    type: [integer, string]
+                    description: "integer 或 string（IntOrString）；API 默认 30s，不注入；对不健康目标执行健康检查的频率；未设置时默认取 interval 的值"
+              kind:
+                type: string
+                description: "枚举 Service / TraefikService（忽略大小写归一化）；所引用 Service 的类型（Service 或 TraefikService）"
+              middlewares:
+                type: array
+                description: "对 Middleware 资源的引用"
+                items:
+                  type: object
+                  required: [name]
+                  properties:
+                    name:
+                      type: string
+                      description: "所引用 Middleware 资源的名称"
+                    namespace:
+                      type: string
+                      description: "所引用 Middleware 资源所在命名空间"
+              name:
+                type: string
+                description: "所引用的 Kubernetes Service 或 TraefikService 名称；具体类型由 kind 字段区分"
+              namespace:
+                type: string
+                description: "所引用的 Kubernetes Service 或 TraefikService 所在命名空间"
+              nativeLB:
+                type: boolean
+                description: "创建负载均衡时，NativeLB 决定 LB 后端直接使用 Pod IP，还是仅使用 Kubernetes Service 的 clusterIP；Kubernetes Service 自身负责到 Pod 的负载均衡。默认 false"
+              nodePortLB:
+                type: boolean
+                description: "创建负载均衡时，当 Service 类型为 NodePort 时，NodePortLB 决定 LB 后端是否直接使用节点内网 IP 的 nodePort。适用于 Traefik 运行在集群外但与节点同网络的场景。默认 false"
+              passHostHeader:
+                type: boolean
+                description: "是否把客户端 Host 头转发给上游 Kubernetes Service。默认 true"
+              passiveHealthCheck:
+                type: object
+                description: "ExternalName 服务的被动健康检查配置"
+                properties:
+                  failureWindow:
+                    type: [integer, string]
+                    description: "integer 或 string（IntOrString）；被动健康检查的失败窗口：失败尝试必须落在该时间窗内才会把服务器标记为不健康，同时也决定标记后的持续时间"
+                  maxFailedAttempts:
+                    type: [integer, string]
+                    description: "在失败窗口内允许的连续失败次数，超过后把服务器标记为不健康"
+              port:
+                type: [integer, string]
+                description: "integer 或 string（IntOrString）；Kubernetes Service 的端口，可引用命名端口"
+              responseForwarding:
+                type: object
+                description: "Traefik 如何把上游 Kubernetes Service 的响应转发给客户端"
+                properties:
+                  flushInterval:
+                    type: string
+                    description: "API 默认 100ms，不注入；复制响应体时向客户端刷新的间隔（毫秒）；负值表示每次写入后立即刷新。当 ReverseProxy 识别为流式响应时忽略该配置，直接立即刷新"
+              scheme:
+                type: string
+                description: "向上游 Kubernetes Service 发起请求使用的协议；Service 端口为 443 时默认 https，否则 http"
+              serversTransport:
+                type: string
+                description: "要使用的 ServersTransport 资源名称，用于配置 Traefik 与服务器之间的传输；只能用于 Kubernetes Service"
+              sticky:
+                type: object
+                description: "粘性会话配置"
+                properties:
+                  cookie:
+                    type: object
+                    description: "粘性会话 Cookie 配置"
+                    properties:
+                      domain:
+                        type: string
+                        description: "Cookie 发送的目标主机"
+                      httpOnly:
+                        type: boolean
+                        description: "HTTPOnly 决定 Cookie 是否禁止客户端 API（如 JavaScript）访问"
+                      maxAge:
+                        type: [integer, string]
+                        description: "Cookie 过期秒数；负值表示立即过期，0 表示永不过期"
+                      name:
+                        type: string
+                        description: "Cookie 名称"
+                      path:
+                        type: string
+                        description: "请求 URL 中必须存在的路径前缀，满足时才发送 Cookie 头；未设置时对该域名的所有请求都会发送"
+                      sameSite:
+                        type: string
+                        description: "枚举 none / lax / strict（输入可写 None、Lax、Strict 等任意大小写，输出统一小写）；SameSite 策略"
+                      secure:
+                        type: boolean
+                        description: "Secure 决定 Cookie 是否仅在加密连接（HTTPS）上传输"
+              strategy:
+                type: string
+                description: "枚举 wrr / p2c / hrw / leasttime / RoundRobin（忽略大小写归一化）；服务器间的负载均衡策略。支持值： wrr（加权轮询）、p2c（二选一随机）、hrw（最高随机权重）、leasttime（最短响应时间）；RoundRobin 已弃用，仅为向后兼容保留"
+              weight:
+                type: [integer, string]
+                description: "最小值 0；权重；仅当 name 引用的是 TraefikService 对象（且内嵌加权轮询）时指定"
+          timeout:
+            type: [integer, string]
+            description: "integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；发送记录的最大允许时长；可使用秒数或合法时长格式（见 https://pkg.go.dev/time#ParseDuration）。默认 `10s`"
+      response:
+        type: object
+        description: "响应记录的发送位置与方式；省略时不记录响应"
+        properties:
+          maxRecordBodySize:
+            type: [integer, string]
+            description: "最小值 -1；记录中请求体的最大字节数；超出部分会被截断并标记为 truncated。记录体会占用内存，因此该值限制记录体占用的内存；无默认值，设置 recordBody 时必须指定；负值表示不限制"
+          path:
+            type: string
+            description: "向服务发送记录的请求路径，默认 `/`"
+          recordBody:
+            type: boolean
+            description: "是否记录请求体，默认 `false`"
+          rejectOnRecordError:
+            type: boolean
+            description: "是否在记录所描述的数据交付之前先发送记录：请求记录在请求到达后端之前发送，响应记录在响应到达客户端之前发送。记录发送失败时以 Internal Server Error 拒绝请求。默认 `false`"
+          requestHeaders:
+            type: array
+            description: "记录中描述的请求头（连同请求行）；使响应记录无需对应的请求记录也能被理解与关联"
+            items:
+              type: string
+          service:
+            type: object
+            description: "记录发送的目标 Kubernetes Service 引用"
+            required: [name]
+            properties:
+              healthCheck:
+                type: object
+                description: "ExternalName 服务的健康检查配置"
+                properties:
+                  followRedirects:
+                    type: boolean
+                    description: "API 默认 true，不注入；健康检查请求是否跟随重定向"
+                  headers:
+                    type: object
+                    description: "object（string 到 string 的映射）；逐项校验值为 string，非 string 时中断；发送到健康检查端点的自定义请求头"
+                    additionalProperties:
+                      type: string
+                  hostname:
+                    type: string
+                    description: "健康检查请求 Host 头中的主机名"
+                  interval:
+                    type: [integer, string]
+                    description: "integer 或 string（IntOrString）；API 默认 30s，不注入；对健康目标执行健康检查的频率"
+                  method:
+                    type: string
+                    description: "健康检查使用的 HTTP 方法"
+                  mode:
+                    type: string
+                    description: "API 默认 http，不注入；健康检查模式；设为 grpc 时使用 gRPC 健康检查协议探测服务器"
+                  path:
+                    type: string
+                    description: "健康检查端点的服务器 URL 路径"
+                  port:
+                    type: [integer, string]
+                    description: "健康检查端点的服务器 URL 端口"
+                  scheme:
+                    type: string
+                    description: "替换健康检查端点的服务器 URL 协议"
+                  status:
+                    type: [integer, string]
+                    description: "健康检查响应期望的 HTTP 状态码"
+                  timeout:
+                    type: [integer, string]
+                    description: "integer 或 string（IntOrString）；API 默认 5s，不注入；Traefik 等待健康检查请求的最长时间，超时则视为服务器不健康"
+                  unhealthyInterval:
+                    type: [integer, string]
+                    description: "integer 或 string（IntOrString）；API 默认 30s，不注入；对不健康目标执行健康检查的频率；未设置时默认取 interval 的值"
+              kind:
+                type: string
+                description: "枚举 Service / TraefikService（忽略大小写归一化）；所引用 Service 的类型（Service 或 TraefikService）"
+              middlewares:
+                type: array
+                description: "对 Middleware 资源的引用"
+                items:
+                  type: object
+                  required: [name]
+                  properties:
+                    name:
+                      type: string
+                      description: "所引用 Middleware 资源的名称"
+                    namespace:
+                      type: string
+                      description: "所引用 Middleware 资源所在命名空间"
+              name:
+                type: string
+                description: "所引用的 Kubernetes Service 或 TraefikService 名称；具体类型由 kind 字段区分"
+              namespace:
+                type: string
+                description: "所引用的 Kubernetes Service 或 TraefikService 所在命名空间"
+              nativeLB:
+                type: boolean
+                description: "创建负载均衡时，NativeLB 决定 LB 后端直接使用 Pod IP，还是仅使用 Kubernetes Service 的 clusterIP；Kubernetes Service 自身负责到 Pod 的负载均衡。默认 false"
+              nodePortLB:
+                type: boolean
+                description: "创建负载均衡时，当 Service 类型为 NodePort 时，NodePortLB 决定 LB 后端是否直接使用节点内网 IP 的 nodePort。适用于 Traefik 运行在集群外但与节点同网络的场景。默认 false"
+              passHostHeader:
+                type: boolean
+                description: "是否把客户端 Host 头转发给上游 Kubernetes Service。默认 true"
+              passiveHealthCheck:
+                type: object
+                description: "ExternalName 服务的被动健康检查配置"
+                properties:
+                  failureWindow:
+                    type: [integer, string]
+                    description: "integer 或 string（IntOrString）；被动健康检查的失败窗口：失败尝试必须落在该时间窗内才会把服务器标记为不健康，同时也决定标记后的持续时间"
+                  maxFailedAttempts:
+                    type: [integer, string]
+                    description: "在失败窗口内允许的连续失败次数，超过后把服务器标记为不健康"
+              port:
+                type: [integer, string]
+                description: "integer 或 string（IntOrString）；Kubernetes Service 的端口，可引用命名端口"
+              responseForwarding:
+                type: object
+                description: "Traefik 如何把上游 Kubernetes Service 的响应转发给客户端"
+                properties:
+                  flushInterval:
+                    type: string
+                    description: "API 默认 100ms，不注入；复制响应体时向客户端刷新的间隔（毫秒）；负值表示每次写入后立即刷新。当 ReverseProxy 识别为流式响应时忽略该配置，直接立即刷新"
+              scheme:
+                type: string
+                description: "向上游 Kubernetes Service 发起请求使用的协议；Service 端口为 443 时默认 https，否则 http"
+              serversTransport:
+                type: string
+                description: "要使用的 ServersTransport 资源名称，用于配置 Traefik 与服务器之间的传输；只能用于 Kubernetes Service"
+              sticky:
+                type: object
+                description: "粘性会话配置"
+                properties:
+                  cookie:
+                    type: object
+                    description: "粘性会话 Cookie 配置"
+                    properties:
+                      domain:
+                        type: string
+                        description: "Cookie 发送的目标主机"
+                      httpOnly:
+                        type: boolean
+                        description: "HTTPOnly 决定 Cookie 是否禁止客户端 API（如 JavaScript）访问"
+                      maxAge:
+                        type: [integer, string]
+                        description: "Cookie 过期秒数；负值表示立即过期，0 表示永不过期"
+                      name:
+                        type: string
+                        description: "Cookie 名称"
+                      path:
+                        type: string
+                        description: "请求 URL 中必须存在的路径前缀，满足时才发送 Cookie 头；未设置时对该域名的所有请求都会发送"
+                      sameSite:
+                        type: string
+                        description: "枚举 none / lax / strict（输入可写 None、Lax、Strict 等任意大小写，输出统一小写）；SameSite 策略"
+                      secure:
+                        type: boolean
+                        description: "Secure 决定 Cookie 是否仅在加密连接（HTTPS）上传输"
+              strategy:
+                type: string
+                description: "枚举 wrr / p2c / hrw / leasttime / RoundRobin（忽略大小写归一化）；服务器间的负载均衡策略。支持值： wrr（加权轮询）、p2c（二选一随机）、hrw（最高随机权重）、leasttime（最短响应时间）；RoundRobin 已弃用，仅为向后兼容保留"
+              weight:
+                type: [integer, string]
+                description: "最小值 0；权重；仅当 name 引用的是 TraefikService 对象（且内嵌加权轮询）时指定"
+          timeout:
+            type: [integer, string]
+            description: "integer 或 string（IntOrString）；字符串形态须为合法时长（数字段可带 ns/us/µs/ms/s/m/h 单位）；发送记录的最大允许时长；可使用秒数或合法时长格式（见 https://pkg.go.dev/time#ParseDuration）。默认 `10s`"

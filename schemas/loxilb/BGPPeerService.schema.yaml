@@ -1,0 +1,55 @@
+# kube-chart / schemas / loxilb/BGPPeerService.schema.yaml
+# template: loxilb.bgpPeerService
+# 来源：templates/extensions/loxilb/BGP/_BGPPeerService.tpl、examples/loxilb/BGPPeerService.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: loxilb.bgpPeerService
+root: BGPPeerService
+apiVersion: "bgppeer.loxilb.io/v1"
+kind: BGPPeerService
+description: "集群级；`ipAddress`、`remoteAs` 必填。"
+type: object
+required: [ipAddress, remoteAs]
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  name:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "添加 Helm 标准标签"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签"
+  annotations:
+    type: object
+    description: "注解值必须为字符串；metadata.annotations 原样输出"
+    additionalProperties:
+      type: string
+  ipAddress:
+    type: string
+    description: "BGP Peer IP 地址；缺失、null、空字符串或仅空白时中断"
+  remoteAs:
+    type: [integer, string]
+    description: "BGP Peer Remote AS 号；接受整数或无符号整数字符串，缺失、null、非法类型或小数时中断"
+  remotePort:
+    type: [integer, string]
+    description: "对端端口；缺失、null、空字符串或仅空白时省略，不注入默认值"
+  setMultiHop:
+    type: boolean
+    description: "显式 false 也输出；缺失、null、空字符串与仅空白字符串省略"

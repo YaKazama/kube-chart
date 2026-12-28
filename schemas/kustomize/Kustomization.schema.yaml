@@ -1,0 +1,552 @@
+# kube-chart / schemas / kustomize/Kustomization.schema.yaml
+# template: kustomize.kustomization
+# 来源：templates/extensions/kustomize/_Kustomization.tpl、examples/kustomize/Kustomization.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: kustomize.kustomization
+root: Kustomization
+apiVersion: "kustomize.config.k8s.io/v1beta1"
+kind: Kustomization
+description: "只做取值投影与字段级校验，不执行 kustomize 运行期语义。"
+type: object
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  metadata:
+    type: object
+    description: "ObjectMeta 子集；仅输出 name、namespace、labels、annotations，不要求 name"
+    properties:
+      name:
+        type: string
+      namespace:
+        type: string
+      labels:
+        type: object
+        additionalProperties:
+          type: string
+      annotations:
+        type: object
+        additionalProperties:
+          type: string
+  openapi:
+    type: object
+    description: "path 与 version 严格二选一且必须为非空字符串；其他键忽略"
+    properties:
+      path:
+        type: string
+      version:
+        type: string
+  namePrefix:
+    type: string
+    description: "资源名称前缀"
+  nameSuffix:
+    type: string
+    description: "资源名称后缀"
+  namespace:
+    type: string
+    description: "资源命名空间"
+  commonLabels:
+    type: object
+    description: "值必须为 string"
+    additionalProperties:
+      type: string
+  labels:
+    type: array
+    description: "Label 数组；元素必须为非空对象"
+    items:
+      type: object
+      properties:
+        pairs:
+          type: object
+          description: "标签键值映射"
+          additionalProperties:
+            type: string
+        includeSelectors:
+          type: boolean
+          description: "显式 false 也输出"
+        includeTemplates:
+          type: boolean
+          description: "显式 false 也输出"
+        includeVolumeClaimTemplates:
+          type: boolean
+          description: "显式 false 也输出"
+        fields:
+          type: array
+          description: "FieldSpec 数组"
+          items:
+            type: object
+            properties:
+              group:
+                type: string
+              version:
+                type: string
+              kind:
+                type: string
+              path:
+                type: string
+              create:
+                type: boolean
+                description: "显式 false 也输出"
+  commonAnnotations:
+    type: object
+    description: "值必须为 string"
+    additionalProperties:
+      type: string
+  patchesStrategicMerge:
+    type: array
+    description: "元素为非空字符串，可含多行内联内容"
+    items:
+      type: string
+  patchesJson6902:
+    type: array
+    description: "Patch 数组；每项 path/patch 严格二选一，target 必填且 target.name 非空"
+    items:
+      type: object
+      required: [target, path]
+      properties:
+        target:
+          type: object
+          description: "Selector 对象且 name 非空"
+          properties:
+            group:
+              type: string
+            version:
+              type: string
+            kind:
+              type: string
+            name:
+              type: string
+            namespace:
+              type: string
+            labelSelector:
+              type: string
+            annotationSelector:
+              type: string
+        path:
+          type: string
+          description: "与 patch 二选一"
+        patch:
+          type: string
+          description: "与 path 二选一，可多行"
+        options:
+          type: object
+          properties:
+            allowNameChange:
+              type: boolean
+            allowKindChange:
+              type: boolean
+  patches:
+    type: array
+    description: "Patch 数组；每项 path/patch 严格二选一，target 可选"
+    items:
+      type: object
+      properties:
+        path:
+          type: string
+          description: "与 patch 二选一"
+        patch:
+          type: string
+          description: "与 path 二选一，可多行，以块标量输出"
+        target:
+          type: object
+          description: "Selector"
+          properties:
+            group:
+              type: string
+            version:
+              type: string
+            kind:
+              type: string
+            name:
+              type: string
+            namespace:
+              type: string
+            labelSelector:
+              type: string
+            annotationSelector:
+              type: string
+        options:
+          type: object
+          properties:
+            allowNameChange:
+              type: boolean
+            allowKindChange:
+              type: boolean
+  images:
+    type: array
+    description: "Image 数组；name 必填，newName/newTag/digest/tagSuffix 至少一个非空"
+    items:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: "newName/newTag/digest/tagSuffix 至少一个非空"
+        newName:
+          type: string
+        newTag:
+          type: string
+        digest:
+          type: string
+        tagSuffix:
+          type: string
+  replacements:
+    type: array
+    description: "Replacement 数组；path 与内联字段互斥，内联时 source/sourceValue 二选一"
+    items:
+      type: object
+      properties:
+        path:
+          type: string
+          description: "与 source/sourceValue/targets 互斥"
+        source:
+          type: object
+          description: "与 sourceValue 二选一"
+          properties:
+            group:
+              type: string
+            version:
+              type: string
+            kind:
+              type: string
+            name:
+              type: string
+            namespace:
+              type: string
+            fieldPath:
+              type: string
+            options:
+              type: object
+              properties:
+                delimiter:
+                  type: string
+                index:
+                  type: [integer, string]
+                  description: "允许负数，显式 0 输出"
+                create:
+                  type: boolean
+                encoding:
+                  type: string
+        sourceValue:
+          type: string
+          description: "与 source 二选一"
+        targets:
+          type: array
+          description: "内联时必填非空"
+          items:
+            type: object
+            required: [select]
+            properties:
+              select:
+                type: object
+                description: "Selector 对象"
+                properties:
+                  group:
+                    type: string
+                  version:
+                    type: string
+                  kind:
+                    type: string
+                  name:
+                    type: string
+                  namespace:
+                    type: string
+                  labelSelector:
+                    type: string
+                  annotationSelector:
+                    type: string
+              reject:
+                type: array
+                description: "Selector 数组"
+                items:
+                  type: object
+                  properties:
+                    kind:
+                      type: string
+              fieldPaths:
+                type: array
+                description: "非空 string 数组"
+                items:
+                  type: string
+              options:
+                type: object
+                properties:
+                  delimiter:
+                    type: string
+                  index:
+                    type: [integer, string]
+                  create:
+                    type: boolean
+                  encoding:
+                    type: string
+  replicas:
+    type: array
+    description: "Replica 数组；name 必填，count 必填非负整数（显式 0 输出）"
+    items:
+      type: object
+      required: [name, count]
+      properties:
+        name:
+          type: string
+          description: "count 必填非负整数（显式 0 输出）"
+        count:
+          type: [integer, string]
+          description: "非负整数（显式 0 输出）"
+  vars:
+    type: array
+    description: "Var 数组；name、objref 必填；fieldref 兼容 fieldPath 与 fieldpath"
+    items:
+      type: object
+      properties:
+        name:
+          type: string
+        objref:
+          type: object
+          required: [name]
+          properties:
+            apiVersion:
+              type: string
+            group:
+              type: string
+            version:
+              type: string
+            kind:
+              type: string
+            name:
+              type: string
+              description: "非空"
+            namespace:
+              type: string
+        fieldref:
+          type: object
+          properties:
+            fieldPath:
+              type: string
+              description: "或 fieldpath，输出统一为 fieldPath"
+  sortOptions:
+    type: object
+    description: "order 枚举 legacy / fifo（大小写不敏感归一化）"
+    properties:
+      order:
+        type: string
+      legacySortOptions:
+        type: object
+        properties:
+          orderFirst:
+            type: array
+            items:
+              type: string
+          orderLast:
+            type: array
+            items:
+              type: string
+  resources:
+    type: array
+    items:
+      type: string
+  components:
+    type: array
+    items:
+      type: string
+  crds:
+    type: array
+    items:
+      type: string
+  bases:
+    type: array
+    items:
+      type: string
+  configurations:
+    type: array
+    items:
+      type: string
+  generators:
+    type: array
+    items:
+      type: string
+  transformers:
+    type: array
+    items:
+      type: string
+  validators:
+    type: array
+    items:
+      type: string
+  configMapGenerator:
+    type: array
+    description: "ConfigMapArgs 数组；name 必填，behavior 枚举 create / replace / merge"
+    items:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: "behavior 枚举 create / replace / merge"
+        namespace:
+          type: string
+        behavior:
+          type: string
+        literals:
+          type: array
+          description: "string 数组"
+          items:
+            type: string
+        files:
+          type: array
+          description: "string 数组"
+          items:
+            type: string
+        envs:
+          type: array
+          description: "string 数组"
+          items:
+            type: string
+        env:
+          type: string
+          description: "旧版单数形式"
+        options:
+          type: object
+          description: "GeneratorOptions"
+          properties:
+            labels:
+              type: object
+              additionalProperties:
+                type: string
+            annotations:
+              type: object
+              additionalProperties:
+                type: string
+            disableNameSuffixHash:
+              type: boolean
+            immutable:
+              type: boolean
+  secretGenerator:
+    type: array
+    description: "SecretArgs 数组；name 必填，behavior 枚举 create / replace / merge，type 不限制取值"
+    items:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: "behavior 枚举 create / replace / merge，type 不限制取值"
+        namespace:
+          type: string
+        behavior:
+          type: string
+        literals:
+          type: array
+          items:
+            type: string
+        files:
+          type: array
+          items:
+            type: string
+        envs:
+          type: array
+          items:
+            type: string
+        env:
+          type: string
+        type:
+          type: string
+        options:
+          type: object
+          properties:
+            labels:
+              type: object
+              additionalProperties:
+                type: string
+            annotations:
+              type: object
+              additionalProperties:
+                type: string
+            disableNameSuffixHash:
+              type: boolean
+            immutable:
+              type: boolean
+  helmGlobals:
+    type: object
+    description: "chartHome、configHome 为可选非空字符串"
+    properties:
+      chartHome:
+        type: string
+        description: "非空字符串"
+      configHome:
+        type: string
+  helmCharts:
+    type: array
+    description: "HelmChart 数组；name 必填，valuesMerge 枚举 merge / override / replace"
+    items:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: "valuesMerge 枚举 merge / override / replace"
+        repo:
+          type: string
+        version:
+          type: string
+        releaseName:
+          type: string
+        namespace:
+          type: string
+        valuesFile:
+          type: string
+        additionalValuesFiles:
+          type: array
+          items:
+            type: string
+        valuesInline:
+          type: object
+          description: "任意值映射"
+          additionalProperties:
+            type: string
+        valuesMerge:
+          type: string
+        includeCRDs:
+          type: boolean
+        skipHooks:
+          type: boolean
+        skipTests:
+          type: boolean
+        apiVersions:
+          type: array
+          items:
+            type: string
+        nameTemplate:
+          type: string
+        kubeVersion:
+          type: string
+        debug:
+          type: boolean
+        devel:
+          type: boolean
+  generatorOptions:
+    type: object
+    description: "全局 GeneratorOptions"
+    properties:
+      labels:
+        type: object
+        additionalProperties:
+          type: string
+      annotations:
+        type: object
+        additionalProperties:
+          type: string
+      disableNameSuffixHash:
+        type: boolean
+      immutable:
+        type: boolean
+  buildMetadata:
+    type: array
+    description: "枚举 managedByLabel / originAnnotations / transformerAnnotations"
+    items:
+      type: string

@@ -1,0 +1,62 @@
+# kube-chart / schemas / loxilb/BGPPolicyDefinedSetsService.schema.yaml
+# template: loxilb.bgpPolicyDefinedSetsService
+# 来源：templates/extensions/loxilb/BGP/_BGPPolicyDefinedSetsService.tpl、examples/loxilb/BGPPolicyDefinedSetsService.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: loxilb.bgpPolicyDefinedSetsService
+root: BGPPolicyDefinedSetsService
+apiVersion: "bgppolicydefinedsets.loxilb.io/v1"
+kind: BGPPolicyDefinedSetsService
+description: "集群级；支持 `List`、`prefixList`。"
+type: object
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  name:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "添加 Helm 标准标签"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签"
+  annotations:
+    type: object
+    description: "注解值必须为字符串；metadata.annotations 原样输出"
+    additionalProperties:
+      type: string
+  definedType:
+    type: string
+    description: "集合类型，如 prefix；示例值不代表模板枚举约束"
+  List:
+    type: array
+    description: "string 数组（字段名首字母大写）；元素逐项校验为 string 并去除首尾空白"
+    items:
+      type: string
+  prefixList:
+    type: array
+    description: "PrefixListItem 数组；元素只接受对象，空对象项清洗后省略，空数组省略"
+    items:
+      type: object
+      properties:
+        ipPrefix:
+          type: string
+          description: "前缀地址，去首尾空白后非空时输出"
+        masklengthRange:
+          type: string
+          description: "掩码长度范围，去首尾空白后非空时输出"

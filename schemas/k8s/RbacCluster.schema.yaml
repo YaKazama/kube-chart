@@ -1,0 +1,221 @@
+# kube-chart / schemas / k8s/RbacCluster.schema.yaml
+# template: rbac.rbacCluster
+# 来源：templates/api-resources/Rbac/_RbacGroup.tpl、examples/k8s/RbacCluster.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: rbac.rbacCluster
+root: RbacCluster
+kind: ServiceAccount + ClusterRole + ClusterRoleBinding
+description: "一次输出三个 YAML 文档（`---` 分隔）；顶层通用元数据继承到子资源。"
+type: object
+required: [name]
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "顶层默认全名，优先级高于 name"
+  name:
+    type: string
+    description: "顶层默认名称。缺失且无法推导时按名称缺失中断"
+  namespace:
+    type: string
+    description: "顶层继承命名空间；缺失或为空时回退 default，取值统一转小写并去空白"
+  generateName:
+    type: string
+    description: "作为三个子 map 的继承默认值下发，但组合入口始终为；三个资源解析出 name，因此不校验、不输出 generateName；缺少可用名称时仍按名称缺失中断"
+  labels:
+    type: object
+    description: "顶层通用标签，作为三个资源的最低优先级默认标签；子 map 显式 labels 的同名键覆盖顶层键，其余顶层键保留合并；为空且未启用 helmLabels 时；各资源回退为派生的 name 标签。值必须为 string，非 string 中断"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "为三个资源输出 Helm 标准标签；同名键由 labels 覆盖"
+  justNameLabel:
+    type: boolean
+    description: "三个资源仅输出 name 标签，忽略 labels 与 helmLabels"
+  annotations:
+    type: object
+    description: "顶层通用注解，作为三个资源的最低优先级默认注解；子 map 显式 annotations 的同名键覆盖顶层键，其余顶层键保留合并。值必须为 string，非 string 中断"
+    additionalProperties:
+      type: string
+  serviceAccount:
+    type: object
+    description: "ServiceAccount 字段 map；缺失、null 或空对象 `{}`；按空 map 处理，非 object 类型时中断并指出 serviceAccount"
+    properties:
+      fullname:
+        type: string
+        description: "显式 ServiceAccount 全名，优先级高于 name"
+      name:
+        type: string
+        description: "显式 ServiceAccount 名称"
+      namespace:
+        type: string
+        description: "统一 namespace 的最高优先级来源；缺失时回退顶层 namespace，再缺失回退 default。同级 namespaceAlias > namespace"
+      automountServiceAccountToken:
+        type: boolean
+        description: "是否自动挂载 ServiceAccount 令牌"
+      imagePullSecrets:
+        type: array
+        description: "镜像拉取凭据引用；字符串项归一化为只含 name 的引用，与对象项等价；空结果丢弃，渲染后按整体去重"
+        items:
+          type: [object, string]
+          properties:
+            name:
+              type: string
+      labels:
+        type: object
+        description: "子 map 标签；与顶层继承 labels 合并，同名键由本层覆盖"
+        additionalProperties:
+          type: string
+      helmLabels:
+        type: boolean
+        description: "输出 Helm 标准标签；覆盖顶层默认值。枚举：true | false"
+      justNameLabel:
+        type: boolean
+        description: "仅输出 name 标签；覆盖顶层默认值。枚举：true | false"
+      annotations:
+        type: object
+        description: "子 map 注解；与顶层继承 annotations 合并，同名键由本层覆盖"
+        additionalProperties:
+          type: string
+  role:
+    type: object
+    description: "ClusterRole 字段 map；缺失、null 或空对象 `{}` 按空 map 处理；非 object 类型时中断并指出 role"
+    properties:
+      fullname:
+        type: string
+        description: "显式 ClusterRole 全名，优先级高于 name"
+      name:
+        type: string
+        description: "显式 ClusterRole 名称"
+      labels:
+        type: object
+        description: "子 map 标签；与顶层继承 labels 合并，同名键由本层覆盖"
+        additionalProperties:
+          type: string
+      helmLabels:
+        type: boolean
+        description: "输出 Helm 标准标签；覆盖顶层默认值。枚举：true | false"
+      justNameLabel:
+        type: boolean
+        description: "仅输出 name 标签；覆盖顶层默认值。枚举：true | false"
+      annotations:
+        type: object
+        description: "子 map 注解；与顶层继承 annotations 合并，同名键由本层覆盖"
+        additionalProperties:
+          type: string
+      aggregationRule:
+        type: object
+        description: "描述如何聚合其他 ClusterRole 的规则；缺失、null 或空对象 `{}` 时不输出；非 object 类型时中断；非空对象委托 definitions.aggregationRule；其 clusterRoleSelectors 缺失、null 或为空数组；时返回空内容，此时不输出 aggregationRule"
+        properties:
+          clusterRoleSelectors:
+            type: array
+            description: "用于选择被聚合 ClusterRole 的标签选择器集合；元素为空对象 `{}` 时保留并输出 `{}`（匹配所有对象，代表全部 ClusterRole）；非空元素委托 definitions.labelSelector 渲染，按渲染结果完全相等去重"
+            items:
+              type: object
+              required: [matchLabels]
+              properties:
+                matchLabels:
+                  type: object
+                  description: "精确匹配标签"
+                  additionalProperties:
+                    type: string
+                matchExpressions:
+                  type: array
+                  description: "标签表达式；字符串简写或原生对象；枚举 operator = In | NotIn | Exists | DoesNotExist；完整规则见 `examples/k8s/ClusterRole.yaml`"
+                  items:
+                    type: [string, object]
+      rules:
+        type: array
+        description: "ClusterRole 的权限规则集合；缺失、null 或为空数组时不输出；逐项委托 definitions.policyRule，空结果丢弃，按渲染结果完全相等去重并保留首次出现顺序；字段 apiGroups、nonResourceURLs、resourceNames、resources、verbs 均为 array<string>；apiGroups 保留显式空字符串 `\"\"`（core API group）；`*` 仅允许作为完整最后一段；nonResourceURLs 与 apiGroups、resourceNames、resources 互斥"
+        items:
+          type: object
+          properties:
+            apiGroups:
+              type: array
+              items:
+                type: string
+            nonResourceURLs:
+              type: array
+              items:
+                type: string
+            resourceNames:
+              type: array
+              items:
+                type: string
+            resources:
+              type: array
+              items:
+                type: string
+            verbs:
+              type: array
+              items:
+                type: string
+  roleBinding:
+    type: object
+    description: "ClusterRoleBinding 字段 map；缺失、null 或空对象 `{}`；按空 map 处理，非 object 类型时中断并指出 roleBinding"
+    properties:
+      fullname:
+        type: string
+        description: "显式 ClusterRoleBinding 全名，优先级高于 name"
+      name:
+        type: string
+        description: "显式 ClusterRoleBinding 名称"
+      labels:
+        type: object
+        description: "子 map 标签；与顶层继承 labels 合并，同名键由本层覆盖"
+        additionalProperties:
+          type: string
+      helmLabels:
+        type: boolean
+        description: "输出 Helm 标准标签；覆盖顶层默认值。枚举：true | false"
+      justNameLabel:
+        type: boolean
+        description: "仅输出 name 标签；覆盖顶层默认值。枚举：true | false"
+      annotations:
+        type: object
+        description: "子 map 注解；与顶层继承 annotations 合并，同名键由本层覆盖"
+        additionalProperties:
+          type: string
+      roleRef:
+        type: object
+        description: "引用的 ClusterRole；缺失、null 或空对象 `{}` 时全部取默认值；非 object 类型时中断。显式字段优先并接受 definitions.roleRef 校验"
+        properties:
+          apiGroup:
+            type: string
+            description: "缺省补齐 `rbac.authorization.k8s.io`；显式非空值必须等于该值；否则由 definitions.roleRef 中断；空白视为未提供。同级 apiGroupAlias > apiGroup"
+          kind:
+            type: string
+            description: "缺省为 ClusterRole；仅接受 Role / ClusterRole（大小写不敏感；输出官方拼写），其他值中断；集群级设为 Role（任意大小写）时中断，不允许跨级绑定；空白视为未提供。同级 kindAlias > kind。枚举：Role | ClusterRole"
+            enum: ["Role", "ClusterRole"]
+          name:
+            type: string
+            description: "缺省为 $roleName；显式非空值优先，空白视为未提供"
+      subjects:
+        type: array
+        description: "权限适用的主体集合；缺失、null 或为空数组时自动生成单个 ServiceAccount subject；（kind: ServiceAccount、name: $saName、namespace: 统一 namespace，不输出 apiGroup）；显式提供时保留全部条目，仅对 kind 为 ServiceAccount（大小写不敏感）且缺失 name 或namespace 的条目补齐为 $saName / 统一 namespace，显式值优先；User / Group 条目原样保留；非 array 或元素非 object 时中断；按渲染结果完全相等去重并保留首次出现顺序"
+        items:
+          type: object
+          required: [kind, name]
+          properties:
+            apiGroup:
+              type: string
+              description: "User / Group 必须为 `rbac.authorization.k8s.io`"
+            kind:
+              type: string
+              description: "User | Group | ServiceAccount（大小写不敏感，输出官方拼写）"
+              enum: ["User", "Group", "ServiceAccount"]
+            name:
+              type: string
+              description: "被引用主体名称；缺失的 ServiceAccount 条目由组合入口补齐 $saName"
+            namespace:
+              type: string
+              description: "ServiceAccount 必填且非空（组合入口可补齐统一 namespace）；User / Group 必须为空或不提供。同级 namespaceAlias > namespace"

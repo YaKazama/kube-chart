@@ -1,0 +1,81 @@
+# kube-chart / schemas / k8s/PodCertificateRequest.schema.yaml
+# template: certificates.podCertificateRequest
+# 来源：templates/api-resources/Certificates/_PodCertificateRequest.tpl、examples/k8s/PodCertificateRequest.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: certificates.podCertificateRequest
+root: PodCertificateRequest
+apiVersion: "certificates.k8s.io/v1 | certificates.k8s.io/v1beta1"
+kind: PodCertificateRequest
+description: "命名空间级；多个必填字段；`pkixPublicKey`、`proofOfPossession` 与 `status` 不渲染。"
+type: object
+required: [nodeName, nodeUID, podName, podUID, serviceAccountName, serviceAccountUID, signerName, stubPKCS10Request]
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "资源全名"
+  name:
+    type: string
+    description: "PodCertificateRequest 名称"
+  namespace:
+    type: string
+    description: "命名空间；缺失或为空时使用 default"
+  generateName:
+    type: string
+    description: "name 为空时生成名称"
+  labels:
+    type: object
+    description: "通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "输出 Helm 标准标签；同名键由 labels 覆盖"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签，忽略 labels 与 helmLabels"
+  annotations:
+    type: object
+    description: "PodCertificateRequest 注解；值必须为 string"
+    additionalProperties:
+      type: string
+  maxExpirationSeconds:
+    type: [integer, string]
+    description: "请求的证书最长有效期"
+  nodeName:
+    type: string
+    description: "请求证书的节点名称"
+  nodeUID:
+    type: string
+    description: "节点 UID"
+  podName:
+    type: string
+    description: "Pod 名称"
+  podUID:
+    type: string
+    description: "Pod UID"
+  serviceAccountName:
+    type: string
+    description: "Pod 使用的 ServiceAccount 名称"
+  serviceAccountUID:
+    type: string
+    description: "ServiceAccount UID"
+  signerName:
+    type: string
+    description: "签名者名称"
+  stubPKCS10Request:
+    type: string
+    description: "PKCS#10 CSR 的 stub，YAML 中为 base64 字符串"
+  unverifiedUserAnnotations:
+    type: object
+    description: "未经验证的用户注解；空对象不输出"
+    additionalProperties:
+      type: string

@@ -1,0 +1,68 @@
+# kube-chart / schemas / gateway-api/GatewayClass.schema.yaml
+# template: gateway-api.infrastructure.gatewayClass
+# 来源：templates/extensions/gateway-api/Infrastructure/_GatewayClass.tpl、examples/gateway-api/GatewayClass.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: gateway-api.infrastructure.gatewayClass
+root: GatewayClass
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: GatewayClass
+description: "集群级；`controllerName` 必填；`parametersRef` 支持字符串简写。"
+type: object
+required: [controllerName]
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name，缺少 name 时可用 generateName 生成名称"
+  name:
+    type: string
+    description: "fullname 优先于 name，缺少 name 时可用 generateName 生成名称"
+  generateName:
+    type: string
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "添加 Helm 标准标签"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签"
+  annotations:
+    type: object
+    description: "注解值必须为字符串"
+    additionalProperties:
+      type: string
+  controllerName:
+    type: string
+    description: "1～253 字符的域前缀路径，如 example.net/gateway-controller；保留原拼写"
+  parametersRef:
+    type: [string, object]
+    description: "可写为字符串简写或下列对象"
+    required: [group, kind, name]
+    properties:
+      group:
+        type: string
+        description: "允许空字符串（核心 API 组）或 DNS 子域名"
+      kind:
+        type: string
+        description: "如 ConfigMap"
+      name:
+        type: string
+        description: "1～253 字符"
+      namespace:
+        type: string
+        description: "1～63 字符的单个 DNS 标签"
+  description:
+    type: string
+    description: "去除首尾空白后最长 64 字符；缺失、null 或空白时省略"

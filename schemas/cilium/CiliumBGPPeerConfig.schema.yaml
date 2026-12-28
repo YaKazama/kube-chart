@@ -1,0 +1,125 @@
+# kube-chart / schemas / cilium/CiliumBGPPeerConfig.schema.yaml
+# template: cilium.bgpPeerConfig
+# 来源：templates/extensions/cilium/BGP/_CiliumBGPPeerConfig.tpl、examples/cilium/CiliumBGPPeerConfig.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: cilium.bgpPeerConfig
+root: CiliumBGPPeerConfig
+apiVersion: "cilium.io/v2"
+kind: CiliumBGPPeerConfig
+description: "集群级；至少一个有效 spec 字段；`families`、`gracefulRestart`、`timers`、`transport`。"
+type: object
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  name:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "添加 Helm 标准标签"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签"
+  annotations:
+    type: object
+    description: "注解值必须为字符串；metadata.annotations 原样输出"
+    additionalProperties:
+      type: string
+  authSecretRef:
+    type: string
+    description: "非空时输出"
+  ebgpMultihop:
+    type: [integer, string]
+    description: "闭区间 1-255；API 默认 1（不注入）"
+  families:
+    type: array
+    description: "CiliumBGPFamilyWithAdverts 数组；只接受对象元素；缺失、null 或空数组省略"
+    items:
+      type: object
+      required: [afi, safi]
+      properties:
+        afi:
+          type: string
+          description: "ipv4 | ipv6 | l2vpn | ls | opaque（忽略大小写归一化）"
+          enum: ["ipv4", "ipv6", "l2vpn", "ls", "opaque"]
+        safi:
+          type: string
+          description: "unicast | multicast | mpls_label | encapsulation | vpls | evpn | ls | sr_policy | mup | mpls_vpn | mpls_vpn_multicast | route_target_constraints | flowspec_unicast | flowspec_vpn | key_value（忽略大小写归一化）"
+          enum: ["unicast", "multicast", "mpls_label", "encapsulation", "vpls", "evpn", "ls", "sr_policy", "mup", "mpls_vpn", "mpls_vpn_multicast", "route_target_constraints", "flowspec_unicast", "flowspec_vpn", "key_value"]
+        advertisements:
+          type: object
+          description: "matchLabels 必填且非空"
+          properties:
+            matchLabels:
+              type: object
+              description: "且非空"
+              additionalProperties:
+                type: string
+            matchExpressions:
+              type: array
+              description: "LabelSelectorRequirement 数组"
+              items:
+                type: object
+                required: [key, operator]
+                properties:
+                  key:
+                    type: string
+                    description: "标签键"
+                  operator:
+                    type: string
+                    description: "In | NotIn | Exists | DoesNotExist（忽略大小写）"
+                    enum: ["In", "NotIn", "Exists", "DoesNotExist"]
+                  values:
+                    type: array
+                    description: "In/NotIn 时必填且非空；Exists/DoesNotExist 时不得设置"
+                    items:
+                      type: string
+  gracefulRestart:
+    type: object
+    description: "CiliumBGPNeighborGracefulRestart 对象；缺失、null 或空对象时省略"
+    required: [enabled]
+    properties:
+      enabled:
+        type: boolean
+        description: "显式 false 也输出"
+      restartTimeSeconds:
+        type: [integer, string]
+        description: "闭区间 1-4095"
+  timers:
+    type: object
+    description: "CiliumBGPTimers 对象；缺失、null 或空对象时省略"
+    properties:
+      connectRetryTimeSeconds:
+        type: [integer, string]
+        description: "闭区间 1-2147483647"
+      holdTimeSeconds:
+        type: [integer, string]
+        description: "闭区间 3-65535；API 默认 90，不注入"
+      keepAliveTimeSeconds:
+        type: [integer, string]
+        description: "闭区间 1-65535；API 默认 30，不注入；不得大于 holdTimeSeconds"
+  transport:
+    type: object
+    description: "CiliumBGPTransport 对象；缺失、null 或空对象时省略"
+    properties:
+      peerPort:
+        type: [integer, string]
+        description: "闭区间 1-65535"
+      sourceInterface:
+        type: string
+        description: "本地源接口名"

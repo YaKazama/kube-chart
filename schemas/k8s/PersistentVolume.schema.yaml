@@ -1,0 +1,271 @@
+# kube-chart / schemas / k8s/PersistentVolume.schema.yaml
+# template: core.persistentVolume
+# 来源：templates/api-resources/Core/_PersistentVolume.tpl、examples/k8s/PersistentVolume.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: core.persistentVolume
+root: PersistentVolume
+apiVersion: "v1"
+kind: PersistentVolume
+description: "集群级；支持多种卷源与简写。"
+type: object
+required: [accessModes, capacity]
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "资源全名候选"
+  name:
+    type: string
+    description: "PersistentVolume 名称"
+  namespace:
+    type: string
+    description: "该值会按 RFC1123 标签校验，但 PersistentVolume 为集群级资源；校验后不进入 metadata 输出；集群级资源通常省略该字段"
+  generateName:
+    type: string
+    description: "name 为空时生成名称；RFC1035 标签，≤ 63"
+  labels:
+    type: object
+    description: "通用标签；为空且未启用 helmLabels 时回退为派生的 name 标签"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "输出 Helm 标准标签；同名键由 labels 覆盖"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签，忽略 labels 与 helmLabels"
+  annotations:
+    type: object
+    description: "PersistentVolume 注解；值必须为 string"
+    additionalProperties:
+      type: string
+  accessModes:
+    type: array
+    description: "访问模式，非空"
+    items:
+      type: string
+  capacity:
+    type: object
+    description: "存储容量，只支持 storage 一个键"
+    properties:
+      storage:
+        type: string
+  claimRef:
+    type: object
+    description: "预绑定 PersistentVolumeClaim 引用"
+    properties:
+      apiVersion:
+        type: string
+      fieldPath:
+        type: string
+      kind:
+        type: string
+      name:
+        type: string
+      namespace:
+        type: string
+      resourceVersion:
+        type: string
+      uid:
+        type: string
+  csi:
+    type: object
+    description: "只接受原生 map，string 输入中断"
+    properties:
+      controllerExpandSecretRef:
+        type: object
+        required: [name]
+        properties:
+          name:
+            type: string
+            description: "、namespace 可选"
+          namespace:
+            type: string
+      controllerPublishSecretRef:
+        type: object
+        required: [name]
+        properties:
+          name:
+            type: string
+            description: "、namespace 可选"
+          namespace:
+            type: string
+      driver:
+        type: string
+      fsType:
+        type: string
+      nodeExpandSecretRef:
+        type: object
+        required: [name]
+        properties:
+          name:
+            type: string
+            description: "、namespace 可选"
+          namespace:
+            type: string
+      nodePublishSecretRef:
+        type: object
+        required: [name]
+        properties:
+          name:
+            type: string
+            description: "、namespace 可选"
+          namespace:
+            type: string
+      nodeStageSecretRef:
+        type: object
+        required: [name]
+        properties:
+          name:
+            type: string
+            description: "、namespace 可选"
+          namespace:
+            type: string
+      readOnly:
+        type: boolean
+      volumeAttributes:
+        type: object
+        additionalProperties:
+          type: string
+      volumeHandle:
+        type: string
+  fc:
+    type: object
+    description: "targetWWNs 与 wwids 必须至少提供一项"
+    properties:
+      fsType:
+        type: string
+      lun:
+        type: [integer, string]
+      readOnly:
+        type: boolean
+      targetWWNs:
+        type: array
+        items:
+          type: string
+      wwids:
+        type: array
+        items:
+          type: string
+  hostPath:
+    type: object
+    description: "path 必填且为绝对路径"
+    required: [path]
+    properties:
+      path:
+        type: string
+        description: "且为绝对路径"
+      type:
+        type: string
+  iscsi:
+    type: object
+    description: "iqn、lun、targetPortal 必填"
+    properties:
+      chapAuthDiscovery:
+        type: boolean
+      chapAuthSession:
+        type: boolean
+      fsType:
+        type: string
+      initiatorName:
+        type: string
+      iqn:
+        type: string
+      iscsiInterface:
+        type: string
+      lun:
+        type: [integer, string]
+      portals:
+        type: array
+        items:
+          type: string
+      readOnly:
+        type: boolean
+      secretRef:
+        type: object
+        properties:
+          name:
+            type: string
+          namespace:
+            type: string
+      targetPortal:
+        type: string
+  local:
+    type: object
+    description: "仅在 volumeMode 为 Filesystem 或缺失时渲染"
+    properties:
+      fsType:
+        type: string
+      path:
+        type: string
+  mountOptions:
+    type: array
+    description: "挂载选项；逐项去除首尾空白，仅输出非空项"
+    items:
+      type: string
+  nfs:
+    type: object
+    description: "server、path 必填"
+    properties:
+      path:
+        type: string
+      readOnly:
+        type: boolean
+      server:
+        type: string
+  nodeAffinity:
+    type: object
+    description: "只处理 required；preferred、podAffinity、podAntiAffinity 静默忽略"
+    properties:
+      required:
+        type: [object, string]
+        properties:
+          nodeSelectorTerms:
+            type: array
+            items:
+              type: object
+              required: [key, operator]
+              properties:
+                matchExpressions:
+                  type: array
+                  description: "选择表达式"
+                  items:
+                    type: string
+                key:
+                  type: string
+                  description: "标签键"
+                operator:
+                  type: string
+                  description: "DoesNotExist | Exists | Gt | In | Lt | NotIn（大小写不敏感）"
+                  enum: ["DoesNotExist", "Exists", "Gt", "In", "Lt", "NotIn"]
+                values:
+                  type: array
+                  items:
+                    type: string
+                matchFields:
+                  type: array
+                  description: "字段选择表达式；条目写法与校验规则与 matchExpressions 相同"
+                  items:
+                    type: string
+  persistentVolumeReclaimPolicy:
+    type: string
+    description: "回收策略"
+    enum: ["Delete", "Recycle", "Retain"]
+  storageClassName:
+    type: string
+    description: "存储类名称；去除首尾空白后非空时输出"
+  volumeAttributesClassName:
+    type: string
+    description: "VolumeAttributesClass 名称；非空时输出"
+  volumeMode:
+    type: string
+    description: "卷模式"
+    enum: ["Filesystem", "Block"]

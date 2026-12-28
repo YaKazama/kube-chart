@@ -1,0 +1,100 @@
+# kube-chart / schemas / loxilb/JWTAuthProfile.schema.yaml
+# template: loxilb.jwtAuthProfile
+# 来源：templates/extensions/loxilb/Ingress/_JWTAuthProfile.tpl、examples/loxilb/JWTAuthProfile.yaml
+# 简化 YAML 类型结构；依据模板实现与 examples 结构参考生成，字段顺序与 examples 一致。
+# description 为精简注释；仅作按模板的结构参考，不生成 Helm values.schema.json。
+template: loxilb.jwtAuthProfile
+root: JWTAuthProfile
+apiVersion: "jwtauthprofile.loxilb.io/v1"
+kind: JWTAuthProfile
+description: "集群级；`issuer` 必填且必须以 `http://` 或 `https://` 开头。"
+type: object
+required: [issuer]
+properties:
+  _alias:
+    type: object
+    description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+    additionalProperties:
+      type: [string, array]
+      description: "显式别名映射表；键为相对当前数据源根的点分路径，值为候选路径 string 或 string 列表"
+      items:
+        type: string
+  fullname:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  name:
+    type: string
+    description: "fullname 优先于 name；name 与 fullname 至少提供一个，最终输出到 metadata.name"
+  labels:
+    type: object
+    description: "标签值必须为字符串"
+    additionalProperties:
+      type: string
+  helmLabels:
+    type: boolean
+    description: "添加 Helm 标准标签"
+  justNameLabel:
+    type: boolean
+    description: "仅输出 name 标签"
+  annotations:
+    type: object
+    description: "注解值必须为字符串；metadata.annotations 原样输出"
+    additionalProperties:
+      type: string
+  issuer:
+    type: string
+    description: "去除首尾空白后必须以 http:// 或 https:// 开头，否则中断"
+  jwksUrl:
+    type: string
+    description: "签名密钥地址，非空时输出"
+  audiences:
+    type: array
+    description: "元素逐项校验为 string 并去除首尾空白，清洗后为空时省略"
+    items:
+      type: string
+  algs:
+    type: array
+    description: "元素逐项校验为 string 并去除首尾空白，清洗后为空时省略"
+    items:
+      type: string
+  leewaySec:
+    type: [integer, string]
+    description: "最小 0；缺失、null 或空时省略，负数或小数中断"
+  refreshSec:
+    type: [integer, string]
+    description: "最小 0；缺失、null 或空时省略，负数或小数中断"
+  tenantClaim:
+    type: string
+    description: "非空时输出"
+  defaultTenant:
+    type: string
+    description: "非空时输出"
+  userClaim:
+    type: string
+    description: "非空时输出"
+  usernameClaim:
+    type: string
+    description: "非空时输出"
+  modelsClaim:
+    type: string
+    description: "非空时输出"
+  rolesClaim:
+    type: string
+    description: "非空时输出"
+  modelRolePrefix:
+    type: string
+    description: "非空时输出"
+  modelAuthz:
+    type: string
+    description: "非空枚举 claims-required | allow-all（忽略大小写归一化）"
+    enum: ["claims-required", "allow-all"]
+  forwardIdentity:
+    type: boolean
+    description: "显式 false 也输出；缺失、null、空字符串与仅空白字符串省略"
+  authorizationPassthrough:
+    type: boolean
+    description: "显式 false 也输出；缺失、null、空字符串与仅空白字符串省略"
+  priorityClass:
+    type: string
+    description: "非空枚举 standard | critical | sheddable（忽略大小写归一化）"
+    enum: ["standard", "critical", "sheddable"]
